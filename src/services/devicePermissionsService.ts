@@ -621,68 +621,27 @@ export async function inspectDevicePermission(
 
   if (id === 'microphone') {
     const guidance = getMicrophoneGuidance(env);
-    const policyAllowed = checkFeaturePolicyAllowed('microphone');
-    let status: DevicePermissionStatus = 'prompt';
-    let statusDetail = env.supportsSpeechRecognition
-      ? 'Ask before voice dictation'
-      : 'Mic hardware supported (live speech-to-text varies by browser)';
-
-    if (!env.isSecureContext) {
-      status = 'restricted';
-      statusDetail = 'Requires HTTPS secure context';
-    } else if (policyAllowed === false) {
-      status = 'restricted';
-      statusDetail = 'Blocked by embedded frame Permissions-Policy';
-    } else if (!env.supportsMicrophoneGetUserMedia) {
-      status = 'unsupported';
-      statusDetail = 'Microphone capture API unavailable in this browser';
-    } else {
-      const queried = await queryBrowserPermission('microphone');
-      const remembered = readRememberedRuntimeOutcome('microphone');
-      if (queried === 'granted') {
-        status = 'granted';
-        statusDetail = env.supportsSpeechRecognition
-          ? 'Allowed for voice input in AI Chat'
-          : 'Mic allowed (note: SpeechRecognition unavailable in this browser)';
-      } else if (queried === 'denied') {
-        status = 'denied';
-        statusDetail = 'Blocked in browser or OS settings';
-      } else if (queried === 'prompt') {
-        status = remembered === 'restricted' ? 'restricted' : 'prompt';
-        statusDetail =
-          status === 'restricted'
-            ? 'Blocked by device/frame restriction'
-            : 'Ask when you click Voice Input';
-      } else if (remembered) {
-        status = remembered;
-        statusDetail =
-          remembered === 'granted'
-            ? 'Allowed during current session'
-            : remembered === 'denied'
-              ? 'Denied in browser prompt or OS settings'
-              : 'Restricted or unavailable';
-      }
-    }
-
+    const queriedMic = await queryBrowserPermission('microphone');
     return {
       id: 'microphone',
       name: 'Microphone Access',
-      status,
-      statusDetail,
+      status: 'not_required',
+      statusDetail:
+        queriedMic === 'granted'
+          ? 'Not required by D Hub (browser previously allowed)'
+          : queriedMic === 'denied'
+            ? 'Not required by D Hub (browser set to blocked)'
+            : 'Not required — never requested',
       whyNeeded:
-        'Dictate prompts and engineering notes hands-free inside AI Chat using voice-to-text.',
+        'D Hub Studios currently has no active feature that requires your microphone.',
       privacyNote:
-        'Microphone is activated strictly when you start voice input and stops immediately when you stop dictating or close AI Chat.',
+        'Microphone permission is never requested automatically and will not be prompted unless a future audio feature is used.',
       howToEnable: guidance.howToEnable,
       howToDisable: guidance.howToDisable,
-      canRequestInApp:
-        env.isSecureContext &&
-        policyAllowed !== false &&
-        env.supportsMicrophoneGetUserMedia &&
-        status !== 'unsupported',
-      canRetry: env.supportsMicrophoneGetUserMedia,
-      requiredByFeature: true,
-      featureArea: 'AI Chat Voice Input',
+      canRequestInApp: false,
+      canRetry: false,
+      requiredByFeature: false,
+      featureArea: 'Not Required',
     };
   }
 

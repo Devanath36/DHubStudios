@@ -344,10 +344,10 @@ export const SettingsProfileView: React.FC<SettingsProfileViewProps> = ({
             </div>
             <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/90 space-y-1">
               <h3 className="font-semibold text-slate-900">
-                AI Assistant Studio
+                Timeline &amp; Calendar Planning
               </h3>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Collaborate with AI Chat and compare project architecture trade-offs with D Bot.
+                Track project schedules, milestone progress, and upcoming deadlines across timeline and calendar views.
               </p>
             </div>
             <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/90 space-y-1">
@@ -890,7 +890,6 @@ export const SettingsProfileView: React.FC<SettingsProfileViewProps> = ({
                   <option value="projects_all">All Projects</option>
                   <option value="ideas">Project Ideas</option>
                   <option value="kanban">Workflow Board</option>
-                  <option value="assistant">AI Chat (General Assistant)</option>
                 </select>
               </div>
             </div>

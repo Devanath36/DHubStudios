@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import {
   ArrowRight,
-  Bot,
+  CalendarDays,
   FolderKanban,
   Kanban,
   Lightbulb,
@@ -42,9 +42,9 @@ const FEATURE_CARDS = [
     delayMs: 260,
   },
   {
-    title: 'Dbot',
-    description: 'Your personal AI assistant.',
-    icon: Bot,
+    title: 'Timeline & Calendar',
+    description: 'Plan schedules and deadlines.',
+    icon: CalendarDays,
     iconBg: 'bg-rose-50 border-rose-200/80',
     iconTint: 'text-rose-600',
     delayMs: 330,
@@ -107,7 +107,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
               </p>
               <p className="text-[11px] sm:text-sm lg:text-[15px] text-slate-600 leading-tight sm:leading-snug max-w-md mx-auto">
                 <span className="font-semibold text-slate-800">Plan. Build. Innovate.</span>{' '}
-                Your digital workspace for projects, ideas, and AI-assisted development.
+                Your digital workspace for projects, ideas, and structured development.
               </p>
             </div>
           </div>

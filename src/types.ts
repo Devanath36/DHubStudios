@@ -43,8 +43,6 @@ export type NavSection =
   | 'projects_upcoming'
   | 'projects_archived'
   | 'projects_dropped'
-  | 'ai_chat'
-  | 'dbot_compare'
   | 'settings_profile'
   | 'settings_security'
   | 'settings_sessions'
@@ -61,7 +59,6 @@ export interface AccountPermissions {
   canManageProjects: boolean;
   canManageIdeas: boolean;
   canManageWorkflowBoard: boolean;
-  canUseAssistant: boolean;
   canManageAppSettings: boolean;
   canManageAccountSettings: boolean;
 }
@@ -128,8 +125,7 @@ export type WorkspaceLandingSection =
   | 'dashboard'
   | 'projects_all'
   | 'ideas'
-  | 'kanban'
-  | 'assistant';
+  | 'kanban';
 
 export interface WorkspaceSettings {
   ownerId: string;
@@ -173,51 +169,6 @@ export interface ActivityRecord {
   previousValue: string;
   newValue: string;
   createdAt: Timestamp | null;
-}
-
-export type AssistantContextMode =
-  | 'workspace'
-  | 'project'
-  | 'idea'
-  | 'compare_projects'
-  | 'compare_ideas';
-
-export interface AssistantContextSelection {
-  mode: AssistantContextMode;
-  projectId: string;
-  ideaId: string;
-  compareProjectIdA: string;
-  compareProjectIdB: string;
-  compareIdeaIdA: string;
-  compareIdeaIdB: string;
-}
-
-export interface ChatMessage {
-  id: string;
-  role: 'user' | 'assistant';
-  text: string;
-  timestamp: number;
-  error?: boolean;
-}
-
-export interface DbotChatSession {
-  id: string;
-  title: string;
-  messages: ChatMessage[];
-  contextSelection: AssistantContextSelection;
-  createdAt: number;
-  updatedAt: number;
-}
-
-export interface IdeaDraft {
-  title: string;
-  description: string;
-  problemStatement: string;
-  workingFlow: string;
-  implementationMethodology: string;
-  technologiesRequired: string[];
-  isComplete: boolean;
-  missingDetails: string[];
 }
 
 export const LIMITS = {

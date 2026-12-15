@@ -14,13 +14,11 @@ import {
   Clock,
   DatabaseBackup,
   FolderKanban,
-  GitCompareArrows,
   Info,
   Kanban,
   LayoutDashboard,
   Lightbulb,
   LogOut,
-  MessageSquare,
   MonitorCheck,
   MoreHorizontal,
   Plus,
@@ -36,10 +34,7 @@ import { auth } from './firebase';
 import {
   AccountPermissions,
   ActivityRecord,
-  AssistantContextSelection,
   Attachment,
-  ChatMessage,
-  DbotChatSession,
   Idea,
   IdeaFormInput,
   NavSection,
@@ -78,15 +73,6 @@ import {
   restoreFromTrash,
   subscribeTrash,
 } from './services/trashService';
-import {
-  DEFAULT_ASSISTANT_CONTEXT,
-  createNewDbotSession,
-  deriveDbotSessionTitle,
-  findDuplicateIdeaByTitle,
-  loadDbotSessions,
-  saveDbotSessions,
-  streamGeneralChatMessage,
-} from './services/aiService';
 import {
   clampProgress,
   getDisplayProgress,
@@ -134,8 +120,6 @@ import { ProjectFormModal } from './components/ProjectFormModal';
 import { IdeasListView } from './components/IdeasListView';
 import { IdeaDetailView } from './components/IdeaDetailView';
 import { IdeaFormModal } from './components/IdeaFormModal';
-import { AiChatPanel } from './components/AiChatPanel';
-import { ProjectComparisonPanel } from './components/ProjectComparisonPanel';
 import { ProjectCalendarView } from './components/ProjectCalendarView';
 import { GlobalSearchModal } from './components/GlobalSearchModal';
 import { KanbanBoardView } from './components/KanbanBoardView';
@@ -177,8 +161,6 @@ const VALID_NAV_SECTIONS = new Set<NavSection>([
   'projects_upcoming',
   'projects_archived',
   'projects_dropped',
-  'ai_chat',
-  'dbot_compare',
   'settings_profile',
   'settings_security',
   'settings_sessions',
@@ -191,7 +173,6 @@ const VALID_NAV_SECTIONS = new Set<NavSection>([
 function parseHashNav(): NavSection | null {
   if (typeof window === 'undefined') return null;
   const raw = window.location.hash.replace(/^#\/?/, '').trim();
-  if (raw === 'assistant') return 'ai_chat';
   if (raw === 'settings') return 'settings_profile';
   if (raw === 'permissions') return 'settings_permissions';
   if (raw === 'about') return 'settings_about';
@@ -211,8 +192,6 @@ function mapLandingSectionToNav(
       return 'ideas';
     case 'kanban':
       return 'kanban';
-    case 'assistant':
-      return 'ai_chat';
     case 'dashboard':
     default:
       return 'dashboard';
@@ -304,17 +283,6 @@ function DevTrackWorkspace() {
   useEffect(() => {
     applyTheme('light');
   }, []);
-
-  // Dbot AI Assistant state (all hooks declared before early returns)
-  const [dbotSessions, setDbotSessions] = useState<DbotChatSession[]>([]);
-  const [activeDbotSessionId, setActiveDbotSessionId] = useState<string>(
-    () => createNewDbotSession().id
-  );
-  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
-  const [chatSending, setChatSending] = useState(false);
-  const [floatingChatOpen, setFloatingChatOpen] = useState(false);
-  const [assistantContext, setAssistantContext] =
-    useState<AssistantContextSelection>(() => ({ ...DEFAULT_ASSISTANT_CONTEXT }));
 
   const handleUploadProgressUpdate = useCallback((item: UploadProgressItem) => {
     setUploadProgress((prev) => {
@@ -447,10 +415,6 @@ function DevTrackWorkspace() {
           setAttachments([]);
           setActivities([]);
           setTrashItems([]);
-          setDbotSessions([]);
-          setChatMessages([]);
-          setActiveDbotSessionId(createNewDbotSession().id);
-          setAssistantContext({ ...DEFAULT_ASSISTANT_CONTEXT });
           setAccountPermissions(getRestrictedDefaultPermissions());
           setWorkspaceSubtitle('Personal Workspace');
           setVerifyEmailNotice(null);
@@ -460,10 +424,6 @@ function DevTrackWorkspace() {
           }
         } else {
           setLoginNoticeError(null);
-          setDbotSessions(loadDbotSessions(firebaseUser.uid));
-          setChatMessages([]);
-          setActiveDbotSessionId(createNewDbotSession().id);
-          setAssistantContext({ ...DEFAULT_ASSISTANT_CONTEXT });
           if (
             firebaseUser.emailVerified &&
             startupGateRef.current === 'welcome' &&
@@ -571,7 +531,6 @@ function DevTrackWorkspace() {
       setSelectedProjectId(null);
       setSelectedIdeaId(null);
       setMoreMenuOpen(false);
-      setFloatingChatOpen(false);
 
       if (!authenticatedUser.emailVerified) {
         if (meta?.newlyRegistered) {
@@ -733,12 +692,6 @@ function DevTrackWorkspace() {
       window.clearTimeout(exitTimerId);
     };
   }, [splashDone, authReady, sessionSettled, authInitError]);
-
-  // Persist Dbot sessions cleanly per authenticated user
-  useEffect(() => {
-    if (!isWorkspaceActive || !user?.uid) return;
-    saveDbotSessions(user.uid, dbotSessions);
-  }, [isWorkspaceActive, user?.uid, dbotSessions]);
 
   // Firestore real-time subscriptions only after Welcome -> Login -> Verified Session
   useEffect(() => {
@@ -1061,13 +1014,6 @@ function DevTrackWorkspace() {
         ],
       },
       {
-        title: 'AI Assistant Studio',
-        items: [
-          { id: 'ai_chat', label: 'AI Chat', icon: MessageSquare },
-          { id: 'dbot_compare', label: 'D Bot Comparison', icon: GitCompareArrows },
-        ],
-      },
-      {
         title: 'Settings',
         items: [
           ...(accountPermissions.canManageAccountSettings
@@ -1125,7 +1071,6 @@ function DevTrackWorkspace() {
       setSelectedIdeaId(null);
       setActiveNav('dashboard');
       setMoreMenuOpen(false);
-      setFloatingChatOpen(false);
       setLoginNoticeError(null);
       setStartupGate('login');
       if (typeof window !== 'undefined' && window.location.hash) {
@@ -1581,160 +1526,6 @@ function DevTrackWorkspace() {
     } catch (err) {
       pushToast('error', getFriendlyErrorMessage(err));
     }
-  };
-
-  // Dbot AI Assistant Handlers
-  const syncActiveSession = useCallback(
-    (
-      sessionId: string,
-      nextMessages: ChatMessage[],
-      nextContext: AssistantContextSelection
-    ) => {
-      setDbotSessions((prev) => {
-        if (nextMessages.length === 0) {
-          return prev.filter((s) => s.id !== sessionId);
-        }
-        const existing = prev.find((s) => s.id === sessionId);
-        const now = Date.now();
-        const updatedSession: DbotChatSession = {
-          id: sessionId,
-          title: deriveDbotSessionTitle(nextMessages),
-          messages: nextMessages,
-          contextSelection: nextContext,
-          createdAt: existing?.createdAt ?? now,
-          updatedAt: now,
-        };
-        return [
-          updatedSession,
-          ...prev.filter((s) => s.id !== sessionId),
-        ];
-      });
-    },
-    []
-  );
-
-  const handleSendChatMessage = async (rawText: string) => {
-    const text = rawText.trim();
-    if (!text || chatSending) return;
-
-    const sessionId = activeDbotSessionId;
-    const contextSnapshot = assistantContext;
-
-    const userMsg: ChatMessage = {
-      id: `user-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      role: 'user',
-      text,
-      timestamp: Date.now(),
-    };
-    const streamingMsgId = `ai-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-    const streamingMsg: ChatMessage = {
-      id: streamingMsgId,
-      role: 'assistant',
-      text: '',
-      timestamp: Date.now(),
-    };
-
-    const historySnapshot = [...chatMessages];
-    const withUser = [...historySnapshot, userMsg];
-    setChatMessages([...withUser, streamingMsg]);
-    syncActiveSession(sessionId, withUser, contextSnapshot);
-    setChatSending(true);
-
-    try {
-      const fullReply = await streamGeneralChatMessage({
-        message: text,
-        history: historySnapshot,
-        onDelta: (chunk) => {
-          setChatMessages((prev) =>
-            prev.map((m) =>
-              m.id === streamingMsgId ? { ...m, text: m.text + chunk } : m
-            )
-          );
-        },
-      });
-
-      const finalAssistantMsg: ChatMessage = {
-        ...streamingMsg,
-        text: fullReply,
-        timestamp: Date.now(),
-      };
-      const withReply = [...withUser, finalAssistantMsg];
-      setChatMessages(withReply);
-      syncActiveSession(sessionId, withReply, contextSnapshot);
-    } catch (err) {
-      const msg = getFriendlyErrorMessage(err);
-      const errMsg: ChatMessage = {
-        id: streamingMsgId,
-        role: 'assistant',
-        text: msg,
-        timestamp: Date.now(),
-        error: true,
-      };
-      const withError = [...withUser, errMsg];
-      setChatMessages(withError);
-      syncActiveSession(sessionId, withError, contextSnapshot);
-      pushToast('error', msg);
-    } finally {
-      setChatSending(false);
-    }
-  };
-
-  const handleNewDbotChat = useCallback(() => {
-    if (chatSending) return;
-    const fresh = createNewDbotSession();
-    setActiveDbotSessionId(fresh.id);
-    setChatMessages([]);
-    setAssistantContext({ ...DEFAULT_ASSISTANT_CONTEXT });
-  }, [chatSending]);
-
-  const handleSelectDbotSession = useCallback(
-    (sessionId: string) => {
-      if (chatSending) return;
-      const target = dbotSessions.find((s) => s.id === sessionId);
-      if (!target) return;
-      setActiveDbotSessionId(target.id);
-      setChatMessages(target.messages);
-      setAssistantContext({
-        ...DEFAULT_ASSISTANT_CONTEXT,
-        ...target.contextSelection,
-      });
-    },
-    [chatSending, dbotSessions]
-  );
-
-  const handleDeleteDbotSession = useCallback(
-    (sessionId: string) => {
-      if (chatSending) return;
-      setDbotSessions((prev) => prev.filter((s) => s.id !== sessionId));
-      if (sessionId === activeDbotSessionId) {
-        const fresh = createNewDbotSession();
-        setActiveDbotSessionId(fresh.id);
-        setChatMessages([]);
-        setAssistantContext({ ...DEFAULT_ASSISTANT_CONTEXT });
-      }
-    },
-    [chatSending, activeDbotSessionId]
-  );
-
-  const handleClearConversation = () => {
-    setChatMessages([]);
-    setDbotSessions((prev) =>
-      prev.filter((s) => s.id !== activeDbotSessionId)
-    );
-  };
-
-  const handleCreateIdeaFromDbot = async (input: IdeaFormInput) => {
-    if (!user) {
-      throw new Error('Please sign in to save an idea.');
-    }
-    const existingDuplicate = findDuplicateIdeaByTitle(input.title, ideas);
-    if (existingDuplicate) {
-      throw new Error(
-        `An idea titled "${existingDuplicate.title}" already exists in D Hub.`
-      );
-    }
-    await createIdea(user.uid, input, []);
-    pushToast('success', `Saved "${input.title.trim()}" to Project Ideas.`);
   };
 
   if (!splashDone || !authReady) {
@@ -2213,52 +2004,6 @@ function DevTrackWorkspace() {
             onClearAllTrash={handleClearAllTrash}
           />
         );
-      case 'ai_chat':
-        return (
-          <div className="space-y-4">
-            <div>
-              <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
-                AI Chat – General Assistant
-              </h1>
-              <p className="text-sm text-slate-600 mt-1">
-                Conversational AI assistant for general questions, coding, writing, learning, and brainstorming.
-              </p>
-            </div>
-            <AiChatPanel
-              variant="page"
-              ideas={ideas}
-              messages={chatMessages}
-              sessions={dbotSessions}
-              activeSessionId={activeDbotSessionId}
-              sending={chatSending}
-              onSendMessage={handleSendChatMessage}
-              onNewChat={handleNewDbotChat}
-              onSelectSession={handleSelectDbotSession}
-              onDeleteSession={handleDeleteDbotSession}
-              onClearConversation={handleClearConversation}
-              onCreateIdeaFromDbot={handleCreateIdeaFromDbot}
-            />
-          </div>
-        );
-      case 'dbot_compare':
-        return (
-          <div className="space-y-4">
-            <div>
-              <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
-                D Bot – Project Comparison
-              </h1>
-              <p className="text-sm text-slate-600 mt-1">
-                Select two or more saved projects to compare objectives, features, tech stacks, strengths, weaknesses, and trade-offs.
-              </p>
-            </div>
-            <ProjectComparisonPanel
-              ownerId={user.uid}
-              projects={projects}
-              onError={(msg) => pushToast('error', msg)}
-              onSuccess={(msg) => pushToast('success', msg)}
-            />
-          </div>
-        );
       case 'settings_profile':
       case 'settings_security':
       case 'settings_sessions':
@@ -2292,11 +2037,6 @@ function DevTrackWorkspace() {
     }
   };
 
-  const isOnFullAssistantPage =
-    !selectedProject &&
-    !selectedIdea &&
-    (activeNav === 'ai_chat' || activeNav === 'dbot_compare');
-
   const mobilePrimaryTabs: {
     id: NavSection;
     label: string;
@@ -2304,9 +2044,9 @@ function DevTrackWorkspace() {
   }[] = [
     { id: 'dashboard', label: 'Overview', icon: LayoutDashboard },
     { id: 'projects_all', label: 'Projects', icon: FolderKanban },
+    { id: 'ideas', label: 'Ideas', icon: Lightbulb },
+    { id: 'kanban', label: 'Board', icon: Kanban },
     { id: 'calendar', label: 'Calendar', icon: CalendarDays },
-    { id: 'ai_chat', label: 'AI Chat', icon: MessageSquare },
-    { id: 'dbot_compare', label: 'D Bot', icon: GitCompareArrows },
   ];
 
   const isSecondaryNavActive =
@@ -2684,51 +2424,6 @@ function DevTrackWorkspace() {
         }}
         onSubmit={handleIdeaSubmit}
       />
-
-      {/* Desktop Floating AI Chat Drawer & Trigger Button */}
-      {!isOnFullAssistantPage && (
-        <div className="hidden lg:block">
-          {floatingChatOpen && (
-            <div className="fixed bottom-20 right-5 z-40">
-              <AiChatPanel
-                variant="drawer"
-                ideas={ideas}
-                messages={chatMessages}
-                sessions={dbotSessions}
-                activeSessionId={activeDbotSessionId}
-                sending={chatSending}
-                onSendMessage={handleSendChatMessage}
-                onNewChat={handleNewDbotChat}
-                onSelectSession={handleSelectDbotSession}
-                onDeleteSession={handleDeleteDbotSession}
-                onClearConversation={handleClearConversation}
-                onCreateIdeaFromDbot={handleCreateIdeaFromDbot}
-                onCloseDrawer={() => setFloatingChatOpen(false)}
-              />
-            </div>
-          )}
-
-          <button
-            type="button"
-            onClick={() => setFloatingChatOpen((prev) => !prev)}
-            aria-label={floatingChatOpen ? 'Close AI Chat' : 'Open AI Chat'}
-            aria-expanded={floatingChatOpen}
-            className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 px-4 py-3 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-lg shadow-indigo-600/25 rounded-full transition-all cursor-pointer"
-          >
-            {floatingChatOpen ? (
-              <>
-                <X className="w-4 h-4" />
-                <span>Close AI Chat</span>
-              </>
-            ) : (
-              <>
-                <MessageSquare className="w-4 h-4" />
-                <span>AI Chat</span>
-              </>
-            )}
-          </button>
-        </div>
-      )}
 
       {/* Toast Notifications */}
       {toasts.length > 0 && (

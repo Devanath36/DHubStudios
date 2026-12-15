@@ -146,7 +146,7 @@ export const DevicePermissionsPanel: React.FC<DevicePermissionsPanelProps> = ({
         await refreshAll();
         if (res.status === 'granted') {
           setPromptItem(null);
-          onSuccess('Microphone permission granted for AI Chat voice input.');
+          onSuccess('Microphone permission granted for D Hub Studios.');
         } else {
           setPromptError(
             res.errorMessage || 'Microphone permission was not granted.'

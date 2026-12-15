@@ -16,7 +16,6 @@ const ALLOWED_LANDING_SECTIONS = new Set<WorkspaceLandingSection>([
   'projects_all',
   'ideas',
   'kanban',
-  'assistant',
 ]);
 
 export const DEFAULT_WORKSPACE_SETTINGS: WorkspaceSettingsInput = {

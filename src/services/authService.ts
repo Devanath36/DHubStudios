@@ -30,6 +30,7 @@ import {
   syncUserProfile,
   updateStoredProfileFullName,
 } from './userProfileService';
+import { resolveApiUrl } from '../utils/apiUrl';
 
 const REMEMBER_ME_STORAGE_KEY = 'dhub_remember_me';
 
@@ -276,7 +277,7 @@ export async function signInWithIdentifierAndPassword(
 
   // Preserve server-side handle resolution (e.g., Devanath2026) when input is not an email
   if (!isEmailFormat(trimmed)) {
-    const resp = await fetch('/api/auth/verify-credentials', {
+    const resp = await fetch(resolveApiUrl('/api/auth/verify-credentials'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ identifier: trimmed, password }),
@@ -429,7 +430,7 @@ export async function requestPasswordReset(
     }
   }
 
-  const resp = await fetch('/api/auth/request-password-reset', {
+  const resp = await fetch(resolveApiUrl('/api/auth/request-password-reset'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ identifier: trimmed }),
@@ -495,7 +496,7 @@ export async function fetchAuthSession(user: User): Promise<AuthSessionInfo> {
       throw err;
     }
 
-    const resp = await fetch('/api/auth/session', {
+    const resp = await fetch(resolveApiUrl('/api/auth/session'), {
       method: 'GET',
       headers: {
         Authorization: `Bearer ${token}`,
@@ -551,7 +552,7 @@ export async function fetchAdminWorkspaceStatus(user: User): Promise<{
   verifiedAdminUid: string;
 }> {
   const token = await user.getIdToken();
-  const resp = await fetch('/api/admin/workspace-status', {
+  const resp = await fetch(resolveApiUrl('/api/admin/workspace-status'), {
     method: 'GET',
     headers: {
       Authorization: `Bearer ${token}`,
@@ -587,7 +588,6 @@ export function getRestrictedDefaultPermissions(): AccountPermissions {
     canManageProjects: true,
     canManageIdeas: true,
     canManageWorkflowBoard: true,
-    canUseAssistant: true,
     canManageAppSettings: false,
     canManageAccountSettings: false,
   };
