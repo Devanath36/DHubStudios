@@ -684,6 +684,22 @@ export function createApiApp(): express.Express {
     }
   );
 
+  app.get(
+    '/api/admin/nexora-access',
+    requireFirebaseAuth,
+    requirePrimaryAdmin,
+    (req: AuthedRequest, res: Response) => {
+      res.json({
+        authorized: true,
+        workspace: 'nexora_labs',
+        phase: 'phase_1_isolated_ui',
+        connectionConfigured: false,
+        adminUid: req.firebaseUser!.uid,
+        adminEmail: req.firebaseUser!.email || getPrimaryAdminEmail(),
+      });
+    }
+  );
+
   // Return JSON 404 for unknown /api/* routes instead of falling through to SPA HTML
   app.use('/api', (_req: Request, res: Response) => {
     res.status(404).json({ error: 'API endpoint not found.' });

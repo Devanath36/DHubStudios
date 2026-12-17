@@ -33,11 +33,16 @@ export type BackupDuplicateStrategy = 'skip' | 'create_new_id';
 
 export type NavSection =
   | 'dashboard'
+  | 'project_overview'
+  | 'project_updates'
   | 'ideas'
   | 'projects_all'
   | 'kanban'
   | 'projects_timeline'
   | 'calendar'
+  | 'tasks_activities'
+  | 'notifications'
+  | 'reports_analytics'
   | 'projects_completed'
   | 'projects_in_progress'
   | 'projects_upcoming'
@@ -50,6 +55,27 @@ export type NavSection =
   | 'settings_about'
   | 'backup'
   | 'trash';
+
+export type NexoraNavSection =
+  | 'nexora_overview'
+  | 'nexora_clients'
+  | 'nexora_enquiries'
+  | 'nexora_projects'
+  | 'nexora_quotations'
+  | 'nexora_invoices'
+  | 'nexora_notifications'
+  | 'nexora_reports'
+  | 'nexora_settings'
+  | 'nexora_profile';
+
+export interface NexoraAdminAccessStatus {
+  authorized: boolean;
+  workspace: 'nexora_labs';
+  phase: 'phase_1_isolated_ui';
+  connectionConfigured: boolean;
+  adminUid: string;
+  adminEmail: string;
+}
 
 export type AccountRole = 'admin' | 'member';
 

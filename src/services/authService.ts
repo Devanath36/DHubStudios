@@ -18,7 +18,11 @@ import {
   googleProvider,
   linkedinProvider,
 } from '../firebase';
-import { AccountPermissions, AuthSessionInfo } from '../types';
+import {
+  AccountPermissions,
+  AuthSessionInfo,
+  NexoraAdminAccessStatus,
+} from '../types';
 import {
   SMS_MFA_ENABLED,
   completeMfaChallengeLogin,
@@ -578,6 +582,38 @@ export async function fetchAdminWorkspaceStatus(user: User): Promise<{
     primaryEmail: payload.primaryEmail || user.email || '',
     firebaseProjectId: payload.firebaseProjectId || '',
     verifiedAdminUid: payload.verifiedAdminUid || user.uid,
+  };
+}
+
+export async function verifyNexoraAdminAccess(
+  user: User
+): Promise<NexoraAdminAccessStatus> {
+  const token = await user.getIdToken();
+  const resp = await fetch(resolveApiUrl('/api/admin/nexora-access'), {
+    method: 'GET',
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  const payload = (await resp.json().catch(() => ({}))) as Partial<NexoraAdminAccessStatus> & {
+    error?: string;
+  };
+
+  if (!resp.ok || !payload.authorized) {
+    throw new Error(
+      payload.error ||
+        'Administrator privileges required to access Nexora Labs.'
+    );
+  }
+
+  return {
+    authorized: true,
+    workspace: 'nexora_labs',
+    phase: payload.phase ?? 'phase_1_isolated_ui',
+    connectionConfigured: Boolean(payload.connectionConfigured),
+    adminUid: payload.adminUid || user.uid,
+    adminEmail: payload.adminEmail || user.email || '',
   };
 }
 

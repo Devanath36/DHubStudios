@@ -4,18 +4,25 @@ import {
   onAuthStateChanged,
 } from 'firebase/auth';
 import {
+  Activity,
   AlertCircle,
   Archive,
+  BarChart3,
   Bell,
+  Building2,
   CalendarClock,
   CalendarDays,
   CalendarRange,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   DatabaseBackup,
   FolderKanban,
+  History,
   Info,
   Kanban,
+  Layers,
   LayoutDashboard,
   Lightbulb,
   LogOut,
@@ -23,10 +30,10 @@ import {
   MoreHorizontal,
   Plus,
   Search,
+  Settings,
   Shield,
-  ShieldCheck,
   Trash2,
-  UserCog,
+  User as UserIcon,
   X,
   XCircle,
 } from 'lucide-react';
@@ -38,6 +45,7 @@ import {
   Idea,
   IdeaFormInput,
   NavSection,
+  NexoraAdminAccessStatus,
   Project,
   ProjectFormInput,
   ProjectStatus,
@@ -101,6 +109,7 @@ import {
   fetchAuthSession,
   getRestrictedDefaultPermissions,
   signOutCurrentUser,
+  verifyNexoraAdminAccess,
 } from './services/authService';
 import { syncUserProfile } from './services/userProfileService';
 import { loadPrimaryWorkspaceSettings } from './services/workspaceSettingsService';
@@ -113,6 +122,12 @@ function isStandalonePwaLaunch(): boolean {
   return Boolean(matchStandalone || iosStandalone);
 }
 import { DashboardView } from './components/DashboardView';
+import { ProjectOverviewView } from './components/ProjectOverviewView';
+import { ProjectUpdatesView } from './components/ProjectUpdatesView';
+import { TasksActivitiesView } from './components/TasksActivitiesView';
+import { NotificationsView } from './components/NotificationsView';
+import { ReportsAnalyticsView } from './components/ReportsAnalyticsView';
+import { NexoraLabsWorkspace } from './components/NexoraLabsWorkspace';
 import { ProjectsListView } from './components/ProjectsListView';
 import { ProjectsTimelineView } from './components/ProjectsTimelineView';
 import { ProjectDetailView } from './components/ProjectDetailView';
@@ -151,11 +166,16 @@ interface NavGroupItem {
 
 const VALID_NAV_SECTIONS = new Set<NavSection>([
   'dashboard',
+  'project_overview',
+  'project_updates',
   'ideas',
   'projects_all',
   'kanban',
   'projects_timeline',
   'calendar',
+  'tasks_activities',
+  'notifications',
+  'reports_analytics',
   'projects_completed',
   'projects_in_progress',
   'projects_upcoming',
@@ -173,12 +193,13 @@ const VALID_NAV_SECTIONS = new Set<NavSection>([
 function parseHashNav(): NavSection | null {
   if (typeof window === 'undefined') return null;
   const raw = window.location.hash.replace(/^#\/?/, '').trim();
-  if (raw === 'settings') return 'settings_profile';
+  if (raw === 'settings') return 'settings_security';
+  if (raw === 'profile') return 'settings_profile';
   if (raw === 'permissions') return 'settings_permissions';
   if (raw === 'about') return 'settings_about';
-  if (raw === 'analytics' || raw === 'achievements' || raw === 'activities') {
-    return 'dashboard';
-  }
+  if (raw === 'analytics') return 'reports_analytics';
+  if (raw === 'activities') return 'tasks_activities';
+  if (raw === 'achievements') return 'dashboard';
   return VALID_NAV_SECTIONS.has(raw as NavSection) ? (raw as NavSection) : null;
 }
 
@@ -243,6 +264,11 @@ function DevTrackWorkspace() {
   const [dataError, setDataError] = useState<string | null>(null);
 
   const [activeNav, setActiveNav] = useState<NavSection>('dashboard');
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [activeWorkspace, setActiveWorkspace] = useState<'dhub' | 'nexora'>('dhub');
+  const [nexoraAccessStatus, setNexoraAccessStatus] =
+    useState<NexoraAdminAccessStatus | null>(null);
+  const [nexoraCheckingAccess, setNexoraCheckingAccess] = useState(false);
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   const [selectedIdeaId, setSelectedIdeaId] = useState<string | null>(null);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
@@ -417,6 +443,8 @@ function DevTrackWorkspace() {
           setTrashItems([]);
           setAccountPermissions(getRestrictedDefaultPermissions());
           setWorkspaceSubtitle('Personal Workspace');
+          setActiveWorkspace('dhub');
+          setNexoraAccessStatus(null);
           setVerifyEmailNotice(null);
           setDataLoading(false);
           if (startupGateRef.current === 'authenticated') {
@@ -966,28 +994,16 @@ function DevTrackWorkspace() {
         title: 'Overview',
         items: [
           { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+          { id: 'project_overview', label: 'Project Overview', icon: Layers },
+          { id: 'project_updates', label: 'Project Updates', icon: History },
         ],
       },
       {
-        title: 'Project Planning',
+        title: 'Projects & Tracking',
         items: [
           {
-            id: 'projects_all',
-            label: 'All Projects',
-            count: projects.length,
-            icon: FolderKanban,
-          },
-          { id: 'projects_timeline', label: 'Project Timeline', icon: CalendarRange },
-          { id: 'calendar', label: 'Project Calendar', icon: CalendarDays },
-          {
-            id: 'projects_upcoming',
-            label: 'Upcoming Projects',
-            count: projects.filter((p) => p.status === 'upcoming').length,
-            icon: CalendarClock,
-          },
-          {
             id: 'projects_in_progress',
-            label: 'Active / Working',
+            label: 'Active Projects',
             count: projects.filter((p) => p.status === 'in_progress').length,
             icon: Clock,
           },
@@ -1003,8 +1019,35 @@ function DevTrackWorkspace() {
             count: projects.filter((p) => p.status === 'dropped').length,
             icon: XCircle,
           },
+          {
+            id: 'projects_upcoming',
+            label: 'Pending Projects',
+            count: projects.filter((p) => p.status === 'upcoming').length,
+            icon: CalendarClock,
+          },
+          { id: 'projects_timeline', label: 'Project Timeline', icon: CalendarRange },
+          {
+            id: 'tasks_activities',
+            label: 'Tasks & Activities',
+            count: activities.length,
+            icon: Activity,
+          },
+          {
+            id: 'notifications',
+            label: 'Notifications',
+            count: deadlineAlerts.length,
+            icon: Bell,
+          },
+          { id: 'reports_analytics', label: 'Reports & Analytics', icon: BarChart3 },
+          {
+            id: 'projects_all',
+            label: 'All Projects',
+            count: projects.length,
+            icon: FolderKanban,
+          },
           { id: 'kanban', label: 'Workflow Board', icon: Kanban },
           { id: 'ideas', label: 'Project Ideas', count: ideas.length, icon: Lightbulb },
+          { id: 'calendar', label: 'Project Calendar', icon: CalendarDays },
           {
             id: 'projects_archived',
             label: 'Archived',
@@ -1014,25 +1057,24 @@ function DevTrackWorkspace() {
         ],
       },
       {
-        title: 'Settings',
+        title: 'Settings & Account',
         items: [
           ...(accountPermissions.canManageAccountSettings
             ? [
                 {
                   id: 'settings_profile' as NavSection,
-                  label: 'Profile Settings',
-                  icon: UserCog,
+                  label: 'My Profile',
+                  icon: UserIcon,
                 },
                 {
                   id: 'settings_security' as NavSection,
-                  label: 'Security',
-                  icon: ShieldCheck,
+                  label: 'Settings',
+                  icon: Settings,
                 },
               ]
             : []),
           { id: 'settings_sessions', label: 'Active Sessions', icon: MonitorCheck },
           { id: 'settings_permissions', label: 'Permissions', icon: Shield },
-          { id: 'settings_about', label: 'About', icon: Info },
           { id: 'backup', label: 'Backup & Restore', icon: DatabaseBackup },
           {
             id: 'trash',
@@ -1040,12 +1082,15 @@ function DevTrackWorkspace() {
             count: trashItems.length,
             icon: Trash2,
           },
+          { id: 'settings_about', label: 'About', icon: Info },
         ],
       },
     ],
     [
       projects,
       ideas,
+      activities.length,
+      deadlineAlerts.length,
       trashItems,
       accountPermissions.canManageAccountSettings,
     ]
@@ -1059,6 +1104,28 @@ function DevTrackWorkspace() {
     );
   }, [projectModal, attachments]);
 
+  const handleOpenNexoraLabs = async () => {
+    if (!user || !accountPermissions.isAdmin) {
+      pushToast(
+        'error',
+        'Administrator privileges are required for Nexora Labs access.'
+      );
+      return;
+    }
+
+    setNexoraCheckingAccess(true);
+    try {
+      const status = await verifyNexoraAdminAccess(user);
+      setNexoraAccessStatus(status);
+      setActiveWorkspace('nexora');
+      setMoreMenuOpen(false);
+    } catch (err) {
+      pushToast('error', getFriendlyErrorMessage(err));
+    } finally {
+      setNexoraCheckingAccess(false);
+    }
+  };
+
   const handleSignOut = async () => {
     try {
       if (loginTransitionTimerRef.current !== null) {
@@ -1070,6 +1137,8 @@ function DevTrackWorkspace() {
       setSelectedProjectId(null);
       setSelectedIdeaId(null);
       setActiveNav('dashboard');
+      setActiveWorkspace('dhub');
+      setNexoraAccessStatus(null);
       setMoreMenuOpen(false);
       setLoginNoticeError(null);
       setStartupGate('login');
@@ -1616,16 +1685,50 @@ function DevTrackWorkspace() {
     );
   }
 
+  if (
+    activeWorkspace === 'nexora' &&
+    accountPermissions.isAdmin &&
+    nexoraAccessStatus
+  ) {
+    return (
+      <NexoraLabsWorkspace
+        user={user}
+        accessStatus={nexoraAccessStatus}
+        onBackToDHub={() => setActiveWorkspace('dhub')}
+        onSignOut={handleSignOut}
+      />
+    );
+  }
+
   const sidebarContent = (
     <div className="flex flex-col h-full bg-white border-r border-slate-200">
-      {/* Brand */}
-      <div className="px-4 h-14 border-b border-slate-200 flex items-center justify-between shrink-0">
+      {/* Brand + Collapse Toggle */}
+      <div
+        className={`h-14 border-b border-slate-200 flex items-center shrink-0 ${
+          sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-4'
+        }`}
+      >
+        {!sidebarCollapsed && (
+          <button
+            type="button"
+            onClick={() => handleNavigate('dashboard')}
+            className="text-left cursor-pointer min-w-0"
+          >
+            <DHubLogo size="sm" showWordmark subtitle={workspaceSubtitle} />
+          </button>
+        )}
         <button
           type="button"
-          onClick={() => handleNavigate('dashboard')}
-          className="text-left cursor-pointer"
+          onClick={() => setSidebarCollapsed((c) => !c)}
+          title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-slate-400 hover:text-slate-800 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
         >
-          <DHubLogo size="sm" showWordmark subtitle={workspaceSubtitle} />
+          {sidebarCollapsed ? (
+            <ChevronRight className="w-4 h-4" />
+          ) : (
+            <ChevronLeft className="w-4 h-4" />
+          )}
         </button>
       </div>
 
@@ -1636,9 +1739,11 @@ function DevTrackWorkspace() {
       >
         {navGroups.map((group) => (
           <div key={group.title} className="space-y-1">
-            <p className="px-3 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-              {group.title}
-            </p>
+            {!sidebarCollapsed && (
+              <p className="px-3 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                {group.title}
+              </p>
+            )}
             <div className="space-y-0.5">
               {group.items.map((item) => {
                 const Icon = item.icon;
@@ -1648,8 +1753,15 @@ function DevTrackWorkspace() {
                   <button
                     key={item.id}
                     type="button"
+                    title={
+                      typeof item.count === 'number'
+                        ? `${item.label} (${item.count})`
+                        : item.label
+                    }
                     onClick={() => handleNavigate(item.id)}
-                    className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-sm rounded-lg transition-colors cursor-pointer ${
+                    className={`w-full flex items-center gap-2 px-3 py-2 text-sm rounded-lg transition-colors cursor-pointer ${
+                      sidebarCollapsed ? 'justify-center' : 'justify-between'
+                    } ${
                       isActive
                         ? 'bg-indigo-50 text-indigo-700 font-semibold'
                         : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900 font-medium'
@@ -1661,9 +1773,11 @@ function DevTrackWorkspace() {
                           isActive ? 'text-indigo-600' : 'text-slate-400'
                         }`}
                       />
-                      <span className="truncate">{item.label}</span>
+                      {!sidebarCollapsed && (
+                        <span className="truncate">{item.label}</span>
+                      )}
                     </span>
-                    {typeof item.count === 'number' && (
+                    {!sidebarCollapsed && typeof item.count === 'number' && (
                       <span
                         className={`text-xs font-mono tabular-nums shrink-0 ${
                           isActive ? 'text-indigo-600' : 'text-slate-400'
@@ -1678,14 +1792,56 @@ function DevTrackWorkspace() {
             </div>
           </div>
         ))}
+
+        {/* External Workspace Access & Logout */}
+        <div className="pt-2 border-t border-slate-200 space-y-1">
+          {!sidebarCollapsed && (
+            <p className="px-3 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+              Admin Workspace
+            </p>
+          )}
+          {accountPermissions.isAdmin && (
+            <button
+              type="button"
+              disabled={nexoraCheckingAccess}
+              title="Admin Access — Nexora Labs"
+              onClick={() => void handleOpenNexoraLabs()}
+              className={`w-full flex items-center gap-2.5 px-3 py-2 text-sm rounded-lg bg-slate-900 hover:bg-slate-800 text-cyan-300 font-semibold transition-colors cursor-pointer disabled:opacity-60 ${
+                sidebarCollapsed ? 'justify-center' : ''
+              }`}
+            >
+              <Building2 className="w-4 h-4 shrink-0 text-cyan-300" />
+              {!sidebarCollapsed && (
+                <span className="truncate">
+                  {nexoraCheckingAccess
+                    ? 'Verifying Access...'
+                    : 'Admin Access — Nexora Labs'}
+                </span>
+              )}
+            </button>
+          )}
+
+          <button
+            type="button"
+            title="Logout"
+            onClick={handleSignOut}
+            className={`w-full flex items-center gap-2.5 px-3 py-2 text-sm rounded-lg text-slate-700 hover:text-red-700 hover:bg-red-50 font-medium transition-colors cursor-pointer ${
+              sidebarCollapsed ? 'justify-center' : ''
+            }`}
+          >
+            <LogOut className="w-4 h-4 shrink-0 text-slate-400" />
+            {!sidebarCollapsed && <span className="truncate">Logout</span>}
+          </button>
+        </div>
       </nav>
 
       {/* Account Footer */}
       <div className="p-3 border-t border-slate-200 flex items-center justify-between gap-2 shrink-0">
+        {!sidebarCollapsed && (
           <button
             type="button"
             onClick={() => handleNavigate('settings_profile')}
-            title="Open Profile Settings"
+            title="Open My Profile"
             className="flex-1 min-w-0 text-left px-2 py-1.5 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
           >
             <p className="text-xs font-semibold text-slate-900 truncate">
@@ -1695,12 +1851,15 @@ function DevTrackWorkspace() {
               {accountPermissions.isAdmin ? 'Administrator' : user.email}
             </p>
           </button>
+        )}
         <button
           type="button"
           onClick={handleSignOut}
           title="Sign out"
           aria-label="Sign out"
-          className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer shrink-0"
+          className={`p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer shrink-0 ${
+            sidebarCollapsed ? 'mx-auto' : ''
+          }`}
         >
           <LogOut className="w-4 h-4" />
         </button>
@@ -1804,6 +1963,76 @@ function DevTrackWorkspace() {
             onAddIdea={() => setIdeaModal({ open: true, mode: 'create' })}
           />
         );
+      case 'project_overview':
+        return (
+          <ProjectOverviewView
+            projects={projects}
+            ideas={ideas}
+            attachments={attachments}
+            loading={dataLoading}
+            onNavigate={handleNavigate}
+            onSelectProject={openProjectDetail}
+            onAddProject={() =>
+              setProjectModal({
+                open: true,
+                mode: 'create',
+                defaultStatus: 'in_progress',
+              })
+            }
+          />
+        );
+      case 'project_updates':
+        return (
+          <ProjectUpdatesView
+            projects={projects}
+            activities={activities}
+            loading={dataLoading}
+            onSelectProject={openProjectDetail}
+          />
+        );
+      case 'tasks_activities':
+        return (
+          <TasksActivitiesView
+            projects={projects}
+            ideas={ideas}
+            activities={activities}
+            loading={dataLoading}
+            onSelectProject={openProjectDetail}
+            onSelectIdea={openIdeaDetail}
+            onQuickStatusChange={handleQuickProjectStatusChange}
+          />
+        );
+      case 'notifications':
+        return (
+          <NotificationsView
+            permission={notifPermission}
+            settings={notifSettings}
+            deadlineAlerts={deadlineAlerts}
+            dailySummary={dailySummary}
+            recentFeed={notifFeed}
+            enabling={notifEnabling}
+            onEnableNotifications={handleEnableNotifications}
+            onUpdateSettings={handleUpdateNotificationSettings}
+            onSendDeadlineAlertNow={handleSendDeadlineAlertNow}
+            onSendDailySummaryNow={handleSendDailySummaryNow}
+            onOpenProject={openProjectDetail}
+            onOpenCalendar={() => handleNavigate('calendar')}
+            onOpenPermissionsSettings={() =>
+              handleNavigate('settings_permissions')
+            }
+          />
+        );
+      case 'reports_analytics':
+        return (
+          <ReportsAnalyticsView
+            projects={projects}
+            ideas={ideas}
+            activities={activities}
+            attachments={attachments}
+            loading={dataLoading}
+            onSelectProject={openProjectDetail}
+          />
+        );
       case 'ideas':
         return (
           <IdeasListView
@@ -1889,7 +2118,7 @@ function DevTrackWorkspace() {
       case 'projects_in_progress':
         return (
           <ProjectsListView
-            title="In Progress Projects"
+            title="Active Projects"
             subtitle="Projects currently in active development."
             projects={projects}
             attachments={attachments}
@@ -1909,8 +2138,8 @@ function DevTrackWorkspace() {
       case 'projects_upcoming':
         return (
           <ProjectsListView
-            title="Upcoming Projects"
-            subtitle="Planned projects queued for development."
+            title="Pending Projects"
+            subtitle="Planned and upcoming projects queued for development."
             projects={projects}
             attachments={attachments}
             fixedStatusFilter="upcoming"
@@ -2056,8 +2285,12 @@ function DevTrackWorkspace() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex">
-      {/* Desktop Fixed Sidebar */}
-      <aside className="hidden lg:block w-64 shrink-0 sticky top-0 h-screen">
+      {/* Desktop Fixed Collapsible Sidebar */}
+      <aside
+        className={`hidden lg:block shrink-0 sticky top-0 h-screen transition-[width] duration-200 ${
+          sidebarCollapsed ? 'w-[72px]' : 'w-64'
+        }`}
+      >
         {sidebarContent}
       </aside>
 
@@ -2336,6 +2569,28 @@ function DevTrackWorkspace() {
                   </div>
                 </div>
               ))}
+
+              {/* Admin Access — Nexora Labs on Mobile */}
+              {accountPermissions.isAdmin && (
+                <div className="pt-2 border-t border-slate-200 space-y-1.5">
+                  <p className="px-2 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                    Admin Workspace
+                  </p>
+                  <button
+                    type="button"
+                    disabled={nexoraCheckingAccess}
+                    onClick={() => void handleOpenNexoraLabs()}
+                    className="w-full flex items-center gap-3 px-3 min-h-[44px] text-sm font-semibold rounded-xl bg-slate-900 text-cyan-300 hover:bg-slate-800 transition-colors cursor-pointer disabled:opacity-60"
+                  >
+                    <Building2 className="w-4 h-4 shrink-0 text-cyan-300" />
+                    <span className="truncate">
+                      {nexoraCheckingAccess
+                        ? 'Verifying Access...'
+                        : 'Admin Access — Nexora Labs'}
+                    </span>
+                  </button>
+                </div>
+              )}
 
               {/* Account */}
               <div className="pt-3 border-t border-slate-200 flex items-center justify-between gap-3">
