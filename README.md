@@ -6,7 +6,7 @@
 
 ---
 
-## Table of Contents
+## Table of Contents.
 
 - [About D Hub](#about-d-hub)
 - [Main Features](#main-features)
