@@ -56,27 +56,6 @@ export type NavSection =
   | 'backup'
   | 'trash';
 
-export type NexoraNavSection =
-  | 'nexora_overview'
-  | 'nexora_clients'
-  | 'nexora_enquiries'
-  | 'nexora_projects'
-  | 'nexora_quotations'
-  | 'nexora_invoices'
-  | 'nexora_notifications'
-  | 'nexora_reports'
-  | 'nexora_settings'
-  | 'nexora_profile';
-
-export interface NexoraAdminAccessStatus {
-  authorized: boolean;
-  workspace: 'nexora_labs';
-  phase: 'phase_1_isolated_ui';
-  connectionConfigured: boolean;
-  adminUid: string;
-  adminEmail: string;
-}
-
 export type AccountRole = 'admin' | 'member';
 
 export interface AccountPermissions {

@@ -9,7 +9,6 @@ import {
   Archive,
   BarChart3,
   Bell,
-  Building2,
   CalendarClock,
   CalendarDays,
   CalendarRange,
@@ -45,7 +44,6 @@ import {
   Idea,
   IdeaFormInput,
   NavSection,
-  NexoraAdminAccessStatus,
   Project,
   ProjectFormInput,
   ProjectStatus,
@@ -109,7 +107,6 @@ import {
   fetchAuthSession,
   getRestrictedDefaultPermissions,
   signOutCurrentUser,
-  verifyNexoraAdminAccess,
 } from './services/authService';
 import { syncUserProfile } from './services/userProfileService';
 import { loadPrimaryWorkspaceSettings } from './services/workspaceSettingsService';
@@ -127,7 +124,6 @@ import { ProjectUpdatesView } from './components/ProjectUpdatesView';
 import { TasksActivitiesView } from './components/TasksActivitiesView';
 import { NotificationsView } from './components/NotificationsView';
 import { ReportsAnalyticsView } from './components/ReportsAnalyticsView';
-import { NexoraLabsWorkspace } from './components/NexoraLabsWorkspace';
 import { ProjectsListView } from './components/ProjectsListView';
 import { ProjectsTimelineView } from './components/ProjectsTimelineView';
 import { ProjectDetailView } from './components/ProjectDetailView';
@@ -265,10 +261,6 @@ function DevTrackWorkspace() {
 
   const [activeNav, setActiveNav] = useState<NavSection>('dashboard');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [activeWorkspace, setActiveWorkspace] = useState<'dhub' | 'nexora'>('dhub');
-  const [nexoraAccessStatus, setNexoraAccessStatus] =
-    useState<NexoraAdminAccessStatus | null>(null);
-  const [nexoraCheckingAccess, setNexoraCheckingAccess] = useState(false);
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   const [selectedIdeaId, setSelectedIdeaId] = useState<string | null>(null);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
@@ -443,8 +435,6 @@ function DevTrackWorkspace() {
           setTrashItems([]);
           setAccountPermissions(getRestrictedDefaultPermissions());
           setWorkspaceSubtitle('Personal Workspace');
-          setActiveWorkspace('dhub');
-          setNexoraAccessStatus(null);
           setVerifyEmailNotice(null);
           setDataLoading(false);
           if (startupGateRef.current === 'authenticated') {
@@ -1104,28 +1094,6 @@ function DevTrackWorkspace() {
     );
   }, [projectModal, attachments]);
 
-  const handleOpenNexoraLabs = async () => {
-    if (!user || !accountPermissions.isAdmin) {
-      pushToast(
-        'error',
-        'Administrator privileges are required for Nexora Labs access.'
-      );
-      return;
-    }
-
-    setNexoraCheckingAccess(true);
-    try {
-      const status = await verifyNexoraAdminAccess(user);
-      setNexoraAccessStatus(status);
-      setActiveWorkspace('nexora');
-      setMoreMenuOpen(false);
-    } catch (err) {
-      pushToast('error', getFriendlyErrorMessage(err));
-    } finally {
-      setNexoraCheckingAccess(false);
-    }
-  };
-
   const handleSignOut = async () => {
     try {
       if (loginTransitionTimerRef.current !== null) {
@@ -1137,8 +1105,6 @@ function DevTrackWorkspace() {
       setSelectedProjectId(null);
       setSelectedIdeaId(null);
       setActiveNav('dashboard');
-      setActiveWorkspace('dhub');
-      setNexoraAccessStatus(null);
       setMoreMenuOpen(false);
       setLoginNoticeError(null);
       setStartupGate('login');
@@ -1685,21 +1651,6 @@ function DevTrackWorkspace() {
     );
   }
 
-  if (
-    activeWorkspace === 'nexora' &&
-    accountPermissions.isAdmin &&
-    nexoraAccessStatus
-  ) {
-    return (
-      <NexoraLabsWorkspace
-        user={user}
-        accessStatus={nexoraAccessStatus}
-        onBackToDHub={() => setActiveWorkspace('dhub')}
-        onSignOut={handleSignOut}
-      />
-    );
-  }
-
   const sidebarContent = (
     <div className="flex flex-col h-full bg-white border-r border-slate-200">
       {/* Brand + Collapse Toggle */}
@@ -1793,34 +1744,8 @@ function DevTrackWorkspace() {
           </div>
         ))}
 
-        {/* External Workspace Access & Logout */}
+        {/* Logout */}
         <div className="pt-2 border-t border-slate-200 space-y-1">
-          {!sidebarCollapsed && (
-            <p className="px-3 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-              Admin Workspace
-            </p>
-          )}
-          {accountPermissions.isAdmin && (
-            <button
-              type="button"
-              disabled={nexoraCheckingAccess}
-              title="Admin Access — Nexora Labs"
-              onClick={() => void handleOpenNexoraLabs()}
-              className={`w-full flex items-center gap-2.5 px-3 py-2 text-sm rounded-lg bg-slate-900 hover:bg-slate-800 text-cyan-300 font-semibold transition-colors cursor-pointer disabled:opacity-60 ${
-                sidebarCollapsed ? 'justify-center' : ''
-              }`}
-            >
-              <Building2 className="w-4 h-4 shrink-0 text-cyan-300" />
-              {!sidebarCollapsed && (
-                <span className="truncate">
-                  {nexoraCheckingAccess
-                    ? 'Verifying Access...'
-                    : 'Admin Access — Nexora Labs'}
-                </span>
-              )}
-            </button>
-          )}
-
           <button
             type="button"
             title="Logout"
@@ -2569,28 +2494,6 @@ function DevTrackWorkspace() {
                   </div>
                 </div>
               ))}
-
-              {/* Admin Access — Nexora Labs on Mobile */}
-              {accountPermissions.isAdmin && (
-                <div className="pt-2 border-t border-slate-200 space-y-1.5">
-                  <p className="px-2 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                    Admin Workspace
-                  </p>
-                  <button
-                    type="button"
-                    disabled={nexoraCheckingAccess}
-                    onClick={() => void handleOpenNexoraLabs()}
-                    className="w-full flex items-center gap-3 px-3 min-h-[44px] text-sm font-semibold rounded-xl bg-slate-900 text-cyan-300 hover:bg-slate-800 transition-colors cursor-pointer disabled:opacity-60"
-                  >
-                    <Building2 className="w-4 h-4 shrink-0 text-cyan-300" />
-                    <span className="truncate">
-                      {nexoraCheckingAccess
-                        ? 'Verifying Access...'
-                        : 'Admin Access — Nexora Labs'}
-                    </span>
-                  </button>
-                </div>
-              )}
 
               {/* Account */}
               <div className="pt-3 border-t border-slate-200 flex items-center justify-between gap-3">
