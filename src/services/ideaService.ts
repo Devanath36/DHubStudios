@@ -7,7 +7,6 @@ import {
   serverTimestamp,
   setDoc,
   updateDoc,
-  where,
   Unsubscribe,
 } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../firebase';
@@ -53,12 +52,12 @@ function normalizeIdeaPayload(ownerId: string, input: IdeaFormInput) {
 }
 
 export function subscribeIdeas(
-  ownerId: string,
+  _ownerId: string,
   onData: (ideas: Idea[]) => void,
   onError: (err: Error) => void
 ): Unsubscribe {
   const path = 'ideas';
-  const q = query(collection(db, path), where('ownerId', '==', ownerId));
+  const q = query(collection(db, path));
   return onSnapshot(
     q,
     (snapshot) => {

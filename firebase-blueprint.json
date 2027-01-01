@@ -799,6 +799,66 @@
         "updatedAt",
         "lastLoginAt"
       ]
+    },
+    "StudioScene": {
+      "title": "StudioScene",
+      "description": "Saved 3D Design & Animation Studio scene configuration with objects, materials, lighting, and timeline keyframes.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "relatedProjectId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "duration": {
+          "type": "number"
+        },
+        "objectCount": {
+          "type": "integer"
+        },
+        "keyframeCount": {
+          "type": "integer"
+        },
+        "sceneJson": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 180000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "description",
+        "relatedProjectId",
+        "duration",
+        "objectCount",
+        "keyframeCount",
+        "sceneJson",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -853,6 +913,10 @@
     "/users/{userId}": {
       "schema": { "$ref": "#/entities/UserProfile" },
       "description": "Private per-user profile documents synced with Firebase Authentication."
+    },
+    "/studioScenes/{sceneId}": {
+      "schema": { "$ref": "#/entities/StudioScene" },
+      "description": "Saved 3D Design & Animation Studio scenes."
     }
   }
 }

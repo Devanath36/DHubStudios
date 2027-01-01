@@ -41,7 +41,6 @@ export type NavSection =
   | 'projects_timeline'
   | 'calendar'
   | 'tasks_activities'
-  | 'notifications'
   | 'reports_analytics'
   | 'projects_completed'
   | 'projects_in_progress'
@@ -53,6 +52,7 @@ export type NavSection =
   | 'settings_sessions'
   | 'settings_permissions'
   | 'settings_about'
+  | 'studio_3d'
   | 'backup'
   | 'trash';
 

@@ -3,7 +3,6 @@ export type DevicePermissionId =
   | 'photos'
   | 'files'
   | 'microphone'
-  | 'notifications'
   | 'location';
 
 export type DevicePermissionStatus =
@@ -43,7 +42,6 @@ export interface PlatformEnvironmentInfo {
   supportsMicrophoneGetUserMedia: boolean;
   supportsSpeechRecognition: boolean;
   supportsFilePicker: boolean;
-  supportsNotificationApi: boolean;
 }
 
 export interface DevicePermissionDescriptor {
@@ -140,7 +138,6 @@ export function getPlatformEnvironmentInfo(): PlatformEnvironmentInfo {
       supportsMicrophoneGetUserMedia: false,
       supportsSpeechRecognition: false,
       supportsFilePicker: false,
-      supportsNotificationApi: false,
     };
   }
 
@@ -234,7 +231,6 @@ export function getPlatformEnvironmentInfo(): PlatformEnvironmentInfo {
     supportsMicrophoneGetUserMedia: hasGetUserMedia,
     supportsSpeechRecognition,
     supportsFilePicker: typeof document !== 'undefined',
-    supportsNotificationApi: 'Notification' in window,
   };
 }
 
@@ -260,7 +256,7 @@ function checkFeaturePolicyAllowed(
 }
 
 async function queryBrowserPermission(
-  name: 'camera' | 'microphone' | 'geolocation' | 'notifications'
+  name: 'camera' | 'microphone' | 'geolocation'
 ): Promise<PermissionState | null> {
   if (
     typeof navigator === 'undefined' ||
@@ -399,57 +395,6 @@ function getMicrophoneGuidance(env: PlatformEnvironmentInfo): {
     ],
     howToDisable: [
       `Click the address bar site settings icon in ${env.browserLabel} and switch Microphone to Ask or Block.`,
-    ],
-  };
-}
-
-function getNotificationsGuidance(env: PlatformEnvironmentInfo): {
-  howToEnable: string[];
-  howToDisable: string[];
-} {
-  if (env.os === 'ios') {
-    return {
-      howToEnable: [
-        env.isPWA
-          ? 'Open iPhone/iPad Settings → Notifications → D Hub Studios and enable Allow Notifications.'
-          : 'On iPhone/iPad (iOS 16.4+), add D Hub Studios to your Home Screen (Share → Add to Home Screen) to enable web notifications.',
-      ],
-      howToDisable: [
-        'Disable notifications in iOS Settings → Notifications → D Hub Studios.',
-      ],
-    };
-  }
-
-  if (env.os === 'android') {
-    return {
-      howToEnable: [
-        'Tap the site settings icon beside the URL → Permissions → Notifications → Allow.',
-        'Verify Android Settings → Apps → Browser / D Hub Studios → Notifications is enabled.',
-      ],
-      howToDisable: [
-        'Tap the site settings icon in the address bar → Permissions → Notifications → Block.',
-      ],
-    };
-  }
-
-  if (env.browser === 'safari') {
-    return {
-      howToEnable: [
-        'Open Safari → Settings → Websites → Notifications and set this website to Allow.',
-        'Check macOS System Settings → Notifications → Safari.',
-      ],
-      howToDisable: [
-        'Open Safari → Settings → Websites → Notifications and set this site to Deny.',
-      ],
-    };
-  }
-
-  return {
-    howToEnable: [
-      `Click the tune/lock icon beside the URL in ${env.browserLabel} → Notifications → Allow, then click Retry.`,
-    ],
-    howToDisable: [
-      `Click the address bar site settings icon in ${env.browserLabel} and set Notifications to Block.`,
     ],
   };
 }
@@ -645,55 +590,6 @@ export async function inspectDevicePermission(
     };
   }
 
-  if (id === 'notifications') {
-    const guidance = getNotificationsGuidance(env);
-    let status: DevicePermissionStatus = 'prompt';
-    let statusDetail = 'Ask before enabling alerts';
-
-    if (!env.supportsNotificationApi) {
-      status = env.os === 'ios' && !env.isPWA ? 'restricted' : 'unsupported';
-      statusDetail =
-        env.os === 'ios' && !env.isPWA
-          ? 'Install to iOS Home Screen (PWA) to enable web notifications'
-          : 'Notifications API unavailable in this browser';
-    } else if (!env.isSecureContext) {
-      status = 'restricted';
-      statusDetail = 'Requires HTTPS secure context';
-    } else {
-      const perm = Notification.permission;
-      if (perm === 'granted') {
-        status = 'granted';
-        statusDetail = 'Allowed for deadline alerts & daily summaries';
-      } else if (perm === 'denied') {
-        status = 'denied';
-        statusDetail = 'Blocked in browser or OS settings';
-      } else {
-        status = 'prompt';
-        statusDetail = 'Not enabled yet (ask on confirmation)';
-      }
-    }
-
-    return {
-      id: 'notifications',
-      name: 'Notifications',
-      status,
-      statusDetail,
-      whyNeeded:
-        'Deliver upcoming project deadline reminders, overdue alerts, and optional daily workspace activity summaries.',
-      privacyNote:
-        'Notifications are never requested automatically on startup and only send reminders for your enabled alert preferences.',
-      howToEnable: guidance.howToEnable,
-      howToDisable: guidance.howToDisable,
-      canRequestInApp:
-        env.supportsNotificationApi &&
-        env.isSecureContext &&
-        status === 'prompt',
-      canRetry: env.supportsNotificationApi && env.isSecureContext,
-      requiredByFeature: true,
-      featureArea: 'Deadline Alerts & Daily Summaries',
-    };
-  }
-
   // Location: passive inspection only — NO feature in D Hub requests geolocation
   const queriedGeo = await queryBrowserPermission('geolocation');
   return {
@@ -733,7 +629,6 @@ export async function inspectAllDevicePermissions(): Promise<{
     'photos',
     'files',
     'microphone',
-    'notifications',
     'location',
   ];
   const permissions = await Promise.all(
@@ -866,45 +761,6 @@ export async function requestMicrophonePermissionOnly(): Promise<PermissionReque
     return { status: 'granted' };
   } catch (err) {
     return mapMediaErrorToStatus(err, env, 'microphone');
-  }
-}
-
-export async function requestNotificationPermissionOnly(): Promise<PermissionRequestOutcome> {
-  const env = getPlatformEnvironmentInfo();
-  if (!env.supportsNotificationApi) {
-    const status = env.os === 'ios' && !env.isPWA ? 'restricted' : 'unsupported';
-    return {
-      status,
-      errorMessage:
-        status === 'restricted'
-          ? 'Install D Hub Studios to your iOS Home Screen first to enable web notifications.'
-          : 'Browser notifications are not supported in this environment.',
-    };
-  }
-  if (!env.isSecureContext) {
-    return {
-      status: 'restricted',
-      errorMessage: 'Notifications require an HTTPS connection.',
-    };
-  }
-
-  try {
-    const result = await Notification.requestPermission();
-    if (result === 'granted') return { status: 'granted' };
-    if (result === 'denied') {
-      return {
-        status: 'denied',
-        errorMessage:
-          'Notifications were blocked. Update site notification settings in your browser to allow them.',
-      };
-    }
-    return { status: 'prompt' };
-  } catch (err) {
-    return {
-      status: 'restricted',
-      errorMessage:
-        err instanceof Error ? err.message : 'Unable to request notifications.',
-    };
   }
 }
 

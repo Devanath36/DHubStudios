@@ -5,7 +5,6 @@ import {
   query,
   serverTimestamp,
   setDoc,
-  where,
   Unsubscribe,
 } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../firebase';
@@ -31,12 +30,12 @@ function generateActivityId(): string {
 const recentDedupeMap = new Map<string, number>();
 
 export function subscribeActivities(
-  ownerId: string,
+  _ownerId: string,
   onData: (activities: ActivityRecord[]) => void,
   onError: (err: Error) => void
 ): Unsubscribe {
   const path = 'activities';
-  const q = query(collection(db, path), where('ownerId', '==', ownerId));
+  const q = query(collection(db, path));
   return onSnapshot(
     q,
     (snapshot) => {

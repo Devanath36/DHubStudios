@@ -1,29 +1,11 @@
 import { initializeApp } from 'firebase/app';
-import {
-  GithubAuthProvider,
-  GoogleAuthProvider,
-  OAuthProvider,
-  getAuth,
-} from 'firebase/auth';
 import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
 import { getStorage } from 'firebase/storage';
 import firebaseConfig from '../firebase-applet-config.json';
 
 export const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
-export const auth = getAuth(app);
 export const storage = getStorage(app);
-export const googleProvider = new GoogleAuthProvider();
-googleProvider.setCustomParameters({ prompt: 'select_account' });
-
-export const githubProvider = new GithubAuthProvider();
-githubProvider.addScope('read:user');
-githubProvider.addScope('user:email');
-
-export const linkedinProvider = new OAuthProvider('oidc.linkedin');
-linkedinProvider.addScope('openid');
-linkedinProvider.addScope('profile');
-linkedinProvider.addScope('email');
 
 export enum OperationType {
   CREATE = 'create',
@@ -38,17 +20,7 @@ export interface FirestoreErrorInfo {
   error: string;
   operationType: OperationType;
   path: string | null;
-  authInfo: {
-    userId?: string | null;
-    email?: string | null;
-    emailVerified?: boolean | null;
-    isAnonymous?: boolean | null;
-    tenantId?: string | null;
-    providerInfo?: {
-      providerId?: string | null;
-      email?: string | null;
-    }[];
-  };
+  workspaceMode: 'personal';
 }
 
 export function handleFirestoreError(
@@ -58,37 +30,80 @@ export function handleFirestoreError(
 ): never {
   const errInfo: FirestoreErrorInfo = {
     error: error instanceof Error ? error.message : String(error),
-    authInfo: {
-      userId: auth.currentUser?.uid,
-      email: auth.currentUser?.email,
-      emailVerified: auth.currentUser?.emailVerified,
-      isAnonymous: auth.currentUser?.isAnonymous,
-      tenantId: auth.currentUser?.tenantId,
-      providerInfo:
-        auth.currentUser?.providerData?.map((provider) => ({
-          providerId: provider.providerId,
-          email: provider.email,
-        })) || [],
-    },
     operationType,
     path,
+    workspaceMode: 'personal',
   };
   console.error('Firestore Error: ', JSON.stringify(errInfo));
   throw new Error(JSON.stringify(errInfo));
 }
 
-let connectionTested = false;
-
-export async function testConnection(): Promise<void> {
-  if (connectionTested) return;
-  connectionTested = true;
-  try {
-    await getDocFromServer(doc(db, 'test', 'connection'));
-  } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.error('Please check your Firebase configuration: client is offline.');
-    }
-  }
+export interface ConnectionCheckResult {
+  ok: boolean;
+  reachable: boolean;
+  offline: boolean;
+  error?: string;
 }
 
-testConnection();
+let cachedConnectionResult: ConnectionCheckResult | null = null;
+
+function isOfflineErrorMessage(message: string): boolean {
+  const lower = message.toLowerCase();
+  return (
+    lower.includes('client is offline') ||
+    lower.includes('unavailable') ||
+    lower.includes('failed to fetch') ||
+    lower.includes('network')
+  );
+}
+
+function isReachableFirestoreError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const code = 'code' in error ? String((error as { code?: unknown }).code ?? '') : '';
+  const message =
+    'message' in error ? String((error as { message?: unknown }).message ?? '') : '';
+  const lower = message.toLowerCase();
+  return (
+    code === 'permission-denied' ||
+    code === 'not-found' ||
+    lower.includes('missing or insufficient permissions') ||
+    lower.includes('no document to update')
+  );
+}
+
+export async function testConnection(options?: {
+  force?: boolean;
+}): Promise<ConnectionCheckResult> {
+  if (cachedConnectionResult && !options?.force) {
+    return cachedConnectionResult;
+  }
+
+  const browserOffline =
+    typeof navigator !== 'undefined' && navigator.onLine === false;
+
+  try {
+    await getDocFromServer(doc(db, 'test', 'connection'));
+    cachedConnectionResult = { ok: true, reachable: true, offline: false };
+    return cachedConnectionResult;
+  } catch (error) {
+    if (isReachableFirestoreError(error)) {
+      cachedConnectionResult = { ok: true, reachable: true, offline: false };
+      return cachedConnectionResult;
+    }
+
+    const message = error instanceof Error ? error.message : String(error);
+    const offline = browserOffline || isOfflineErrorMessage(message);
+
+    if (offline) {
+      console.error('Please check your Firebase configuration: client is offline.');
+    }
+
+    cachedConnectionResult = {
+      ok: false,
+      reachable: false,
+      offline,
+      error: message,
+    };
+    return cachedConnectionResult;
+  }
+}

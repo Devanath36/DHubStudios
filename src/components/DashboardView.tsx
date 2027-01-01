@@ -32,6 +32,7 @@ import { LiveClockWidget } from './LiveClockWidget';
 import { ProjectOverviewWidget } from './ProjectOverviewWidget';
 import { CircularMilestoneProgress } from './CircularMilestoneProgress';
 import { useAnimatedNumber } from '../hooks/useAnimatedNumber';
+import { CompletionTrendSparkline } from './CompletionTrendSparkline';
 
 interface DashboardViewProps {
   projects: Project[];
@@ -477,6 +478,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </p>
           </button>
         </div>
+
+        <CompletionTrendSparkline projects={projects} activities={activities} />
       </section>
 
       {/* Project Overview Summary Widget */}

@@ -1,14 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  User,
-  onAuthStateChanged,
-} from 'firebase/auth';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import {
   Activity,
   AlertCircle,
   Archive,
   BarChart3,
-  Bell,
+  Box,
   CalendarClock,
   CalendarDays,
   CalendarRange,
@@ -24,21 +21,16 @@ import {
   Layers,
   LayoutDashboard,
   Lightbulb,
-  LogOut,
-  MonitorCheck,
   MoreHorizontal,
   Plus,
   Search,
   Settings,
   Shield,
   Trash2,
-  User as UserIcon,
   X,
   XCircle,
 } from 'lucide-react';
-import { auth } from './firebase';
 import {
-  AccountPermissions,
   ActivityRecord,
   Attachment,
   Idea,
@@ -52,6 +44,18 @@ import {
   UploadProgressItem,
   WorkspaceLandingSection,
 } from './types';
+import { StudioSceneRecord } from './types/studio';
+import {
+  loadAudioFeedbackSettings,
+  playFeedbackSound,
+} from './services/audioFeedbackService';
+import { subscribeStudioScenes } from './services/studioSceneService';
+import { testConnection } from './firebase';
+import {
+  DEFAULT_PERSONAL_WORKSPACE_NAME,
+  PERSONAL_OWNER_ID,
+  loadPersonalDisplayName,
+} from './config/workspace';
 import {
   createProject,
   subscribeProjects,
@@ -94,40 +98,31 @@ import { ThemeToggle } from './components/ThemeToggle';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { DHubLogo } from './components/DHubLogo';
 import { FooterCopyright } from './components/FooterCopyright';
-import { FuturisticBackdrop } from './components/FuturisticBackdrop';
 import { SplashScreen, SplashStagePhase } from './components/SplashScreen';
-import { WelcomeScreen } from './components/WelcomeScreen';
-import { LoginScreen } from './components/LoginScreen';
-import { VerifyEmailScreen } from './components/VerifyEmailScreen';
 import { SettingsProfileView } from './components/SettingsProfileView';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { MilestoneConfettiOverlay } from './components/MilestoneConfettiOverlay';
 import {
+  DATA_LOAD_TIMEOUT_MS,
+  DataLoadingSources,
   SPLASH_EXIT_DURATION_MS,
-  computeStartupFrame,
+  StartupStepId,
+  buildDataLoadingMessage,
+  computeRealStartupProgress,
+  countResolvedDataSources,
+  createInitialDataLoadingSources,
+  detectLaunchEnvironment,
+  getStartupStep,
+  probeLocalStorage,
+  runReadinessCheck,
+  validateFirebaseConfig,
+  verifyStorageServices,
 } from './utils/startupSequence';
-import {
-  SessionExpiredOrRevokedError,
-  checkActiveSessionHealth,
-  fetchAuthSession,
-  getRestrictedDefaultPermissions,
-  signOutCurrentUser,
-} from './services/authService';
-import { syncUserProfile } from './services/userProfileService';
 import { loadPrimaryWorkspaceSettings } from './services/workspaceSettingsService';
-
-function isStandalonePwaLaunch(): boolean {
-  if (typeof window === 'undefined') return false;
-  const matchStandalone = window.matchMedia?.('(display-mode: standalone)')?.matches;
-  const iosStandalone =
-    (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
-  return Boolean(matchStandalone || iosStandalone);
-}
 import { DashboardView } from './components/DashboardView';
 import { ProjectOverviewView } from './components/ProjectOverviewView';
 import { ProjectUpdatesView } from './components/ProjectUpdatesView';
 import { TasksActivitiesView } from './components/TasksActivitiesView';
-import { NotificationsView } from './components/NotificationsView';
 import { ReportsAnalyticsView } from './components/ReportsAnalyticsView';
 import { ProjectsListView } from './components/ProjectsListView';
 import { ProjectsTimelineView } from './components/ProjectsTimelineView';
@@ -141,22 +136,7 @@ import { GlobalSearchModal } from './components/GlobalSearchModal';
 import { KanbanBoardView } from './components/KanbanBoardView';
 import { BackupRestoreView } from './components/BackupRestoreView';
 import { TrashView } from './components/TrashView';
-import { NotificationCenterModal } from './components/NotificationCenterModal';
-import {
-  DailySummaryDigest,
-  DeadlineAlertItem,
-  NotificationFeedItem,
-  NotificationSettings,
-  buildDeadlineNotificationPayload,
-  computeDailySummaryDigest,
-  computeDeadlineAlerts,
-  evaluateAndDispatchScheduledNotifications,
-  getBrowserNotificationPermission,
-  initializeFcmSession,
-  loadNotificationSettings,
-  saveNotificationSettings,
-  showLocalNotification,
-} from './services/notificationService';
+import { StudioView } from './components/StudioView';
 
 interface NavGroupItem {
   id: NavSection;
@@ -175,7 +155,6 @@ const VALID_NAV_SECTIONS = new Set<NavSection>([
   'projects_timeline',
   'calendar',
   'tasks_activities',
-  'notifications',
   'reports_analytics',
   'projects_completed',
   'projects_in_progress',
@@ -189,18 +168,21 @@ const VALID_NAV_SECTIONS = new Set<NavSection>([
   'settings_about',
   'backup',
   'trash',
+  'studio_3d',
 ]);
 
 function parseHashNav(): NavSection | null {
   if (typeof window === 'undefined') return null;
   const raw = window.location.hash.replace(/^#\/?/, '').trim();
-  if (raw === 'settings') return 'settings_security';
+  if (raw === 'settings') return 'settings_profile';
+  if (raw === 'settings_security' || raw === 'settings_sessions') return 'settings_profile';
   if (raw === 'profile') return 'settings_profile';
   if (raw === 'permissions') return 'settings_permissions';
   if (raw === 'about') return 'settings_about';
   if (raw === 'analytics') return 'reports_analytics';
   if (raw === 'activities') return 'tasks_activities';
   if (raw === 'achievements') return 'dashboard';
+  if (raw === 'studio' || raw === '3d') return 'studio_3d';
   return VALID_NAV_SECTIONS.has(raw as NavSection) ? (raw as NavSection) : null;
 }
 
@@ -220,65 +202,68 @@ function mapLandingSectionToNav(
   }
 }
 
-type StartupGate = 'welcome' | 'login' | 'authenticated';
-
 function DevTrackWorkspace() {
-  const [user, setUser] = useState<User | null>(null);
-  const [authReady, setAuthReady] = useState(false);
-  const [authInitError, setAuthInitError] = useState<string | null>(null);
-  const [authRetryNonce, setAuthRetryNonce] = useState(0);
-  const [sessionSettled, setSessionSettled] = useState(false);
+  const [workspaceReady, setWorkspaceReady] = useState(false);
+  const [initError, setInitError] = useState<string | null>(null);
+  const [initErrorStepLabel, setInitErrorStepLabel] = useState<string | null>(
+    null
+  );
+  const [initRetryNonce, setInitRetryNonce] = useState(0);
   const [splashDone, setSplashDone] = useState(false);
   const [splashExiting, setSplashExiting] = useState(false);
-  const [startupProgress, setStartupProgress] = useState(0);
+  const [startupStepId, setStartupStepId] =
+    useState<StartupStepId>('app_launch');
+  const [startupProgress, setStartupProgress] = useState(6);
   const [startupPhase, setStartupPhase] =
-    useState<SplashStagePhase>('initializing');
+    useState<SplashStagePhase>('launching');
   const [startupStatusText, setStartupStatusText] = useState(
-    'Initializing D Hub Studios...'
+    'Starting D Hub Studios...'
   );
-  // Every full page refresh must strictly begin at Step 1 ('welcome') -> Step 2 ('login') -> 'authenticated'
-  const [startupGate, setStartupGate] = useState<StartupGate>('welcome');
-  const [loginNoticeError, setLoginNoticeError] = useState<string | null>(null);
-  const [verifyEmailNotice, setVerifyEmailNotice] = useState<string | null>(null);
-  const [showLoginSuccessTransition, setShowLoginSuccessTransition] =
-    useState(false);
-  const [verificationTick, setVerificationTick] = useState(0);
-  const [accountPermissions, setAccountPermissions] =
-    useState<AccountPermissions>(() => getRestrictedDefaultPermissions());
-  const [workspaceSubtitle, setWorkspaceSubtitle] =
-    useState<string>('Personal Workspace');
+  const [isOnline, setIsOnline] = useState<boolean>(() =>
+    typeof navigator !== 'undefined' ? navigator.onLine !== false : true
+  );
+  const [isStandalonePwa, setIsStandalonePwa] = useState<boolean>(false);
+  const [displayName, setDisplayName] = useState<string>(() =>
+    loadPersonalDisplayName()
+  );
+  const [workspaceSubtitle, setWorkspaceSubtitle] = useState<string>(
+    DEFAULT_PERSONAL_WORKSPACE_NAME
+  );
 
-  const startupStartMsRef = useRef<number>(
-    typeof performance !== 'undefined' ? performance.now() : Date.now()
-  );
-  const authResolvedAtMsRef = useRef<number | null>(null);
-  const startupGateRef = useRef<StartupGate>('welcome');
-  startupGateRef.current = startupGate;
-  const loginTransitionTimerRef = useRef<number | null>(null);
+  const initialHashAppliedRef = useRef(false);
+  const workspaceReadyRef = useRef(false);
+  workspaceReadyRef.current = workspaceReady;
+  const logoAnimatedRef = useRef(false);
+  const readinessChecksRef = useRef<{
+    configValid: boolean;
+    servicesInitialized: boolean;
+    storageReady: boolean;
+    dataSources: DataLoadingSources;
+  }>({
+    configValid: false,
+    servicesInitialized: false,
+    storageReady: false,
+    dataSources: createInitialDataLoadingSources(),
+  });
+  const finalizeTransitionRef = useRef<(() => void) | null>(null);
 
   const [projects, setProjects] = useState<Project[]>([]);
   const [ideas, setIdeas] = useState<Idea[]>([]);
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const [activities, setActivities] = useState<ActivityRecord[]>([]);
   const [trashItems, setTrashItems] = useState<TrashRecord[]>([]);
+  const [studioScenes, setStudioScenes] = useState<StudioSceneRecord[]>([]);
   const [dataLoading, setDataLoading] = useState(true);
   const [dataError, setDataError] = useState<string | null>(null);
 
-  const [activeNav, setActiveNav] = useState<NavSection>('dashboard');
+  const [activeNav, setActiveNav] = useState<NavSection>(
+    () => parseHashNav() ?? 'dashboard'
+  );
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   const [selectedIdeaId, setSelectedIdeaId] = useState<string | null>(null);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [globalSearchOpen, setGlobalSearchOpen] = useState(false);
-  const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const [notifPermission, setNotifPermission] = useState<
-    NotificationPermission | 'unsupported'
-  >(() => getBrowserNotificationPermission());
-  const [notifSettings, setNotifSettings] = useState<NotificationSettings>(
-    () => loadNotificationSettings('guest')
-  );
-  const [notifEnabling, setNotifEnabling] = useState(false);
-  const [notifFeed, setNotifFeed] = useState<NotificationFeedItem[]>([]);
 
   // Modals
   const [projectModal, setProjectModal] = useState<{
@@ -304,6 +289,7 @@ function DevTrackWorkspace() {
 
   const triggerMilestoneConfetti = useCallback(() => {
     setConfettiBurstKey((k) => k + 1);
+    playFeedbackSound('milestone_complete');
   }, []);
 
   const handleUploadProgressUpdate = useCallback((item: UploadProgressItem) => {
@@ -351,37 +337,43 @@ function DevTrackWorkspace() {
     []
   );
 
-  const isEmailVerified = Boolean(user?.emailVerified);
-  const isVerifiedAuthenticated = Boolean(
-    authReady && user && isEmailVerified && verificationTick >= 0
-  );
-  const isWorkspaceActive = Boolean(
-    splashDone &&
-      startupGate === 'authenticated' &&
-      isVerifiedAuthenticated
-  );
+  const isWorkspaceActive = Boolean(splashDone && workspaceReady);
 
-  const handleRetryStartupAuth = useCallback(() => {
-    setAuthInitError(null);
-    setAuthReady(false);
-    setSessionSettled(false);
-    authResolvedAtMsRef.current = null;
-    startupStartMsRef.current =
-      typeof performance !== 'undefined'
-        ? performance.now() - 5700
-        : Date.now() - 5700;
-    setStartupProgress(85);
-    setStartupPhase('verifying_auth');
-    setStartupStatusText('Verifying secure connection...');
-    setAuthRetryNonce((n) => n + 1);
+  const handleLogoAnimationComplete = useCallback(() => {
+    logoAnimatedRef.current = true;
+    finalizeTransitionRef.current?.();
   }, []);
 
-  // Cleanup login transition timer on unmount
+  const handleRetryStartup = useCallback(() => {
+    setInitError(null);
+    setInitErrorStepLabel(null);
+    setDataError(null);
+    setWorkspaceReady(false);
+    workspaceReadyRef.current = false;
+    setSplashExiting(false);
+    setSplashDone(false);
+    setDataLoading(true);
+    setStartupStepId('initialization');
+    setStartupProgress(
+      computeRealStartupProgress(
+        'initialization',
+        createInitialDataLoadingSources()
+      )
+    );
+    setStartupPhase('initializing');
+    setStartupStatusText(getStartupStep('initialization').message);
+    setInitRetryNonce((n) => n + 1);
+  }, []);
+
   useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onOnline = () => setIsOnline(true);
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
     return () => {
-      if (loginTransitionTimerRef.current !== null) {
-        window.clearTimeout(loginTransitionTimerRef.current);
-      }
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
     };
   }, []);
 
@@ -424,511 +416,351 @@ function DevTrackWorkspace() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isWorkspaceActive]);
 
-  // Single Firebase Auth listener + real authStateReady check & timeout guard
+  // Real 8-step application startup orchestration (no fixed loading timers)
   useEffect(() => {
     let active = true;
-    let settled = false;
-
-    const timeoutId = window.setTimeout(() => {
-      if (!active || settled) return;
-      setAuthInitError(
-        'Firebase Authentication initialization timed out. Please check your internet connection and try again.'
-      );
-    }, 15000);
-
-    const markAuthSettled = (firebaseUser: User | null) => {
-      if (!active) return;
-      settled = true;
-      window.clearTimeout(timeoutId);
-      setAuthInitError(null);
-      setUser(firebaseUser);
-      setAuthReady(true);
-      if (!firebaseUser || !firebaseUser.emailVerified) {
-        setSessionSettled(true);
-      } else {
-        setSessionSettled(false);
-      }
-    };
-
-    const unsub = onAuthStateChanged(
-      auth,
-      (firebaseUser) => {
-        if (!active) return;
-        markAuthSettled(firebaseUser);
-        if (!firebaseUser) {
-          setProjects([]);
-          setIdeas([]);
-          setAttachments([]);
-          setActivities([]);
-          setTrashItems([]);
-          setAccountPermissions(getRestrictedDefaultPermissions());
-          setWorkspaceSubtitle('Personal Workspace');
-          setVerifyEmailNotice(null);
-          setDataLoading(false);
-          if (startupGateRef.current === 'authenticated') {
-            setStartupGate('login');
-          }
-        } else {
-          setLoginNoticeError(null);
-          if (
-            firebaseUser.emailVerified &&
-            startupGateRef.current === 'welcome' &&
-            isStandalonePwaLaunch()
-          ) {
-            setStartupGate('authenticated');
-          }
-        }
-      },
-      (err) => {
-        if (!active) return;
-        settled = true;
-        window.clearTimeout(timeoutId);
-        setAuthInitError(
-          err instanceof Error && err.message
-            ? err.message
-            : 'Unable to verify Firebase Authentication session.'
-        );
-      }
-    );
-
-    void auth
-      .authStateReady()
-      .then(() => {
-        if (!active || settled) return;
-        markAuthSettled(auth.currentUser);
-      })
-      .catch((err) => {
-        if (!active || settled) return;
-        settled = true;
-        window.clearTimeout(timeoutId);
-        setAuthInitError(
-          err instanceof Error && err.message
-            ? err.message
-            : 'Unable to initialize Firebase Authentication.'
-        );
-      });
-
-    return () => {
-      active = false;
-      window.clearTimeout(timeoutId);
-      unsub();
-    };
-  }, [authRetryNonce]);
-
-  // Fetch server-verified session role & permissions when authenticated
-  useEffect(() => {
-    if (!isVerifiedAuthenticated || !user) return;
-    let active = true;
-
-    void syncUserProfile(user).catch(() => undefined);
-
-    fetchAuthSession(user)
-      .then((session) => {
-        if (!active) return;
-        setAccountPermissions(session.permissions);
-        if (session.permissions.isAdmin) {
-          loadPrimaryWorkspaceSettings()
-            .then((ws) => {
-              if (active && ws?.workspaceName) {
-                setWorkspaceSubtitle(ws.workspaceName);
-              } else if (active) {
-                setWorkspaceSubtitle('Admin Workspace');
-              }
-            })
-            .catch(() => {
-              if (active) setWorkspaceSubtitle('Admin Workspace');
-            });
-        } else {
-          setWorkspaceSubtitle('Personal Workspace');
-        }
-      })
-      .catch((err) => {
-        if (!active) return;
-        if (err instanceof SessionExpiredOrRevokedError) {
-          setLoginNoticeError(err.message);
-          if (startupGateRef.current === 'authenticated') {
-            setStartupGate('login');
-          }
-          void signOutCurrentUser();
-          return;
-        }
-        setAccountPermissions(getRestrictedDefaultPermissions());
-      })
-      .finally(() => {
-        if (active) {
-          setSessionSettled(true);
-        }
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [isVerifiedAuthenticated, user]);
-
-  // Explicit post-login handler from LoginScreen / VerifyEmailScreen enforcing role-based dashboard redirect
-  const handleAuthSuccess = useCallback(
-    async (
-      authenticatedUser: User,
-      meta?: { verificationEmailSent?: boolean; newlyRegistered?: boolean }
-    ) => {
-      setLoginNoticeError(null);
-      setUser(authenticatedUser);
-      setAuthReady(true);
-      setSelectedProjectId(null);
-      setSelectedIdeaId(null);
-      setMoreMenuOpen(false);
-
-      if (!authenticatedUser.emailVerified) {
-        if (meta?.newlyRegistered) {
-          setVerifyEmailNotice(
-            meta.verificationEmailSent
-              ? `Account created! We sent a verification link to ${authenticatedUser.email || 'your email address'}. Please verify before opening your workspace.`
-              : 'Account created! Tap "Send Verification Email" below to verify your email address before continuing.'
-          );
-        } else {
-          setVerifyEmailNotice(null);
-        }
-        setSessionSettled(true);
-        setStartupGate('authenticated');
-        return;
-      }
-
-      setVerifyEmailNotice(null);
-      void syncUserProfile(authenticatedUser).catch(() => undefined);
-
-      if (loginTransitionTimerRef.current !== null) {
-        window.clearTimeout(loginTransitionTimerRef.current);
-      }
-      setShowLoginSuccessTransition(true);
-      loginTransitionTimerRef.current = window.setTimeout(() => {
-        setShowLoginSuccessTransition(false);
-        loginTransitionTimerRef.current = null;
-      }, 750);
-
-      try {
-        const session = await fetchAuthSession(authenticatedUser);
-        setAccountPermissions(session.permissions);
-
-        if (session.permissions.isAdmin) {
-          const ws = await loadPrimaryWorkspaceSettings().catch(() => null);
-          setWorkspaceSubtitle(ws?.workspaceName || 'Admin Workspace');
-          setActiveNav(mapLandingSectionToNav(ws?.defaultLandingSection));
-        } else {
-          setWorkspaceSubtitle('Personal Workspace');
-          setActiveNav('dashboard');
-        }
-
-        setSessionSettled(true);
-        setStartupGate('authenticated');
-      } catch (err) {
-        if (loginTransitionTimerRef.current !== null) {
-          window.clearTimeout(loginTransitionTimerRef.current);
-          loginTransitionTimerRef.current = null;
-        }
-        setShowLoginSuccessTransition(false);
-
-        if (err instanceof SessionExpiredOrRevokedError) {
-          setLoginNoticeError(err.message);
-          setStartupGate('login');
-          void signOutCurrentUser();
-          return;
-        }
-
-        setAccountPermissions(getRestrictedDefaultPermissions());
-        setWorkspaceSubtitle('Personal Workspace');
-        setActiveNav('dashboard');
-        setSessionSettled(true);
-        setStartupGate('authenticated');
-      }
-    },
-    []
-  );
-
-  // Throttled resume session health verification (keeps valid sessions across app switches; forces login if revoked/expired)
-  useEffect(() => {
-    if (!isWorkspaceActive || !user) return;
-    let lastCheckedAt = Date.now();
-
-    const handleVisibilityCheck = () => {
-      if (document.hidden) return;
-      const now = Date.now();
-      if (now - lastCheckedAt < 5 * 60 * 1000) return;
-      lastCheckedAt = now;
-
-      void checkActiveSessionHealth(user).catch((err) => {
-        if (err instanceof SessionExpiredOrRevokedError) {
-          setLoginNoticeError(err.message);
-          setStartupGate('login');
-          void signOutCurrentUser();
-        }
-      });
-    };
-
-    document.addEventListener('visibilitychange', handleVisibilityCheck);
-    return () => {
-      document.removeEventListener('visibilitychange', handleVisibilityCheck);
-    };
-  }, [isWorkspaceActive, user]);
-
-  // Cinematic 4-stage startup timeline (never replays once splashDone === true)
-  useEffect(() => {
-    if (splashDone) return;
-
-    if (authReady && sessionSettled && !authInitError) {
-      if (authResolvedAtMsRef.current === null) {
-        const now =
-          typeof performance !== 'undefined' ? performance.now() : Date.now();
-        authResolvedAtMsRef.current = now - startupStartMsRef.current;
-      }
-    } else if (authInitError) {
-      authResolvedAtMsRef.current = null;
-    }
-
-    let rafId = 0;
+    let isRetry = initRetryNonce > 0;
     let exitTimerId = 0;
-    let lastProgress = -1;
-    let lastPhase: SplashStagePhase | '' = '';
-    let lastStatus = '';
-    let exitTriggered = false;
+    let loadTimeoutId = 0;
+    let transitionStarted = false;
+    const unsubs: Array<() => void> = [];
 
-    const tick = () => {
-      const now =
-        typeof performance !== 'undefined' ? performance.now() : Date.now();
-      const elapsedMs = now - startupStartMsRef.current;
-
-      const frame = computeStartupFrame({
-        elapsedMs,
-        authReady,
-        sessionSettled,
-        authError: authInitError,
-        authResolvedAtMs: authResolvedAtMsRef.current,
-      });
-
-      if (frame.progress !== lastProgress) {
-        lastProgress = frame.progress;
-        setStartupProgress(frame.progress);
-      }
-      if (frame.stagePhase !== lastPhase) {
-        lastPhase = frame.stagePhase;
-        setStartupPhase(frame.stagePhase);
-      }
-      if (frame.statusText !== lastStatus) {
-        lastStatus = frame.statusText;
-        setStartupStatusText(frame.statusText);
-      }
-
-      if (frame.readyCompleted && !exitTriggered) {
-        exitTriggered = true;
-        setSplashExiting(true);
-        exitTimerId = window.setTimeout(() => {
-          setSplashDone(true);
-        }, SPLASH_EXIT_DURATION_MS);
-        return;
-      }
-
-      if (!exitTriggered && frame.stagePhase !== 'error') {
-        rafId = window.requestAnimationFrame(tick);
-      }
-    };
-
-    rafId = window.requestAnimationFrame(tick);
-
-    return () => {
-      window.cancelAnimationFrame(rafId);
+    const clearTimers = () => {
       window.clearTimeout(exitTimerId);
-    };
-  }, [splashDone, authReady, sessionSettled, authInitError]);
-
-  // Firestore real-time subscriptions only after Welcome -> Login -> Verified Session
-  useEffect(() => {
-    if (!isWorkspaceActive || !user) return;
-    setDataLoading(true);
-    setDataError(null);
-
-    let projLoaded = false;
-    let ideaLoaded = false;
-    let attLoaded = false;
-    let actLoaded = false;
-    let trashLoaded = false;
-
-    const markLoaded = () => {
-      if (
-        projLoaded &&
-        ideaLoaded &&
-        attLoaded &&
-        actLoaded &&
-        trashLoaded
-      ) {
-        setDataLoading(false);
-      }
+      window.clearTimeout(loadTimeoutId);
     };
 
-    const onSubError = (err: Error) => {
-      setDataError(getFriendlyErrorMessage(err));
+    const failStep = (stepId: StartupStepId, message: string) => {
+      if (!active || transitionStarted) return;
+      clearTimers();
+      const step = getStartupStep(stepId);
+      setStartupStepId(stepId);
+      setStartupPhase('error');
+      setStartupStatusText(`${step.label} failed`);
+      setInitErrorStepLabel(step.label);
+      setInitError(message);
       setDataLoading(false);
     };
 
-    const unsubProjects = subscribeProjects(
-      user.uid,
-      (list) => {
-        setProjects(list);
-        projLoaded = true;
-        markLoaded();
-      },
-      onSubError
-    );
+    const tryCompleteReadinessAndTransition = () => {
+      if (!active || transitionStarted || workspaceReadyRef.current) return;
 
-    const unsubIdeas = subscribeIdeas(
-      user.uid,
-      (list) => {
-        setIdeas(list);
-        ideaLoaded = true;
-        markLoaded();
-      },
-      onSubError
-    );
-
-    const unsubAttachments = subscribeAttachments(
-      user.uid,
-      (list) => {
-        setAttachments(list);
-        attLoaded = true;
-        markLoaded();
-      },
-      onSubError
-    );
-
-    const unsubActivities = subscribeActivities(
-      user.uid,
-      (list) => {
-        setActivities(list);
-        actLoaded = true;
-        markLoaded();
-      },
-      onSubError
-    );
-
-    const unsubTrash = subscribeTrash(
-      user.uid,
-      (list) => {
-        setTrashItems(list);
-        trashLoaded = true;
-        markLoaded();
-      },
-      onSubError
-    );
-
-    return () => {
-      unsubProjects();
-      unsubIdeas();
-      unsubAttachments();
-      unsubActivities();
-      unsubTrash();
-    };
-  }, [isWorkspaceActive, user]);
-
-  // Initialize FCM + Service Worker + notification click listener when authenticated & verified
-  useEffect(() => {
-    if (!isWorkspaceActive || !user) return;
-    setNotifSettings(loadNotificationSettings(user.uid));
-    setNotifPermission(getBrowserNotificationPermission());
-
-    let unsubFcm: (() => void) | undefined;
-    let active = true;
-
-    void initializeFcmSession({
-      ownerId: user.uid,
-      requestPermission: false,
-      onForegroundPayload: (item) => {
-        if (!active) return;
-        setNotifFeed((prev) => [item, ...prev].slice(0, 20));
-        pushToast('info', `${item.title}: ${item.body}`);
-      },
-    }).then((res) => {
-      if (!active) {
-        res.unsubscribe?.();
+      const checks = readinessChecksRef.current;
+      const { allLoaded } = countResolvedDataSources(checks.dataSources);
+      if (
+        !checks.configValid ||
+        !checks.servicesInitialized ||
+        !checks.storageReady ||
+        !allLoaded
+      ) {
         return;
       }
-      unsubFcm = res.unsubscribe;
-      setNotifPermission(res.permission);
-      setNotifSettings((prev) => ({
-        ...prev,
-        fcmSupported: res.fcmSupported,
-        fcmReady: res.fcmReady,
-        fcmToken: res.fcmToken || prev.fcmToken,
-      }));
-    });
 
-    const handleSwMessage = (event: MessageEvent) => {
-      if (event.data?.type === 'DEVTRACK_NOTIFICATION_CLICK') {
-        const projectId = event.data?.data?.projectId;
-        const targetNav = event.data?.data?.targetNav;
-        if (typeof projectId === 'string' && projectId) {
-          setSelectedProjectId(projectId);
-          setSelectedIdeaId(null);
-        } else if (targetNav === 'calendar' || targetNav === 'dashboard') {
-          setActiveNav(targetNav);
-          setSelectedProjectId(null);
-          setSelectedIdeaId(null);
-        }
+      // Step 7: Readiness Check
+      setStartupStepId('readiness_check');
+      setStartupPhase('verifying');
+      setStartupProgress(
+        computeRealStartupProgress('readiness_check', checks.dataSources)
+      );
+      setStartupStatusText(getStartupStep('readiness_check').message);
+
+      if (!logoAnimatedRef.current) {
+        // Wait only for the entrance logo animation frame to finish settling
+        return;
       }
+
+      const result = runReadinessCheck({
+        configValid: checks.configValid,
+        servicesInitialized: checks.servicesInitialized,
+        storageReady: checks.storageReady,
+        dataSources: checks.dataSources,
+        logoAnimated: logoAnimatedRef.current,
+      });
+
+      if (!result.ready) {
+        failStep(
+          'readiness_check',
+          `Readiness check incomplete: ${result.failedChecks.join(', ')}.`
+        );
+        return;
+      }
+
+      // Step 8: Dashboard Transition
+      transitionStarted = true;
+      clearTimers();
+      setDataLoading(false);
+      setStartupStepId('dashboard_transition');
+      setStartupPhase('transitioning');
+      setStartupProgress(100);
+      setStartupStatusText(getStartupStep('dashboard_transition').message);
+      setWorkspaceReady(true);
+      workspaceReadyRef.current = true;
+      setSplashExiting(true);
+
+      exitTimerId = window.setTimeout(() => {
+        if (!active) return;
+        setStartupPhase('ready');
+        setSplashDone(true);
+      }, SPLASH_EXIT_DURATION_MS);
     };
 
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.addEventListener('message', handleSwMessage);
-    }
+    finalizeTransitionRef.current = tryCompleteReadinessAndTransition;
+
+    const runStartup = async () => {
+      // Reset per-attempt readiness state
+      readinessChecksRef.current = {
+        configValid: false,
+        servicesInitialized: false,
+        storageReady: false,
+        dataSources: createInitialDataLoadingSources(),
+      };
+      setDataLoading(true);
+      setDataError(null);
+      setInitError(null);
+      setInitErrorStepLabel(null);
+
+      // Step 1: App Launch
+      const env = detectLaunchEnvironment();
+      setIsStandalonePwa(env.isStandalonePwa);
+      setIsOnline(env.isOnline);
+      if (env.prefersReducedMotion) {
+        logoAnimatedRef.current = true;
+      }
+
+      if (!isRetry) {
+        setStartupStepId('app_launch');
+        setStartupPhase('launching');
+        setStartupProgress(
+          computeRealStartupProgress(
+            'app_launch',
+            readinessChecksRef.current.dataSources
+          )
+        );
+        setStartupStatusText(getStartupStep('app_launch').message);
+
+        // Step 2: Splash Screen
+        setStartupStepId('splash_screen');
+        setStartupProgress(
+          computeRealStartupProgress(
+            'splash_screen',
+            readinessChecksRef.current.dataSources
+          )
+        );
+
+        // Step 3: Logo Animation (runs in parallel with initialization below)
+        setStartupStepId('logo_animation');
+        setStartupProgress(
+          computeRealStartupProgress(
+            'logo_animation',
+            readinessChecksRef.current.dataSources
+          )
+        );
+      }
+
+      // Step 4: Initialization (config + essential client services)
+      setStartupStepId('initialization');
+      setStartupPhase('initializing');
+      setStartupProgress(
+        computeRealStartupProgress(
+          'initialization',
+          readinessChecksRef.current.dataSources
+        )
+      );
+      setStartupStatusText(getStartupStep('initialization').message);
+
+      const configCheck = validateFirebaseConfig();
+      if (!configCheck.ok) {
+        failStep(
+          'initialization',
+          `Missing required configuration: ${configCheck.missingFields.join(', ')}.`
+        );
+        return;
+      }
+      readinessChecksRef.current.configValid = true;
+
+      try {
+        loadAudioFeedbackSettings();
+        setDisplayName(loadPersonalDisplayName());
+        readinessChecksRef.current.servicesInitialized = true;
+      } catch (err) {
+        failStep(
+          'initialization',
+          getFriendlyErrorMessage(err) || 'Failed to load essential services.'
+        );
+        return;
+      }
+
+      if (!active) return;
+
+      // Step 5: Storage Initialization (Firebase + local storage)
+      setStartupStepId('storage_initialization');
+      setStartupPhase('storage');
+      setStartupProgress(
+        computeRealStartupProgress(
+          'storage_initialization',
+          readinessChecksRef.current.dataSources
+        )
+      );
+      setStartupStatusText(getStartupStep('storage_initialization').message);
+
+      probeLocalStorage();
+      const storageCheck = verifyStorageServices();
+      if (!storageCheck.ok) {
+        failStep(
+          'storage_initialization',
+          storageCheck.error || 'Firebase storage services failed to initialize.'
+        );
+        return;
+      }
+
+      const connection = await testConnection({ force: isRetry });
+      if (!active) return;
+      if (!connection.ok && connection.offline && !env.isOnline) {
+        failStep(
+          'storage_initialization',
+          'No internet connection detected. Connect to the internet to load your workspace.'
+        );
+        return;
+      }
+
+      readinessChecksRef.current.storageReady = true;
+
+      // Step 6: Data Loading (real parallel Firestore subscriptions + metadata)
+      setStartupStepId('data_loading');
+      setStartupPhase('loading_data');
+      setStartupProgress(
+        computeRealStartupProgress(
+          'data_loading',
+          readinessChecksRef.current.dataSources
+        )
+      );
+      setStartupStatusText(
+        buildDataLoadingMessage(readinessChecksRef.current.dataSources)
+      );
+
+      loadTimeoutId = window.setTimeout(() => {
+        if (!active || transitionStarted || workspaceReadyRef.current) return;
+        failStep(
+          'data_loading',
+          'Loading your workspace data timed out. Please check your connection and try again.'
+        );
+      }, DATA_LOAD_TIMEOUT_MS);
+
+      const markSourceLoaded = (key: keyof DataLoadingSources) => {
+        if (!active) return;
+        const sources = readinessChecksRef.current.dataSources;
+        if (sources[key]) return;
+        sources[key] = true;
+
+        if (!workspaceReadyRef.current && !transitionStarted) {
+          setStartupProgress(computeRealStartupProgress('data_loading', sources));
+          setStartupStatusText(buildDataLoadingMessage(sources));
+          tryCompleteReadinessAndTransition();
+        }
+      };
+
+      const onSubError = (sourceLabel: string, err: Error) => {
+        if (!active) return;
+        const friendly = getFriendlyErrorMessage(err);
+        if (!workspaceReadyRef.current && !transitionStarted) {
+          failStep(
+            'data_loading',
+            `Could not load ${sourceLabel}: ${friendly}`
+          );
+        } else {
+          setDataError(friendly);
+          setDataLoading(false);
+        }
+      };
+
+      // Workspace metadata (non-fatal if document doesn't exist yet)
+      void loadPrimaryWorkspaceSettings()
+        .then((ws) => {
+          if (!active || !ws) return;
+          if (ws.workspaceName) {
+            setWorkspaceSubtitle(ws.workspaceName);
+          }
+          if (!initialHashAppliedRef.current && !parseHashNav()) {
+            initialHashAppliedRef.current = true;
+            setActiveNav(mapLandingSectionToNav(ws.defaultLandingSection));
+          }
+        })
+        .catch(() => {
+          // Use default personal workspace metadata when unavailable
+        })
+        .finally(() => {
+          markSourceLoaded('workspaceSettings');
+        });
+
+      unsubs.push(
+        subscribeProjects(
+          PERSONAL_OWNER_ID,
+          (list) => {
+            setProjects(list);
+            markSourceLoaded('projects');
+          },
+          (err) => onSubError('saved projects', err)
+        ),
+        subscribeIdeas(
+          PERSONAL_OWNER_ID,
+          (list) => {
+            setIdeas(list);
+            markSourceLoaded('ideas');
+          },
+          (err) => onSubError('saved ideas', err)
+        ),
+        subscribeAttachments(
+          PERSONAL_OWNER_ID,
+          (list) => {
+            setAttachments(list);
+            markSourceLoaded('attachments');
+          },
+          (err) => onSubError('file metadata', err)
+        ),
+        subscribeActivities(
+          PERSONAL_OWNER_ID,
+          (list) => {
+            setActivities(list);
+            markSourceLoaded('activities');
+          },
+          (err) => onSubError('activity history', err)
+        ),
+        subscribeTrash(
+          PERSONAL_OWNER_ID,
+          (list) => {
+            setTrashItems(list);
+            markSourceLoaded('trash');
+          },
+          (err) => onSubError('trash archive', err)
+        ),
+        subscribeStudioScenes(
+          (list) => {
+            setStudioScenes(list);
+            markSourceLoaded('studioScenes');
+          },
+          (err) => {
+            console.error('Studio scenes subscription error:', err);
+            markSourceLoaded('studioScenes');
+          }
+        )
+      );
+    };
+
+    void runStartup();
 
     return () => {
       active = false;
-      unsubFcm?.();
-      if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.removeEventListener('message', handleSwMessage);
+      finalizeTransitionRef.current = null;
+      clearTimers();
+      for (const unsub of unsubs) {
+        try {
+          unsub();
+        } catch {
+          // Ignore unsubscribe cleanup errors
+        }
       }
     };
-  }, [authReady, isWorkspaceActive, user, pushToast]);
-
-  const deadlineAlerts: DeadlineAlertItem[] = useMemo(
-    () => computeDeadlineAlerts(projects, notifSettings.deadlineWindowDays),
-    [projects, notifSettings.deadlineWindowDays]
-  );
-
-  const dailySummary: DailySummaryDigest = useMemo(
-    () =>
-      computeDailySummaryDigest(
-        projects,
-        ideas,
-        activities,
-        notifSettings.deadlineWindowDays
-      ),
-    [projects, ideas, activities, notifSettings.deadlineWindowDays]
-  );
-
-  // Dispatch daily local deadline & activity summary notifications once workspace data loads
-  useEffect(() => {
-    if (!isWorkspaceActive || !user || dataLoading) return;
-    if (notifPermission !== 'granted' || !notifSettings.enabled) return;
-
-    void evaluateAndDispatchScheduledNotifications({
-      ownerId: user.uid,
-      projects,
-      ideas,
-      activities,
-      settings: notifSettings,
-    }).then((items) => {
-      if (items.length > 0) {
-        setNotifFeed((prev) => [...items, ...prev].slice(0, 20));
-      }
-    });
-  }, [
-    isWorkspaceActive,
-    user,
-    dataLoading,
-    notifPermission,
-    notifSettings,
-    projects,
-    ideas,
-    activities,
-  ]);
+  }, [initRetryNonce]);
 
   const projectTechSuggestions = useMemo(() => {
     const excludedId =
@@ -1050,12 +882,6 @@ function DevTrackWorkspace() {
             count: activities.length,
             icon: Activity,
           },
-          {
-            id: 'notifications',
-            label: 'Notifications',
-            count: deadlineAlerts.length,
-            icon: Bell,
-          },
           { id: 'reports_analytics', label: 'Reports & Analytics', icon: BarChart3 },
           {
             id: 'projects_all',
@@ -1075,23 +901,24 @@ function DevTrackWorkspace() {
         ],
       },
       {
-        title: 'Settings & Account',
+        title: 'Creative Studio',
         items: [
-          ...(accountPermissions.canManageAccountSettings
-            ? [
-                {
-                  id: 'settings_profile' as NavSection,
-                  label: 'My Profile',
-                  icon: UserIcon,
-                },
-                {
-                  id: 'settings_security' as NavSection,
-                  label: 'Settings',
-                  icon: Settings,
-                },
-              ]
-            : []),
-          { id: 'settings_sessions', label: 'Active Sessions', icon: MonitorCheck },
+          {
+            id: 'studio_3d',
+            label: '3D Design Studio',
+            count: studioScenes.length > 0 ? studioScenes.length : undefined,
+            icon: Box,
+          },
+        ],
+      },
+      {
+        title: 'Settings & Workspace',
+        items: [
+          {
+            id: 'settings_profile',
+            label: 'Profile & Settings',
+            icon: Settings,
+          },
           { id: 'settings_permissions', label: 'Permissions', icon: Shield },
           { id: 'backup', label: 'Backup & Restore', icon: DatabaseBackup },
           {
@@ -1108,9 +935,8 @@ function DevTrackWorkspace() {
       projects,
       ideas,
       activities.length,
-      deadlineAlerts.length,
       trashItems,
-      accountPermissions.canManageAccountSettings,
+      studioScenes.length,
     ]
   );
 
@@ -1121,32 +947,6 @@ function DevTrackWorkspace() {
         a.parentType === 'idea' && a.parentId === projectModal.sourceIdea!.id
     );
   }, [projectModal, attachments]);
-
-  const handleSignOut = async () => {
-    try {
-      if (loginTransitionTimerRef.current !== null) {
-        window.clearTimeout(loginTransitionTimerRef.current);
-        loginTransitionTimerRef.current = null;
-      }
-      setShowLoginSuccessTransition(false);
-      await signOutCurrentUser();
-      setSelectedProjectId(null);
-      setSelectedIdeaId(null);
-      setActiveNav('dashboard');
-      setMoreMenuOpen(false);
-      setLoginNoticeError(null);
-      setStartupGate('login');
-      if (typeof window !== 'undefined' && window.location.hash) {
-        window.history.replaceState(
-          null,
-          '',
-          `${window.location.pathname}${window.location.search}`
-        );
-      }
-    } catch (err) {
-      pushToast('error', getFriendlyErrorMessage(err));
-    }
-  };
 
   const handleNavigate = (section: NavSection) => {
     setActiveNav(section);
@@ -1161,106 +961,6 @@ function DevTrackWorkspace() {
     setMoreMenuOpen(false);
   };
 
-  const handleEnableNotifications = async () => {
-    if (!user) return;
-    setNotifEnabling(true);
-    try {
-      const res = await initializeFcmSession({
-        ownerId: user.uid,
-        requestPermission: true,
-        onForegroundPayload: (item) => {
-          setNotifFeed((prev) => [item, ...prev].slice(0, 20));
-          pushToast('info', `${item.title}: ${item.body}`);
-        },
-      });
-      setNotifPermission(res.permission);
-      const nextSettings: NotificationSettings = {
-        ...notifSettings,
-        enabled: true,
-        fcmSupported: res.fcmSupported,
-        fcmReady: res.fcmReady,
-        fcmToken: res.fcmToken || notifSettings.fcmToken,
-      };
-      setNotifSettings(nextSettings);
-      saveNotificationSettings(user.uid, nextSettings);
-
-      if (res.permission === 'granted') {
-        pushToast('success', 'Notifications enabled for deadlines & daily summaries.');
-      } else if (res.permission === 'denied') {
-        pushToast('error', 'Notifications are blocked in your browser settings.');
-      }
-    } finally {
-      setNotifEnabling(false);
-    }
-  };
-
-  const handleUpdateNotificationSettings = (
-    patch: Partial<NotificationSettings>
-  ) => {
-    if (!user) return;
-    const next = { ...notifSettings, ...patch };
-    setNotifSettings(next);
-    saveNotificationSettings(user.uid, next);
-  };
-
-  const handleSendDeadlineAlertNow = async () => {
-    const payload = buildDeadlineNotificationPayload(deadlineAlerts);
-    const title = payload?.title ?? 'DevTrack Deadlines';
-    const body =
-      payload?.body ??
-      'All tracked active projects are on schedule with no urgent deadlines.';
-    const sent = await showLocalNotification({
-      title,
-      body,
-      tag: `devtrack-deadline-manual-${Date.now()}`,
-      data: { projectId: payload?.projectId, targetNav: 'calendar' },
-    });
-    if (sent) {
-      setNotifFeed((prev) =>
-        [
-          {
-            id: `deadline-manual-${Date.now()}`,
-            category: 'deadline' as const,
-            title,
-            body,
-            projectId: payload?.projectId,
-            createdAtMs: Date.now(),
-          },
-          ...prev,
-        ].slice(0, 20)
-      );
-      pushToast('success', 'Deadline notification sent.');
-    } else {
-      pushToast('error', 'Enable browser notifications first to deliver alerts.');
-    }
-  };
-
-  const handleSendDailySummaryNow = async () => {
-    const sent = await showLocalNotification({
-      title: dailySummary.title,
-      body: dailySummary.body,
-      tag: `devtrack-summary-manual-${Date.now()}`,
-      data: { targetNav: 'dashboard' },
-    });
-    if (sent) {
-      setNotifFeed((prev) =>
-        [
-          {
-            id: `summary-manual-${Date.now()}`,
-            category: 'daily_summary' as const,
-            title: dailySummary.title,
-            body: dailySummary.body,
-            createdAtMs: Date.now(),
-          },
-          ...prev,
-        ].slice(0, 20)
-      );
-      pushToast('success', 'Daily activity summary notification sent.');
-    } else {
-      pushToast('error', 'Enable browser notifications first to deliver summaries.');
-    }
-  };
-
   const openIdeaDetail = (ideaId: string) => {
     setSelectedIdeaId(ideaId);
     setSelectedProjectId(null);
@@ -1273,7 +973,6 @@ function DevTrackWorkspace() {
     newFiles: File[],
     selectedCarriedAttachments: Attachment[]
   ) => {
-    if (!user) return;
     clearCompletedUploads();
     const nextProgress =
       input.status === 'completed' ? 100 : clampProgress(input.progressPercentage);
@@ -1307,7 +1006,7 @@ function DevTrackWorkspace() {
     try {
       if (projectModal.mode === 'edit' && projectModal.project) {
         await updateProject(
-          user.uid,
+          PERSONAL_OWNER_ID,
           projectModal.project.id,
           input,
           newFiles,
@@ -1321,13 +1020,14 @@ function DevTrackWorkspace() {
             triggerMilestoneConfetti();
             pushToast('success', `Milestone reached 100% on "${input.title}"!`);
           } else {
+            playFeedbackSound('project_updated');
             pushToast('success', 'Project updated successfully.');
           }
         }
         setProjectModal({ open: false, mode: 'create' });
       } else if (projectModal.mode === 'convert' && projectModal.sourceIdea) {
         const newId = await createProject(
-          user.uid,
+          PERSONAL_OWNER_ID,
           input,
           newFiles,
           selectedCarriedAttachments,
@@ -1341,6 +1041,7 @@ function DevTrackWorkspace() {
             triggerMilestoneConfetti();
             pushToast('success', `Idea converted & reached 100% on "${input.title}"!`);
           } else {
+            playFeedbackSound('project_created');
             pushToast('success', 'Idea converted to project successfully.');
           }
         }
@@ -1350,7 +1051,7 @@ function DevTrackWorkspace() {
         setSelectedProjectId(newId);
       } else {
         const newId = await createProject(
-          user.uid,
+          PERSONAL_OWNER_ID,
           input,
           newFiles,
           [],
@@ -1364,6 +1065,7 @@ function DevTrackWorkspace() {
             triggerMilestoneConfetti();
             pushToast('success', `Project "${input.title}" created at 100% completion!`);
           } else {
+            playFeedbackSound('project_created');
             pushToast('success', 'Project created successfully.');
           }
         }
@@ -1385,7 +1087,6 @@ function DevTrackWorkspace() {
     projectId: string,
     status: ProjectStatus
   ) => {
-    if (!user) return;
     const target = projects.find((p) => p.id === projectId);
     if (!target) return;
     const prevProgress = getDisplayProgress(target);
@@ -1394,11 +1095,12 @@ function DevTrackWorkspace() {
     const reached100Now = nextProgress >= 100 && prevProgress < 100;
 
     try {
-      await updateProjectStatus(user.uid, target, status);
+      await updateProjectStatus(PERSONAL_OWNER_ID, target, status);
       if (reached100Now) {
         triggerMilestoneConfetti();
         pushToast('success', `"${target.title}" reached 100% completion!`);
       } else {
+        playFeedbackSound('status_changed');
         pushToast('success', 'Project status updated.');
       }
     } catch (err) {
@@ -1414,7 +1116,6 @@ function DevTrackWorkspace() {
       progressDescription: string;
     }
   ) => {
-    if (!user) return;
     const target = projects.find((p) => p.id === projectId);
     if (!target) return;
     const prevProgress = getDisplayProgress(target);
@@ -1425,7 +1126,7 @@ function DevTrackWorkspace() {
     const reached100Now = nextProgress >= 100 && prevProgress < 100;
 
     try {
-      await updateProjectProgress(user.uid, target, progress);
+      await updateProjectProgress(PERSONAL_OWNER_ID, target, progress);
       if (reached100Now) {
         triggerMilestoneConfetti();
         const label = progress.currentMilestone.trim()
@@ -1433,6 +1134,7 @@ function DevTrackWorkspace() {
           : '';
         pushToast('success', `Milestone reached 100% on "${target.title}"${label}!`);
       } else {
+        playFeedbackSound('project_updated');
         pushToast('success', 'Project progress updated.');
       }
     } catch (err) {
@@ -1444,12 +1146,12 @@ function DevTrackWorkspace() {
 
   // Soft-delete Project -> moves to Trash without deleting attachments
   const handleDeleteProject = async (projectId: string) => {
-    if (!user) return;
     const target = projects.find((p) => p.id === projectId);
     if (!target) return;
     try {
-      await moveProjectToTrash(user.uid, target);
+      await moveProjectToTrash(PERSONAL_OWNER_ID, target);
       setSelectedProjectId(null);
+      playFeedbackSound('trash_moved');
       pushToast('success', `"${target.title}" moved to Trash.`);
     } catch (err) {
       pushToast('error', getFriendlyErrorMessage(err));
@@ -1458,7 +1160,6 @@ function DevTrackWorkspace() {
 
   // Handlers for Idea CRUD
   const handleIdeaSubmit = async (input: IdeaFormInput, newFiles: File[]) => {
-    if (!user) return;
     clearCompletedUploads();
     let uploadFailuresCount = 0;
 
@@ -1485,7 +1186,7 @@ function DevTrackWorkspace() {
     try {
       if (ideaModal.mode === 'edit' && ideaModal.idea) {
         await updateIdea(
-          user.uid,
+          PERSONAL_OWNER_ID,
           ideaModal.idea.id,
           input,
           newFiles,
@@ -1494,18 +1195,20 @@ function DevTrackWorkspace() {
           handleIdeaUploadFailures
         );
         if (uploadFailuresCount === 0) {
+          playFeedbackSound('project_updated');
           pushToast('success', 'Idea updated successfully.');
         }
         setIdeaModal({ open: false, mode: 'create' });
       } else {
         const newId = await createIdea(
-          user.uid,
+          PERSONAL_OWNER_ID,
           input,
           newFiles,
           handleUploadProgressUpdate,
           handleIdeaUploadFailures
         );
         if (uploadFailuresCount === 0) {
+          playFeedbackSound('idea_created');
           pushToast('success', 'Project idea saved.');
         }
         setIdeaModal({ open: false, mode: 'create' });
@@ -1524,12 +1227,12 @@ function DevTrackWorkspace() {
 
   // Soft-delete Idea -> moves to Trash
   const handleDeleteIdea = async (ideaId: string) => {
-    if (!user) return;
     const target = ideas.find((i) => i.id === ideaId);
     if (!target) return;
     try {
-      await moveIdeaToTrash(user.uid, target);
+      await moveIdeaToTrash(PERSONAL_OWNER_ID, target);
       setSelectedIdeaId(null);
+      playFeedbackSound('trash_moved');
       pushToast('success', `"${target.title}" moved to Trash.`);
     } catch (err) {
       pushToast('error', getFriendlyErrorMessage(err));
@@ -1538,14 +1241,14 @@ function DevTrackWorkspace() {
 
   // Handlers for Trash
   const handleRestoreTrashItem = async (item: TrashRecord) => {
-    if (!user) return;
     try {
-      await restoreFromTrash(user.uid, item, {
+      await restoreFromTrash(PERSONAL_OWNER_ID, item, {
         projectIds: new Set(projects.map((p) => p.id)),
         ideaIds: new Set(ideas.map((i) => i.id)),
         noteIds: new Set<string>(),
         bookmarkIds: new Set<string>(),
       });
+      playFeedbackSound('restored');
       pushToast('success', `Restored "${item.recordName}".`);
     } catch (err) {
       pushToast('error', getFriendlyErrorMessage(err));
@@ -1553,9 +1256,8 @@ function DevTrackWorkspace() {
   };
 
   const handlePermanentDeleteTrashItem = async (item: TrashRecord) => {
-    if (!user) return;
     try {
-      await permanentlyDeleteTrashItem(user.uid, item, attachments);
+      await permanentlyDeleteTrashItem(PERSONAL_OWNER_ID, item, attachments);
       pushToast('success', `Permanently deleted "${item.recordName}".`);
     } catch (err) {
       pushToast('error', getFriendlyErrorMessage(err));
@@ -1563,9 +1265,8 @@ function DevTrackWorkspace() {
   };
 
   const handleClearAllTrash = async () => {
-    if (!user) return;
     try {
-      await clearAllTrash(user.uid, trashItems, attachments);
+      await clearAllTrash(PERSONAL_OWNER_ID, trashItems, attachments);
       pushToast('success', 'Trash cleared permanently.');
     } catch (err) {
       pushToast('error', getFriendlyErrorMessage(err));
@@ -1578,7 +1279,6 @@ function DevTrackWorkspace() {
     parentId: string,
     files: File[]
   ) => {
-    if (!user) return;
     const validFiles: File[] = [];
     for (const file of files) {
       const err = validateFileForUpload(file);
@@ -1614,7 +1314,7 @@ function DevTrackWorkspace() {
     }
 
     const { succeeded, failed } = await uploadAttachmentsWithConcurrency(
-      user.uid,
+      PERSONAL_OWNER_ID,
       parentType,
       parentId,
       validFiles,
@@ -1645,7 +1345,6 @@ function DevTrackWorkspace() {
   };
 
   const handleRetryUpload = async (fileKey: string) => {
-    if (!user) return;
     const cached = uploadFilesRef.current.get(fileKey);
     if (!cached) {
       pushToast('error', 'Please re-select this file to retry uploading.');
@@ -1656,7 +1355,7 @@ function DevTrackWorkspace() {
     );
     try {
       await uploadAttachment(
-        user.uid,
+        PERSONAL_OWNER_ID,
         cached.parentType,
         cached.parentId,
         cached.file,
@@ -1673,102 +1372,34 @@ function DevTrackWorkspace() {
   };
 
   const handleDeleteSingleAttachment = async (attachment: Attachment) => {
-    if (!user) return;
     try {
-      await deleteAttachmentRecord(user.uid, attachment, attachments);
+      await deleteAttachmentRecord(PERSONAL_OWNER_ID, attachment, attachments);
       pushToast('success', `"${attachment.fileName}" removed.`);
     } catch (err) {
       pushToast('error', getFriendlyErrorMessage(err));
     }
   };
 
-  if (!splashDone || !authReady) {
-    return (
-      <SplashScreen
-        progress={startupProgress}
-        statusText={startupStatusText}
-        stagePhase={startupPhase}
-        errorMessage={authInitError}
-        onRetry={handleRetryStartupAuth}
-        exiting={splashExiting}
-      />
-    );
-  }
-
-  // Step 1: Always show Get Started (WelcomeScreen) after splash on every full refresh
-  if (startupGate === 'welcome') {
-    return (
-      <>
-        <FuturisticBackdrop variant="adaptive" />
-        <WelcomeScreen
-          onGetStarted={() => {
-            setLoginNoticeError(null);
-            setStartupGate('login');
-          }}
-          withBackdrop={false}
+  const splashOverlay = (
+    <AnimatePresence>
+      {!splashDone && (
+        <SplashScreen
+          key="dhub-startup-splash"
+          progress={startupProgress}
+          currentStepId={startupStepId}
+          statusText={startupStatusText}
+          stagePhase={startupPhase}
+          isOnline={isOnline}
+          isStandalonePwa={isStandalonePwa}
+          errorStepLabel={initErrorStepLabel}
+          errorMessage={initError}
+          onRetry={handleRetryStartup}
+          onLogoAnimationComplete={handleLogoAnimationComplete}
+          exiting={splashExiting}
         />
-      </>
-    );
-  }
-
-  // Step 2: Always show LoginScreen after Get Started (never skip directly to dashboard)
-  if (startupGate === 'login' || !user) {
-    return (
-      <>
-        <FuturisticBackdrop variant="adaptive" />
-        <LoginScreen
-          onBackToWelcome={() => {
-            setLoginNoticeError(null);
-            setStartupGate('welcome');
-          }}
-          onAuthSuccess={handleAuthSuccess}
-          externalError={loginNoticeError}
-          withBackdrop={false}
-        />
-      </>
-    );
-  }
-
-  if (!user.emailVerified) {
-    return (
-      <VerifyEmailScreen
-        user={user}
-        initialNotice={verifyEmailNotice}
-        onVerified={() => {
-          setVerificationTick((v) => v + 1);
-          void handleAuthSuccess(auth.currentUser ?? user);
-        }}
-        onSignOut={handleSignOut}
-      />
-    );
-  }
-
-  if (showLoginSuccessTransition) {
-    return (
-      <div
-        role="status"
-        aria-live="polite"
-        className="min-h-[100dvh] w-full flex flex-col relative overflow-hidden text-slate-900 dark:text-slate-100"
-      >
-        <FuturisticBackdrop variant="adaptive" />
-        <div className="relative z-10 flex-1 flex flex-col items-center justify-center p-6">
-          <div className="w-full max-w-sm bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-200 dark:border-slate-800 rounded-2xl p-7 text-center space-y-4 shadow-[0_20px_50px_rgba(15,23,42,0.12)] dark:shadow-none motion-safe:animate-[dhubLoginScaleIn_320ms_cubic-bezier(0.16,1,0.3,1)_both]">
-            <div className="mx-auto w-fit">
-              <DHubLogo size="lg" />
-            </div>
-            <div className="inline-flex items-center justify-center gap-2 text-sm font-semibold text-emerald-700 dark:text-emerald-300">
-              <CheckCircle2 className="w-4 h-4" />
-              <span>Authentication confirmed</span>
-            </div>
-            <p className="text-xs text-slate-600 dark:text-slate-400">
-              Entering your D Hub Studios workspace...
-            </p>
-          </div>
-        </div>
-        <FooterCopyright variant="glass" />
-      </div>
-    );
-  }
+      )}
+    </AnimatePresence>
+  );
 
   const sidebarContent = (
     <div className="flex flex-col h-full bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800">
@@ -1863,50 +1494,35 @@ function DevTrackWorkspace() {
           </div>
         ))}
 
-        {/* Logout */}
-        <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-1">
-          <button
-            type="button"
-            title="Logout"
-            onClick={handleSignOut}
-            className={`w-full flex items-center gap-2.5 px-3 py-2 text-sm rounded-lg text-slate-700 dark:text-slate-300 hover:text-red-700 dark:hover:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/60 font-medium transition-colors cursor-pointer ${
-              sidebarCollapsed ? 'justify-center' : ''
-            }`}
-          >
-            <LogOut className="w-4 h-4 shrink-0 text-slate-400 dark:text-slate-500" />
-            {!sidebarCollapsed && <span className="truncate">Logout</span>}
-          </button>
-        </div>
       </nav>
 
-      {/* Account Footer */}
+      {/* Personal Workspace Footer */}
       <div className="p-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 shrink-0">
-        {!sidebarCollapsed && (
+        {!sidebarCollapsed ? (
           <button
             type="button"
             onClick={() => handleNavigate('settings_profile')}
-            title="Open My Profile"
+            title="Open Profile & Settings"
             className="flex-1 min-w-0 text-left px-2 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
           >
             <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
-              {user.displayName || 'D Hub Workspace'}
+              {displayName || DEFAULT_PERSONAL_WORKSPACE_NAME}
             </p>
             <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
-              {accountPermissions.isAdmin ? 'Administrator' : user.email}
+              Personal Workspace
             </p>
           </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => handleNavigate('settings_profile')}
+            title="Open Profile & Settings"
+            aria-label="Open Profile & Settings"
+            className="p-2 text-slate-400 dark:text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer mx-auto"
+          >
+            <Settings className="w-4 h-4" />
+          </button>
         )}
-        <button
-          type="button"
-          onClick={handleSignOut}
-          title="Sign out"
-          aria-label="Sign out"
-          className={`p-2 text-slate-400 dark:text-slate-500 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/60 rounded-lg transition-colors cursor-pointer shrink-0 ${
-            sidebarCollapsed ? 'mx-auto' : ''
-          }`}
-        >
-          <LogOut className="w-4 h-4" />
-        </button>
       </div>
     </div>
   );
@@ -1921,7 +1537,7 @@ function DevTrackWorkspace() {
       );
       return (
         <ProjectDetailView
-          ownerId={user.uid}
+          ownerId={PERSONAL_OWNER_ID}
           project={selectedProject}
           sourceIdea={sourceIdea}
           attachments={projectAttachments}
@@ -1966,7 +1582,7 @@ function DevTrackWorkspace() {
       );
       return (
         <IdeaDetailView
-          ownerId={user.uid}
+          ownerId={PERSONAL_OWNER_ID}
           idea={selectedIdea}
           linkedProject={linkedProject}
           attachments={ideaAttachments}
@@ -2054,26 +1670,6 @@ function DevTrackWorkspace() {
             onSelectProject={openProjectDetail}
             onSelectIdea={openIdeaDetail}
             onQuickStatusChange={handleQuickProjectStatusChange}
-          />
-        );
-      case 'notifications':
-        return (
-          <NotificationsView
-            permission={notifPermission}
-            settings={notifSettings}
-            deadlineAlerts={deadlineAlerts}
-            dailySummary={dailySummary}
-            recentFeed={notifFeed}
-            enabling={notifEnabling}
-            onEnableNotifications={handleEnableNotifications}
-            onUpdateSettings={handleUpdateNotificationSettings}
-            onSendDeadlineAlertNow={handleSendDeadlineAlertNow}
-            onSendDailySummaryNow={handleSendDailySummaryNow}
-            onOpenProject={openProjectDetail}
-            onOpenCalendar={() => handleNavigate('calendar')}
-            onOpenPermissionsSettings={() =>
-              handleNavigate('settings_permissions')
-            }
           />
         );
       case 'reports_analytics':
@@ -2267,7 +1863,7 @@ function DevTrackWorkspace() {
       case 'backup':
         return (
           <BackupRestoreView
-            ownerId={user.uid}
+            ownerId={PERSONAL_OWNER_ID}
             projects={projects}
             ideas={ideas}
             activities={activities}
@@ -2294,25 +1890,39 @@ function DevTrackWorkspace() {
       case 'settings_about':
         return (
           <SettingsProfileView
-            user={user}
-            permissions={accountPermissions}
             activeTab={
-              activeNav === 'settings_security'
-                ? 'security'
-                : activeNav === 'settings_sessions'
-                  ? 'sessions'
-                  : activeNav === 'settings_permissions'
-                    ? 'permissions'
-                    : activeNav === 'settings_about'
-                      ? 'about'
-                      : 'profile'
+              activeNav === 'settings_permissions'
+                ? 'permissions'
+                : activeNav === 'settings_about'
+                  ? 'about'
+                  : 'profile'
             }
             onSelectTab={(nextTab) => handleNavigate(nextTab)}
-            onOpenNotifications={() => setNotificationsOpen(true)}
-            onRequestNotifications={handleEnableNotifications}
-            onSignOut={handleSignOut}
-            onProfileUpdated={() => setVerificationTick((v) => v + 1)}
+            onDisplayNameChanged={(name) => setDisplayName(name)}
             onWorkspaceNameChanged={(name) => setWorkspaceSubtitle(name)}
+            onSuccess={(msg) => pushToast('success', msg)}
+            onError={(msg) => pushToast('error', msg)}
+          />
+        );
+      case 'studio_3d':
+        return (
+          <StudioView
+            projects={projects}
+            attachments={attachments}
+            savedScenes={studioScenes}
+            onUploadExportToProject={async (projectId, file) => {
+              const parentAtts = attachments.filter(
+                (a) => a.parentType === 'project' && a.parentId === projectId
+              );
+              await uploadAttachment(
+                PERSONAL_OWNER_ID,
+                'project',
+                projectId,
+                file,
+                parentAtts,
+                handleUploadProgressUpdate
+              );
+            }}
             onSuccess={(msg) => pushToast('success', msg)}
             onError={(msg) => pushToast('error', msg)}
           />
@@ -2337,8 +1947,16 @@ function DevTrackWorkspace() {
     !selectedIdea &&
     !mobilePrimaryTabs.some((tab) => tab.id === activeNav);
 
+  // Strictly prevent rendering the dashboard DOM before essential initialization & readiness complete
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex">
+    <>
+      {workspaceReady && (
+        <motion.div
+          initial={splashDone ? false : { opacity: 0, scale: 0.985 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.36, ease: [0.16, 1, 0.3, 1] }}
+          className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex"
+        >
       {/* Desktop Fixed Collapsible Sidebar */}
       <aside
         className={`hidden lg:block shrink-0 sticky top-0 h-screen transition-[width] duration-200 ${
@@ -2371,20 +1989,6 @@ function DevTrackWorkspace() {
           <div className="flex items-center gap-2.5 shrink-0">
             <PWAInstallButton variant="header" />
             <ThemeToggle variant="header" />
-            <button
-              type="button"
-              onClick={() => setNotificationsOpen(true)}
-              aria-label="Open notifications and reminders"
-              title="Notifications & Reminders"
-              className="relative inline-flex items-center justify-center w-9 h-9 text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-colors cursor-pointer"
-            >
-              <Bell className="w-4 h-4" />
-              {deadlineAlerts.length > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-indigo-600 text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
-                  {deadlineAlerts.length}
-                </span>
-              )}
-            </button>
             <button
               type="button"
               onClick={() => setIdeaModal({ open: true, mode: 'create' })}
@@ -2429,19 +2033,6 @@ function DevTrackWorkspace() {
             <ThemeToggle variant="compact" />
             <button
               type="button"
-              onClick={() => setNotificationsOpen(true)}
-              aria-label="Open notifications and reminders"
-              className="relative min-w-[40px] min-h-[40px] sm:min-w-[44px] sm:min-h-[44px] inline-flex items-center justify-center text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
-            >
-              <Bell className="w-5 h-5" />
-              {deadlineAlerts.length > 0 && (
-                <span className="absolute top-1 right-1 sm:top-1.5 sm:right-1.5 min-w-[16px] h-[16px] px-1 rounded-full bg-indigo-600 text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
-                  {deadlineAlerts.length}
-                </span>
-              )}
-            </button>
-            <button
-              type="button"
               onClick={() => setGlobalSearchOpen(true)}
               aria-label="Open global search"
               className="min-w-[40px] min-h-[40px] sm:min-w-[44px] sm:min-h-[44px] inline-flex items-center justify-center text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
@@ -2465,7 +2056,13 @@ function DevTrackWorkspace() {
           </div>
         </header>
 
-        <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 pb-6 lg:pb-10 max-w-6xl w-full mx-auto">
+        <main
+          className={
+            !selectedProject && !selectedIdea && activeNav === 'studio_3d'
+              ? 'w-full h-[calc(100dvh-7.5rem)] lg:h-[calc(100dvh-3.5rem)] min-h-[540px] min-w-0 flex flex-col overflow-hidden'
+              : 'flex-1 min-w-0 p-4 sm:p-6 lg:p-8 pb-6 lg:pb-10 max-w-6xl w-full mx-auto'
+          }
+        >
           {dataError && (
             <div className="mb-6 p-4 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800/70 flex items-start gap-3 text-sm text-red-700 dark:text-red-300">
               <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
@@ -2476,7 +2073,9 @@ function DevTrackWorkspace() {
           {renderMainContent()}
         </main>
 
-        <FooterCopyright variant="workspace" />
+        {!( !selectedProject && !selectedIdea && activeNav === 'studio_3d') && (
+          <FooterCopyright variant="workspace" />
+        )}
       </div>
 
       {/* Mobile Sticky Bottom Navigation Bar */}
@@ -2626,27 +2225,19 @@ function DevTrackWorkspace() {
                 </div>
               ))}
 
-              {/* Account */}
-              <div className="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
-                  <button
-                    type="button"
-                    onClick={() => handleNavigate('settings_profile')}
-                    className="min-w-0 text-left px-2 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                  >
-                    <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
-                      {user.displayName || 'D Hub Workspace'}
-                    </p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
-                      {accountPermissions.isAdmin ? 'Administrator' : user.email}
-                    </p>
-                  </button>
+              {/* Personal Workspace */}
+              <div className="pt-3 border-t border-slate-200 dark:border-slate-800">
                 <button
                   type="button"
-                  onClick={handleSignOut}
-                  className="inline-flex items-center gap-1.5 px-3 min-h-[44px] text-xs font-medium text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800/70 hover:bg-red-100 dark:hover:bg-red-900/60 rounded-lg cursor-pointer shrink-0"
+                  onClick={() => handleNavigate('settings_profile')}
+                  className="w-full min-w-0 text-left px-2.5 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                 >
-                  <LogOut className="w-4 h-4" />
-                  Sign Out
+                  <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
+                    {displayName || DEFAULT_PERSONAL_WORKSPACE_NAME}
+                  </p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                    Personal Workspace · Settings
+                  </p>
                 </button>
               </div>
             </div>
@@ -2662,25 +2253,6 @@ function DevTrackWorkspace() {
         onClose={() => setGlobalSearchOpen(false)}
         onOpenProject={openProjectDetail}
         onOpenIdea={openIdeaDetail}
-      />
-
-      {/* Notifications & FCM Modal */}
-      <NotificationCenterModal
-        open={notificationsOpen}
-        permission={notifPermission}
-        settings={notifSettings}
-        deadlineAlerts={deadlineAlerts}
-        dailySummary={dailySummary}
-        recentFeed={notifFeed}
-        enabling={notifEnabling}
-        onClose={() => setNotificationsOpen(false)}
-        onEnableNotifications={handleEnableNotifications}
-        onUpdateSettings={handleUpdateNotificationSettings}
-        onSendDeadlineAlertNow={handleSendDeadlineAlertNow}
-        onSendDailySummaryNow={handleSendDailySummaryNow}
-        onOpenProject={openProjectDetail}
-        onOpenCalendar={() => handleNavigate('calendar')}
-        onOpenDashboard={() => handleNavigate('dashboard')}
       />
 
       {/* Project Create / Edit / Convert Modal */}
@@ -2755,16 +2327,21 @@ function DevTrackWorkspace() {
         </div>
       )}
 
-      {/* Celebratory Confetti Overlay on 100% Milestone Completion */}
-      <MilestoneConfettiOverlay burstKey={confettiBurstKey} />
-    </div>
+        {/* Celebratory Confetti Overlay on 100% Milestone Completion */}
+        <MilestoneConfettiOverlay burstKey={confettiBurstKey} />
+      </motion.div>
+      )}
+      {splashOverlay}
+    </>
   );
 }
 
 export default function App() {
   return (
-    <ErrorBoundary>
-      <DevTrackWorkspace />
-    </ErrorBoundary>
+    <MotionConfig reducedMotion="user">
+      <ErrorBoundary>
+        <DevTrackWorkspace />
+      </ErrorBoundary>
+    </MotionConfig>
   );
 }

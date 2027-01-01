@@ -1,7 +1,6 @@
 import React from 'react';
 import {
   AlertTriangle,
-  Bell,
   Camera,
   FileText,
   Image as ImageIcon,
@@ -42,8 +41,6 @@ export function getPermissionIcon(id: DevicePermissionId) {
       return FileText;
     case 'microphone':
       return Mic;
-    case 'notifications':
-      return Bell;
     case 'location':
       return MapPin;
   }

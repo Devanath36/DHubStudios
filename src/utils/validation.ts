@@ -112,7 +112,7 @@ export function getDisplayProgress(
 }
 
 export const ACCEPTED_FILE_EXTENSIONS =
-  '.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.md,.json,.csv,.xml,.yaml,.yml,.sql,.png,.jpg,.jpeg,.webp,.gif,.svg,.mp4,.mov,.webm,.mkv,.avi,.mp3,.wav,.zip,.tar,.gz,.tgz,.7z,.rar,.ts,.tsx,.js,.jsx,.py,.java,.c,.cpp,.h,.cs,.go,.rs,.html,.css';
+  '.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.md,.json,.csv,.xml,.yaml,.yml,.sql,.png,.jpg,.jpeg,.webp,.gif,.svg,.mp4,.mov,.webm,.mkv,.avi,.mp3,.wav,.zip,.tar,.gz,.tgz,.7z,.rar,.ts,.tsx,.js,.jsx,.py,.java,.c,.cpp,.h,.cs,.go,.rs,.html,.css,.glb,.gltf,.obj,.stl,.fbx';
 
 const ACCEPTED_EXTENSION_SET = new Set(
   ACCEPTED_FILE_EXTENSIONS.split(',').map((ext) => ext.trim().toLowerCase())

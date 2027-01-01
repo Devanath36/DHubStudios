@@ -7,7 +7,6 @@ import {
   query,
   serverTimestamp,
   setDoc,
-  where,
   Unsubscribe,
 } from 'firebase/firestore';
 import {
@@ -108,6 +107,11 @@ function inferMimeType(file: File): string {
     tgz: 'application/gzip',
     '7z': 'application/x-7z-compressed',
     rar: 'application/vnd.rar',
+    glb: 'model/gltf-binary',
+    gltf: 'model/gltf+json',
+    obj: 'text/plain',
+    stl: 'application/octet-stream',
+    fbx: 'application/octet-stream',
   };
   return map[ext] || 'application/octet-stream';
 }
@@ -127,10 +131,10 @@ function formatStorageUploadError(err: unknown, fileName: string): string {
     return 'Firebase Cloud Storage bucket is not provisioned yet. Enable Storage in Firebase Console and deploy storage.rules.';
   }
   if (code === 'storage/unauthenticated') {
-    return 'Your session expired before uploading. Please sign in again and retry.';
+    return 'Storage access requires deployed personal-mode storage.rules. Run firebase deploy --only storage and retry.';
   }
   if (code === 'storage/unauthorized') {
-    return 'Storage permission denied. Ensure your email is verified and storage.rules is deployed for large uploads.';
+    return 'Storage permission denied. Ensure storage.rules is deployed for personal workspace uploads.';
   }
   if (code === 'storage/retry-limit-exceeded') {
     return `Network interruption exceeded retry limits while uploading "${fileName}". Check your connection and click Retry.`;
@@ -219,12 +223,12 @@ export function getActiveUploadCount(): number {
 }
 
 export function subscribeAttachments(
-  ownerId: string,
+  _ownerId: string,
   onData: (attachments: Attachment[]) => void,
   onError: (err: Error) => void
 ): Unsubscribe {
   const path = 'attachments';
-  const q = query(collection(db, path), where('ownerId', '==', ownerId));
+  const q = query(collection(db, path));
   return onSnapshot(
     q,
     (snapshot) => {
@@ -584,8 +588,7 @@ export async function fetchAttachmentBlob(
   const chunksPath = `fileBlobs/${attachment.blobId}/chunks`;
   try {
     const q = query(
-      collection(db, 'fileBlobs', attachment.blobId, 'chunks'),
-      where('ownerId', '==', ownerId)
+      collection(db, 'fileBlobs', attachment.blobId, 'chunks')
     );
     const snap = await getDocs(q);
     const chunks = snap.docs
@@ -668,8 +671,7 @@ async function deleteFileBlobAndChunks(
   const chunksPath = `fileBlobs/${blobId}/chunks`;
   try {
     const q = query(
-      collection(db, 'fileBlobs', blobId, 'chunks'),
-      where('ownerId', '==', ownerId)
+      collection(db, 'fileBlobs', blobId, 'chunks')
     );
     const snap = await getDocs(q);
     for (const chunkDoc of snap.docs) {

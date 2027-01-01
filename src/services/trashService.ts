@@ -7,7 +7,6 @@ import {
   serverTimestamp,
   setDoc,
   Timestamp,
-  where,
   Unsubscribe,
 } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../firebase';
@@ -58,12 +57,12 @@ function serializeTimestamps(
 }
 
 export function subscribeTrash(
-  ownerId: string,
+  _ownerId: string,
   onData: (items: TrashRecord[]) => void,
   onError: (err: Error) => void
 ): Unsubscribe {
   const path = 'trash';
-  const q = query(collection(db, path), where('ownerId', '==', ownerId));
+  const q = query(collection(db, path));
   return onSnapshot(
     q,
     (snapshot) => {

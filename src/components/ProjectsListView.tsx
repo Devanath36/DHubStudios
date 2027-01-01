@@ -4,6 +4,7 @@ import {
   CalendarRange,
   Download,
   ExternalLink,
+  Filter,
   FolderKanban,
   Paperclip,
   Plus,
@@ -29,7 +30,25 @@ import { CircularMilestoneProgress } from './CircularMilestoneProgress';
 type ProjectSortMode =
   | 'newest'
   | 'oldest'
+  | 'updated_desc'
+  | 'title_asc'
   | 'progress_desc';
+
+type ProjectAttributeCategory =
+  | ''
+  | 'has_live'
+  | 'has_github'
+  | 'has_attachments'
+  | 'from_idea'
+  | 'has_deadline';
+
+const ATTRIBUTE_CATEGORY_LABELS: Record<Exclude<ProjectAttributeCategory, ''>, string> = {
+  has_live: 'With Live Demo',
+  has_github: 'With GitHub Repo',
+  has_attachments: 'With Attachments',
+  from_idea: 'From Converted Idea',
+  has_deadline: 'With Target Deadline',
+};
 
 interface ProjectsListViewProps {
   title: string;
@@ -62,6 +81,7 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<ProjectStatus | 'all'>('all');
+  const [categoryFilter, setCategoryFilter] = useState<ProjectAttributeCategory>('');
   const [techFilter, setTechFilter] = useState<string>(initialTechFilter);
   const [sortMode, setSortMode] = useState<ProjectSortMode>('newest');
   const [updatingId, setUpdatingId] = useState<string | null>(null);
@@ -71,6 +91,31 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
   }, [initialTechFilter]);
 
   const effectiveStatus = fixedStatusFilter ?? statusFilter;
+
+  const categoryDropdownValue = categoryFilter
+    ? `attr:${categoryFilter}`
+    : !fixedStatusFilter && statusFilter !== 'all'
+      ? `status:${statusFilter}`
+      : '';
+
+  const handleCategoryChange = (value: string) => {
+    if (!value) {
+      setCategoryFilter('');
+      if (!fixedStatusFilter) setStatusFilter('all');
+      return;
+    }
+    if (value.startsWith('status:')) {
+      const nextStatus = value.slice('status:'.length) as ProjectStatus;
+      setCategoryFilter('');
+      setStatusFilter(nextStatus);
+      return;
+    }
+    if (value.startsWith('attr:')) {
+      const nextAttr = value.slice('attr:'.length) as Exclude<ProjectAttributeCategory, ''>;
+      setCategoryFilter(nextAttr);
+      return;
+    }
+  };
 
   const availableTechOptions = useMemo(() => {
     const map = new Map<string, string>();
@@ -109,6 +154,24 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
         ) {
           return false;
         }
+        if (categoryFilter === 'has_live' && !proj.deploymentUrl) {
+          return false;
+        }
+        if (categoryFilter === 'has_github' && !proj.githubUrl) {
+          return false;
+        }
+        if (
+          categoryFilter === 'has_attachments' &&
+          (attachmentCounts.get(proj.id) ?? 0) === 0
+        ) {
+          return false;
+        }
+        if (categoryFilter === 'from_idea' && !proj.sourceIdeaId) {
+          return false;
+        }
+        if (categoryFilter === 'has_deadline' && !proj.expectedCompletionDate) {
+          return false;
+        }
         if (q) {
           const inTitle = proj.title.toLowerCase().includes(q);
           const inDesc = proj.description.toLowerCase().includes(q);
@@ -126,6 +189,15 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
           if (diff !== 0) return diff;
           return getTimestampMs(b.createdAt) - getTimestampMs(a.createdAt);
         }
+        if (sortMode === 'title_asc') {
+          return a.title.localeCompare(b.title);
+        }
+        if (sortMode === 'updated_desc') {
+          return (
+            getTimestampMs(b.updatedAt ?? b.createdAt) -
+            getTimestampMs(a.updatedAt ?? a.createdAt)
+          );
+        }
         const msA = getTimestampMs(a.createdAt);
         const msB = getTimestampMs(b.createdAt);
         return sortMode === 'newest' ? msB - msA : msA - msB;
@@ -133,6 +205,8 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
   }, [
     projects,
     effectiveStatus,
+    categoryFilter,
+    attachmentCounts,
     techFilter,
     searchQuery,
     sortMode,
@@ -208,7 +282,35 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap items-center gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-3 lg:flex lg:flex-wrap items-center gap-2.5">
+            <div className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-0 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg focus-within:ring-2 focus-within:ring-indigo-500/20 focus-within:border-indigo-500 transition-colors">
+              <Filter className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 shrink-0" />
+              <select
+                aria-label="Filter by category"
+                value={categoryDropdownValue}
+                onChange={(e) => handleCategoryChange(e.target.value)}
+                className="w-full bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 focus:outline-none cursor-pointer"
+              >
+                <option value="">All Categories</option>
+                {!fixedStatusFilter && (
+                  <optgroup label="Status">
+                    {PROJECT_STATUS_OPTIONS.map((status) => (
+                      <option key={status} value={`status:${status}`}>
+                        {STATUS_META[status].label}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+                <optgroup label="Attributes">
+                  <option value="attr:has_live">With Live Demo</option>
+                  <option value="attr:has_github">With GitHub Repo</option>
+                  <option value="attr:has_attachments">With Attachments</option>
+                  <option value="attr:from_idea">From Converted Idea</option>
+                  <option value="attr:has_deadline">With Target Deadline</option>
+                </optgroup>
+              </select>
+            </div>
+
             <select
               aria-label="Filter by technology"
               value={techFilter}
@@ -226,16 +328,18 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
               ))}
             </select>
 
-            <div className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-0 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg">
+            <div className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-0 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg focus-within:ring-2 focus-within:ring-indigo-500/20 focus-within:border-indigo-500 transition-colors">
               <ArrowUpDown className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 shrink-0" />
               <select
                 aria-label="Sort projects"
                 value={sortMode}
                 onChange={(e) => setSortMode(e.target.value as ProjectSortMode)}
-                className="w-full bg-transparent focus:outline-none cursor-pointer"
+                className="w-full bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 focus:outline-none cursor-pointer"
               >
                 <option value="newest">Newest First</option>
                 <option value="oldest">Oldest First</option>
+                <option value="updated_desc">Recently Updated</option>
+                <option value="title_asc">Name: A → Z</option>
                 <option value="progress_desc">Progress: High → Low</option>
               </select>
             </div>
@@ -273,18 +377,32 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
             </div>
           )}
 
-          {techFilter && (
-            <button
-              type="button"
-              onClick={() => {
-                setTechFilter('');
-                onClearInitialTechFilter?.();
-              }}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800/70 rounded-md hover:bg-indigo-100 dark:hover:bg-indigo-900/60 cursor-pointer"
-            >
-              Technology: {techFilter}
-              <X className="w-3.5 h-3.5" />
-            </button>
+          {(categoryFilter || techFilter) && (
+            <div className="flex flex-wrap items-center gap-2">
+              {categoryFilter && (
+                <button
+                  type="button"
+                  onClick={() => setCategoryFilter('')}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800/70 rounded-md hover:bg-indigo-100 dark:hover:bg-indigo-900/60 cursor-pointer"
+                >
+                  Category: {ATTRIBUTE_CATEGORY_LABELS[categoryFilter]}
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+              {techFilter && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTechFilter('');
+                    onClearInitialTechFilter?.();
+                  }}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800/70 rounded-md hover:bg-indigo-100 dark:hover:bg-indigo-900/60 cursor-pointer"
+                >
+                  Technology: {techFilter}
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
           )}
         </div>
       </div>
@@ -308,16 +426,30 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
             <FolderKanban className="w-5 h-5" />
           </div>
           <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
-            {searchQuery || effectiveStatus !== 'all' || techFilter
+            {searchQuery || effectiveStatus !== 'all' || techFilter || categoryFilter
               ? 'No matching projects found'
               : 'No projects in this view yet'}
           </h2>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-md mx-auto">
-            {searchQuery || techFilter
+            {searchQuery || techFilter || categoryFilter
               ? 'Try adjusting your search query or filters.'
               : 'Add a new project or convert a saved idea to start tracking progress here.'}
           </p>
-          {!searchQuery && !techFilter && (
+          {searchQuery || techFilter || categoryFilter ? (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchQuery('');
+                setCategoryFilter('');
+                setTechFilter('');
+                onClearInitialTechFilter?.();
+                if (!fixedStatusFilter) setStatusFilter('all');
+              }}
+              className="mt-5 inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-0 px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-colors cursor-pointer"
+            >
+              Clear filters
+            </button>
+          ) : (
             <button
               type="button"
               onClick={() => onAddProject(fixedStatusFilter)}

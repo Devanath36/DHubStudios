@@ -1,281 +1,502 @@
-import React from 'react';
-import { AlertCircle, RotateCw } from 'lucide-react';
-import { FooterCopyright } from './FooterCopyright';
-import { FuturisticBackdrop } from './FuturisticBackdrop';
+import React, { useEffect, useRef } from 'react';
+import { AlertCircle, RefreshCw, RotateCw, WifiOff } from 'lucide-react';
+import { motion, useReducedMotion } from 'motion/react';
+import {
+  DHUB_BRAND_CREDIT,
+  DHUB_BRAND_NAME,
+  DHUB_COPYRIGHT_TEXT,
+  DHUB_TAGLINE,
+} from './FooterCopyright';
+import {
+  SPLASH_EXIT_DURATION_MS,
+  STARTUP_STEPS,
+  StartupPhase,
+  StartupStepId,
+  TOTAL_STARTUP_STEPS,
+  getStartupStep,
+} from '../utils/startupSequence';
 
-export type SplashStagePhase =
-  | 'initializing'
-  | 'loading'
-  | 'verifying_auth'
-  | 'ready'
-  | 'error';
+export type SplashStagePhase = StartupPhase;
 
 interface SplashScreenProps {
   progress: number;
+  currentStepId: StartupStepId;
   statusText: string;
-  stagePhase: SplashStagePhase;
+  stagePhase: StartupPhase;
+  isOnline?: boolean;
+  isStandalonePwa?: boolean;
+  errorStepLabel?: string | null;
   errorMessage?: string | null;
   onRetry?: () => void;
+  onLogoAnimationComplete?: () => void;
   exiting?: boolean;
 }
 
+const EASE_OUT_EXPO: [number, number, number, number] = [0.16, 1, 0.3, 1];
+const HALO_RADIUS = 64;
+const HALO_CIRCUMFERENCE = 2 * Math.PI * HALO_RADIUS;
+
 export const SplashScreen: React.FC<SplashScreenProps> = ({
   progress,
+  currentStepId,
   statusText,
   stagePhase,
+  isOnline = true,
+  isStandalonePwa = false,
+  errorStepLabel = null,
   errorMessage = null,
   onRetry,
+  onLogoAnimationComplete,
   exiting = false,
 }) => {
+  const prefersReducedMotion = useReducedMotion();
+  const logoNotifiedRef = useRef(false);
+
   const clamped = Math.min(100, Math.max(0, Math.round(progress)));
   const isError = stagePhase === 'error';
-  const isReady = stagePhase === 'ready';
+  const isReady = stagePhase === 'transitioning' || stagePhase === 'ready';
+  const currentStep = getStartupStep(currentStepId);
+
+  const notifyLogoDone = () => {
+    if (logoNotifiedRef.current) return;
+    logoNotifiedRef.current = true;
+    onLogoAnimationComplete?.();
+  };
+
+  useEffect(() => {
+    if (prefersReducedMotion) {
+      notifyLogoDone();
+    }
+    // Failsafe so a backgrounded tab never stalls the readiness gate
+    const fallback = window.setTimeout(notifyLogoDone, 750);
+    return () => window.clearTimeout(fallback);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [prefersReducedMotion]);
+
+  const strokeDashoffset =
+    HALO_CIRCUMFERENCE * (1 - Math.max(0.03, clamped / 100));
 
   return (
-    <div
-      className={`min-h-[100dvh] w-full flex flex-col items-center justify-between px-5 py-6 relative overflow-hidden bg-[#050814] text-slate-100 select-none ${
+    <motion.div
+      key="dhub-splash-screen"
+      initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, scale: 1 }}
+      animate={
         exiting
-          ? 'motion-safe:animate-[dhubScreenExitBlur_420ms_cubic-bezier(0.16,1,0.3,1)_forwards]'
-          : ''
+          ? prefersReducedMotion
+            ? { opacity: 0 }
+            : { opacity: 0, scale: 1.055 }
+          : { opacity: 1, scale: 1 }
+      }
+      transition={{
+        duration: exiting ? SPLASH_EXIT_DURATION_MS / 1000 : 0.25,
+        ease: EASE_OUT_EXPO,
+      }}
+      className={`fixed inset-0 z-50 min-h-[100dvh] w-full flex flex-col items-center justify-between px-6 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] overflow-hidden select-none bg-slate-50 dark:bg-[#020617] text-slate-900 dark:text-slate-100 ${
+        exiting ? 'pointer-events-none' : ''
       }`}
       role={isError ? 'alertdialog' : 'status'}
       aria-live="polite"
+      aria-busy={!isError && !isReady}
       aria-label="Launching D Hub Studios"
     >
-      <FuturisticBackdrop
-        variant="cinematic"
-        convergeCenter={
-          stagePhase === 'initializing' || stagePhase === 'loading'
-        }
-      />
+      {/* Subtle architectural radial glow matching D Hub indigo + teal brand tokens */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 overflow-hidden"
+      >
+        <div
+          className="absolute inset-0 opacity-90 dark:opacity-100"
+          style={{
+            background:
+              'radial-gradient(ellipse 68% 52% at 50% 42%, rgba(79, 70, 229, 0.10) 0%, rgba(45, 212, 191, 0.06) 44%, transparent 74%)',
+          }}
+        />
+        <div
+          className="absolute inset-0 hidden dark:block"
+          style={{
+            background:
+              'radial-gradient(ellipse 64% 48% at 50% 42%, rgba(99, 102, 241, 0.18) 0%, rgba(45, 212, 191, 0.08) 46%, transparent 76%)',
+          }}
+        />
+        {/* Quiet radially masked dot texture */}
+        <div
+          className="absolute inset-0 opacity-[0.42] dark:opacity-[0.22]"
+          style={{
+            backgroundImage:
+              'radial-gradient(currentColor 0.85px, transparent 0.85px)',
+            backgroundSize: '28px 28px',
+            color: 'rgba(100, 116, 139, 0.28)',
+            maskImage:
+              'radial-gradient(ellipse 56% 52% at 50% 44%, black 18%, transparent 82%)',
+            WebkitMaskImage:
+              'radial-gradient(ellipse 56% 52% at 50% 44%, black 18%, transparent 82%)',
+          }}
+        />
+      </div>
 
+      {/* Top breathing spacer */}
       <div aria-hidden="true" className="h-4 shrink-0" />
 
-      <div className="relative z-10 flex flex-col items-center text-center max-w-lg w-full my-auto py-4">
-        {/* Main Cinematic D Hub Monogram Sequence */}
-        <div className="relative w-36 h-36 sm:w-44 sm:h-44 flex items-center justify-center mb-6 sm:mb-8">
-          {/* Ambient radial halo behind logo */}
-          <div
+      {/* Center Snapchat-inspired Brand Focal Stage */}
+      <div className="relative z-10 flex flex-col items-center text-center w-full max-w-md my-auto">
+        {/* Emblem + Real Progress Halo */}
+        <div className="relative w-36 h-36 sm:w-40 sm:h-40 flex items-center justify-center mb-7">
+          {/* Ambient halo behind logo mark */}
+          <motion.div
             aria-hidden="true"
-            className="absolute inset-2 rounded-full blur-2xl opacity-75 transition-opacity duration-700"
+            initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.72 }}
+            animate={
+              isError
+                ? { opacity: 0.45, scale: 1 }
+                : { opacity: 0.85, scale: isReady ? 1.12 : 1 }
+            }
+            transition={{ duration: 0.55, ease: EASE_OUT_EXPO }}
+            className="absolute inset-3 rounded-full blur-2xl"
             style={{
-              background:
-                'radial-gradient(circle, rgba(59, 130, 246, 0.36) 0%, rgba(212, 175, 55, 0.14) 55%, transparent 78%)',
+              background: isError
+                ? 'radial-gradient(circle, rgba(239, 68, 68, 0.28) 0%, transparent 72%)'
+                : 'radial-gradient(circle, rgba(79, 70, 229, 0.26) 0%, rgba(45, 212, 191, 0.16) 52%, transparent 76%)',
             }}
           />
 
-          {/* Outer rotating geometric orbital ring */}
+          {/* Precision Circular Progress Ring driven strictly by real startup steps */}
           <svg
-            viewBox="0 0 180 180"
+            viewBox="0 0 148 148"
             fill="none"
             aria-hidden="true"
-            className="absolute inset-0 w-full h-full dhub-motion-loop motion-safe:animate-[dhubOrbitSpin_18s_linear_infinite]"
+            className="absolute inset-0 w-full h-full -rotate-90"
           >
             <circle
-              cx="90"
-              cy="90"
-              r="84"
-              stroke="rgba(59, 130, 246, 0.25)"
-              strokeWidth="1"
-              strokeDasharray="10 14"
-            />
-            <circle cx="90" cy="6" r="2.5" fill="#60A5FA" />
-            <circle cx="90" cy="174" r="2" fill="#D4AF37" />
-          </svg>
-
-          {/* Counter-rotating precision gold accent arc */}
-          <svg
-            viewBox="0 0 180 180"
-            fill="none"
-            aria-hidden="true"
-            className="absolute inset-0 w-full h-full dhub-motion-loop motion-safe:animate-[dhubOrbitSpinReverse_14s_linear_infinite]"
-          >
-            <path
-              d="M90 16 A74 74 0 0 1 164 90"
-              stroke="url(#dhubGoldArc)"
-              strokeWidth="1.75"
-              strokeLinecap="round"
-            />
-            <path
-              d="M90 164 A74 74 0 0 1 16 90"
-              stroke="rgba(96, 165, 250, 0.45)"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-            />
-            <defs>
-              <linearGradient
-                id="dhubGoldArc"
-                x1="90"
-                y1="16"
-                x2="164"
-                y2="90"
-                gradientUnits="userSpaceOnUse"
-              >
-                <stop stopColor="#F5C451" stopOpacity="0.95" />
-                <stop offset="1" stopColor="#3B82F6" stopOpacity="0.15" />
-              </linearGradient>
-            </defs>
-          </svg>
-
-          {/* Circular Energy Ring Drawing In */}
-          <svg
-            viewBox="0 0 160 160"
-            fill="none"
-            aria-hidden="true"
-            className="absolute inset-2.5 w-[calc(100%-1.25rem)] h-[calc(100%-1.25rem)]"
-          >
-            <circle
-              cx="80"
-              cy="80"
-              r="60"
-              stroke="url(#dhubRingGrad)"
+              cx="74"
+              cy="74"
+              r={HALO_RADIUS}
               strokeWidth="2"
-              strokeDasharray="380"
-              className="motion-safe:animate-[dhubRingDraw_1.8s_cubic-bezier(0.16,1,0.3,1)_300ms_both]"
+              className="stroke-slate-200 dark:stroke-slate-800"
+            />
+            <motion.circle
+              cx="74"
+              cy="74"
+              r={HALO_RADIUS}
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              stroke={isError ? '#EF4444' : 'url(#dhubSplashHaloGrad)'}
+              strokeDasharray={HALO_CIRCUMFERENCE}
+              initial={false}
+              animate={{ strokeDashoffset }}
+              transition={{
+                duration: prefersReducedMotion ? 0 : 0.35,
+                ease: EASE_OUT_EXPO,
+              }}
             />
             <defs>
               <linearGradient
-                id="dhubRingGrad"
-                x1="20"
-                y1="20"
-                x2="140"
-                y2="140"
+                id="dhubSplashHaloGrad"
+                x1="10"
+                y1="10"
+                x2="138"
+                y2="138"
                 gradientUnits="userSpaceOnUse"
               >
-                <stop stopColor="#60A5FA" />
-                <stop offset="0.55" stopColor="#2563EB" />
-                <stop offset="1" stopColor="#F5C451" />
+                <stop stopColor="#4F46E5" />
+                <stop offset="0.65" stopColor="#6366F1" />
+                <stop offset="1" stopColor="#2DD4BF" />
               </linearGradient>
             </defs>
           </svg>
 
-          {/* Center Custom D Hub Monogram Container with Diagonal Light Sweep */}
-          <div className="relative w-22 h-22 sm:w-24 sm:h-24 rounded-[22px] bg-gradient-to-br from-slate-900 via-[#0B1530] to-[#081024] border border-blue-400/35 shadow-[0_0_40px_rgba(37,99,235,0.35)] flex items-center justify-center overflow-hidden motion-safe:animate-[dhubLogoPop_1.1s_cubic-bezier(0.16,1,0.3,1)_750ms_both]">
-            {/* Diagonal light sweep across emblem */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 -left-6 w-12 bg-gradient-to-r from-transparent via-white/35 to-transparent dhub-motion-loop motion-safe:animate-[dhubLightSweep_2.6s_cubic-bezier(0.16,1,0.3,1)_1.6s_infinite]"
-            />
+          {/* Animated DH Studio Architectural Emblem */}
+          <motion.div
+            initial={
+              prefersReducedMotion
+                ? { opacity: 1, scale: 1 }
+                : { opacity: 0, scale: 0.72, y: 10 }
+            }
+            animate={
+              isReady && !prefersReducedMotion
+                ? { opacity: 1, scale: [1, 1.045, 1], y: 0 }
+                : { opacity: 1, scale: 1, y: 0 }
+            }
+            transition={
+              isReady
+                ? { duration: 0.34, ease: EASE_OUT_EXPO }
+                : {
+                    type: 'spring',
+                    stiffness: 260,
+                    damping: 22,
+                    mass: 0.85,
+                  }
+            }
+            onAnimationComplete={() => {
+              if (!isReady) notifyLogoDone();
+            }}
+            className={`relative w-[88px] h-[88px] sm:w-24 sm:h-24 rounded-[24px] bg-slate-900 dark:bg-[#0B1222] border shadow-[0_20px_48px_-16px_rgba(15,23,42,0.38)] dark:shadow-[0_20px_54px_-14px_rgba(79,70,229,0.32)] flex items-center justify-center overflow-hidden ${
+              isError
+                ? 'border-red-400/60 dark:border-red-500/50'
+                : 'border-slate-700/70 dark:border-slate-700/80'
+            }`}
+          >
+            {/* Subtle one-shot light sweep on logo reveal */}
+            {!prefersReducedMotion && !isError && (
+              <motion.div
+                aria-hidden="true"
+                initial={{ x: '-140%', opacity: 0 }}
+                animate={{ x: '260%', opacity: [0, 0.45, 0] }}
+                transition={{
+                  duration: 0.95,
+                  delay: 0.18,
+                  ease: EASE_OUT_EXPO,
+                }}
+                className="pointer-events-none absolute inset-y-0 left-0 w-10 skew-x-[-20deg] bg-gradient-to-r from-transparent via-white/40 to-transparent"
+              />
+            )}
 
             <svg
               viewBox="0 0 64 64"
               fill="none"
               xmlns="http://www.w3.org/2000/svg"
               aria-hidden="true"
-              className="w-14 h-14 sm:w-16 sm:h-16 relative z-10"
+              className="relative z-10 w-14 h-14 sm:w-16 sm:h-16"
             >
-              {/* Architectural D monogram based on DHubLogo */}
-              <path
+              <motion.path
                 d="M19 17.5H31.5C40.0604 17.5 46.5 23.6284 46.5 32C46.5 40.3716 40.0604 46.5 31.5 46.5H19V17.5Z"
                 stroke="#FFFFFF"
                 strokeWidth="4.5"
                 strokeLinejoin="round"
-                strokeDasharray="180"
-                className="motion-safe:animate-[dhubMonogramStroke_1.4s_cubic-bezier(0.16,1,0.3,1)_1s_both]"
+                initial={
+                  prefersReducedMotion ? { pathLength: 1 } : { pathLength: 0 }
+                }
+                animate={{ pathLength: 1 }}
+                transition={{
+                  duration: prefersReducedMotion ? 0 : 0.48,
+                  delay: prefersReducedMotion ? 0 : 0.05,
+                  ease: EASE_OUT_EXPO,
+                }}
               />
-              <path
-                d="M27.5 25.5V38.5"
-                stroke="#60A5FA"
+              <motion.path
+                d="M27.5 26V38"
+                stroke="#FFFFFF"
                 strokeWidth="4"
                 strokeLinecap="round"
-                strokeDasharray="40"
-                className="motion-safe:animate-[dhubMonogramStroke_900ms_cubic-bezier(0.16,1,0.3,1)_1.4s_both]"
+                initial={
+                  prefersReducedMotion
+                    ? { pathLength: 1, opacity: 1 }
+                    : { pathLength: 0, opacity: 0 }
+                }
+                animate={{ pathLength: 1, opacity: 1 }}
+                transition={{
+                  duration: prefersReducedMotion ? 0 : 0.3,
+                  delay: prefersReducedMotion ? 0 : 0.22,
+                  ease: EASE_OUT_EXPO,
+                }}
               />
-              <circle cx="36" cy="32" r="3.6" fill="#F5C451" />
+              <motion.circle
+                cx="35.5"
+                cy="32"
+                r="3.6"
+                fill={isError ? '#EF4444' : '#2DD4BF'}
+                initial={
+                  prefersReducedMotion
+                    ? { scale: 1, opacity: 1 }
+                    : { scale: 0, opacity: 0 }
+                }
+                animate={{ scale: 1, opacity: 1 }}
+                transition={{
+                  type: 'spring',
+                  stiffness: 420,
+                  damping: 20,
+                  delay: prefersReducedMotion ? 0 : 0.28,
+                }}
+                style={{ transformOrigin: '35.5px 32px' }}
+              />
             </svg>
-          </div>
+          </motion.div>
         </div>
 
-        {/* Wordmark & Tagline Reveal */}
-        <h1 className="text-2xl sm:text-4xl font-bold tracking-[0.18em] text-white motion-safe:animate-[dhubWordmarkReveal_950ms_cubic-bezier(0.16,1,0.3,1)_1.65s_both]">
-          D HUB STUDIOS
-        </h1>
+        {/* Brand Identity Reveal */}
+        <motion.h1
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.42, delay: 0.08, ease: EASE_OUT_EXPO }}
+          className="text-2xl sm:text-[28px] font-bold tracking-tight text-slate-900 dark:text-white leading-tight"
+        >
+          {DHUB_BRAND_NAME}
+        </motion.h1>
 
-        <p className="mt-2 text-xs sm:text-sm italic font-medium text-slate-300 motion-safe:animate-[dhubSplashFade_850ms_cubic-bezier(0.16,1,0.3,1)_2.0s_both]">
-          A Nexora Labs Creation
-        </p>
+        <motion.p
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.42, delay: 0.14, ease: EASE_OUT_EXPO }}
+          className="mt-2 flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-xs sm:text-[13px] font-medium text-slate-500 dark:text-slate-400"
+        >
+          <span>{DHUB_BRAND_CREDIT}</span>
+          <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
+            ·
+          </span>
+          <span className="text-slate-700 dark:text-slate-300">
+            {DHUB_TAGLINE}
+          </span>
+        </motion.p>
 
-        <p className="mt-2 text-xs sm:text-sm font-semibold tracking-[0.16em] text-blue-200/90 motion-safe:animate-[dhubSplashFade_850ms_cubic-bezier(0.16,1,0.3,1)_2.15s_both]">
-          Plan. Build. Innovate.
-        </p>
-
-        {/* Technical Progress Bar & Status Indicator */}
+        {/* Live Initialization Status or Retry Error Card */}
         {!isError ? (
-          <div className="mt-10 sm:mt-12 w-full max-w-xs sm:max-w-sm space-y-3 motion-safe:animate-[dhubSplashFade_700ms_cubic-bezier(0.16,1,0.3,1)_400ms_both]">
-            <div className="flex items-center justify-between gap-3 text-xs">
-              <span className="text-slate-300 font-medium truncate min-h-[18px] transition-opacity duration-200">
-                {statusText}
-              </span>
-              <span
-                className={`font-mono tabular-nums font-semibold shrink-0 ${
-                  isReady ? 'text-amber-300' : 'text-blue-300'
-                }`}
+          <motion.div
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.36, delay: 0.16, ease: EASE_OUT_EXPO }}
+            className="mt-10 w-full max-w-[300px] sm:max-w-xs space-y-3"
+          >
+            {/* Live single-line status message synced immediately to real startup steps */}
+            <div className="h-5 flex items-center justify-center overflow-hidden">
+              <motion.p
+                key={statusText}
+                initial={
+                  prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 5 }
+                }
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.16, ease: EASE_OUT_EXPO }}
+                className="text-[13px] font-medium text-slate-700 dark:text-slate-200 truncate"
               >
-                {clamped}%
-              </span>
+                {statusText}
+              </motion.p>
             </div>
 
+            {/* 8-Step Real Startup Progress Rail */}
             <div
               role="progressbar"
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={clamped}
-              aria-label="Application initialization progress"
-              className="relative h-2 w-full rounded-full bg-slate-900/90 border border-blue-500/20 overflow-hidden shadow-[inset_0_1px_2px_rgba(0,0,0,0.6)]"
+              aria-valuetext={`${statusText} (${clamped}%)`}
+              aria-label="Application startup progress"
+              className="grid grid-cols-8 gap-1.5"
             >
-              {/* GPU-composited scaleX fill bar */}
-              <div
-                className="h-full w-full origin-left rounded-full transition-transform duration-150 ease-out"
-                style={{
-                  transform: `scaleX(${clamped / 100})`,
-                  background: isReady
-                    ? 'linear-gradient(90deg, #2563EB 0%, #60A5FA 65%, #F5C451 100%)'
-                    : 'linear-gradient(90deg, #1D4ED8 0%, #3B82F6 75%, #93C5FD 100%)',
-                  boxShadow: isReady
-                    ? '0 0 18px rgba(245, 196, 81, 0.55)'
-                    : '0 0 14px rgba(59, 130, 246, 0.55)',
-                }}
-              />
+              {STARTUP_STEPS.map((step) => {
+                const isDone =
+                  isReady || step.index < currentStep.index;
+                const isActive =
+                  !isReady && step.index === currentStep.index;
+
+                return (
+                  <div
+                    key={step.id}
+                    className="relative h-1 rounded-full overflow-hidden bg-slate-200 dark:bg-slate-800"
+                  >
+                    {isDone && (
+                      <motion.div
+                        initial={
+                          prefersReducedMotion
+                            ? { scaleX: 1 }
+                            : { scaleX: 0 }
+                        }
+                        animate={{ scaleX: 1 }}
+                        transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
+                        className="absolute inset-0 origin-left bg-gradient-to-r from-indigo-600 to-teal-400"
+                      />
+                    )}
+                    {isActive && (
+                      <div
+                        className={`absolute inset-0 bg-indigo-500/45 dark:bg-indigo-400/35 ${
+                          prefersReducedMotion
+                            ? ''
+                            : 'dhub-splash-segment-sheen'
+                        }`}
+                      />
+                    )}
+                  </div>
+                );
+              })}
             </div>
 
-            <p className="text-[11px] text-slate-400/90 tracking-wide">
-              {stagePhase === 'verifying_auth'
-                ? 'Checking Firebase session and workspace security'
-                : stagePhase === 'ready'
-                  ? 'Environment verified'
-                  : 'Preparing personal workspace'}
-            </p>
-          </div>
+            {/* Clean unboxed step caption */}
+            <div className="flex items-center justify-center gap-2 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+              <span>
+                Step {isReady ? TOTAL_STARTUP_STEPS : currentStep.index} of{' '}
+                {TOTAL_STARTUP_STEPS}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span className="font-mono font-medium text-slate-700 dark:text-slate-300">
+                {clamped}%
+              </span>
+              {!isOnline && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400">
+                    <WifiOff className="w-3 h-3" />
+                    Offline
+                  </span>
+                </>
+              )}
+              {isStandalonePwa && isOnline && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>App</span>
+                </>
+              )}
+            </div>
+          </motion.div>
         ) : (
-          <div className="mt-9 w-full max-w-sm rounded-2xl bg-slate-900/90 border border-red-500/40 p-5 text-left space-y-4">
+          <motion.div
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 10, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.28, ease: EASE_OUT_EXPO }}
+            className="mt-8 w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 border border-red-200 dark:border-red-900/60 p-5 text-left shadow-sm space-y-4"
+          >
             <div className="flex items-start gap-3">
-              <AlertCircle className="w-5 h-5 text-red-400 shrink-0 mt-0.5" />
-              <div className="space-y-1">
-                <h2 className="text-sm font-semibold text-white">
-                  Initialization could not complete
+              <div className="w-9 h-9 rounded-xl bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400 flex items-center justify-center shrink-0">
+                <AlertCircle className="w-5 h-5" />
+              </div>
+              <div className="min-w-0 space-y-1">
+                <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  Unable to finish startup
                 </h2>
-                <p className="text-xs text-slate-300 leading-relaxed">
+                {errorStepLabel && (
+                  <p className="text-xs font-medium text-red-600 dark:text-red-400">
+                    Failed during: {errorStepLabel}
+                  </p>
+                )}
+                <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
                   {errorMessage ||
-                    'Unable to initialize secure authentication. Please check your connection and try again.'}
+                    'Could not initialize your workspace services. Please check your connection and try again.'}
                 </p>
+                {!isOnline && (
+                  <p className="text-xs text-amber-700 dark:text-amber-400 inline-flex items-center gap-1.5 pt-1">
+                    <WifiOff className="w-3.5 h-3.5 shrink-0" />
+                    You appear to be offline. Reconnect and tap Retry.
+                  </p>
+                )}
               </div>
             </div>
 
-            {onRetry && (
+            <div className="flex items-center gap-2.5">
+              {onRetry && (
+                <button
+                  type="button"
+                  onClick={onRetry}
+                  className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl transition-colors cursor-pointer"
+                >
+                  <RotateCw className="w-4 h-4" />
+                  <span>Retry</span>
+                </button>
+              )}
               <button
                 type="button"
-                onClick={onRetry}
-                className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-500 rounded-xl transition-colors cursor-pointer"
+                onClick={() => window.location.reload()}
+                className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-sm font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl transition-colors cursor-pointer whitespace-nowrap"
               >
-                <RotateCw className="w-4 h-4" />
-                <span>Retry Initialization</span>
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Reload</span>
               </button>
-            )}
-          </div>
+            </div>
+          </motion.div>
         )}
       </div>
 
-      <FooterCopyright variant="dark" className="pt-4" />
-    </div>
+      {/* Minimal grounded brand footer */}
+      <footer className="relative z-10 pt-4 text-center">
+        <p className="text-[11px] font-medium text-slate-400 dark:text-slate-500">
+          {DHUB_COPYRIGHT_TEXT} {DHUB_BRAND_NAME}
+        </p>
+      </footer>
+    </motion.div>
   );
 };

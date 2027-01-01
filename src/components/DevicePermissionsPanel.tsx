@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   AlertTriangle,
-  Bell,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
@@ -29,8 +28,6 @@ import {
 import { PermissionPromptModal, getPermissionIcon } from './PermissionPromptModal';
 
 interface DevicePermissionsPanelProps {
-  onRequestNotifications: () => Promise<void>;
-  onOpenNotificationsModal: () => void;
   onSuccess: (msg: string) => void;
   onError: (msg: string) => void;
 }
@@ -75,8 +72,6 @@ function getStatusBadgeMeta(status: DevicePermissionStatus): {
 }
 
 export const DevicePermissionsPanel: React.FC<DevicePermissionsPanelProps> = ({
-  onRequestNotifications,
-  onOpenNotificationsModal,
   onSuccess,
   onError,
 }) => {
@@ -157,12 +152,6 @@ export const DevicePermissionsPanel: React.FC<DevicePermissionsPanelProps> = ({
           setPromptItem(updated);
         }
         return;
-      }
-
-      if (id === 'notifications') {
-        await onRequestNotifications();
-        await refreshAll();
-        setPromptItem(null);
       }
     } catch (err) {
       onError(
@@ -296,17 +285,6 @@ export const DevicePermissionsPanel: React.FC<DevicePermissionsPanelProps> = ({
 
                   {/* Action Buttons */}
                   <div className="flex flex-wrap items-center gap-2 shrink-0">
-                    {item.id === 'notifications' && item.status === 'granted' && (
-                      <button
-                        type="button"
-                        onClick={onOpenNotificationsModal}
-                        className="inline-flex items-center gap-1.5 px-3 min-h-[38px] text-xs font-semibold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/80 rounded-xl cursor-pointer"
-                      >
-                        <Bell className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-                        Alert Settings
-                      </button>
-                    )}
-
                     {item.canRequestInApp && item.status === 'prompt' && (
                       <button
                         type="button"
@@ -387,9 +365,7 @@ export const DevicePermissionsPanel: React.FC<DevicePermissionsPanelProps> = ({
                           <li key={idx}>{step}</li>
                         ))}
                       </ul>
-                      {(item.id === 'camera' ||
-                        item.id === 'microphone' ||
-                        item.id === 'notifications') && (
+                      {(item.id === 'camera' || item.id === 'microphone') && (
                         <p className="text-[11px] text-slate-500 dark:text-slate-400 pt-1">
                           Web browsers do not allow websites to programmatically revoke granted permissions; revoke access directly in browser or OS site settings.
                         </p>

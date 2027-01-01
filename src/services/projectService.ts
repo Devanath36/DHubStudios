@@ -97,7 +97,7 @@ export function normalizeProjectPayload(
     : [];
 
   return {
-    ownerId,
+    ownerId: previousProject?.ownerId || ownerId,
     title: (input.title ?? '').trim().slice(0, LIMITS.TITLE_MAX),
     description: (input.description ?? '').trim().slice(0, LIMITS.DESCRIPTION_MAX),
     problemStatement: (input.problemStatement ?? '')
@@ -136,12 +136,12 @@ export function normalizeProjectPayload(
 }
 
 export function subscribeProjects(
-  ownerId: string,
+  _ownerId: string,
   onData: (projects: Project[]) => void,
   onError: (err: Error) => void
 ): Unsubscribe {
   const path = 'projects';
-  const q = query(collection(db, path), where('ownerId', '==', ownerId));
+  const q = query(collection(db, path));
   return onSnapshot(
     q,
     (snapshot) => {
