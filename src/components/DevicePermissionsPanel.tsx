@@ -123,7 +123,7 @@ export const DevicePermissionsPanel: React.FC<DevicePermissionsPanelProps> = ({
         await refreshAll();
         if (res.status === 'granted') {
           setPromptItem(null);
-          onSuccess('Camera permission granted for D Hub Studios.');
+          onSuccess('Camera permission granted for DH Studio.');
         } else {
           setPromptError(
             res.errorMessage || 'Camera permission was not granted.'
@@ -141,7 +141,7 @@ export const DevicePermissionsPanel: React.FC<DevicePermissionsPanelProps> = ({
         await refreshAll();
         if (res.status === 'granted') {
           setPromptItem(null);
-          onSuccess('Microphone permission granted for D Hub Studios.');
+          onSuccess('Microphone permission granted for DH Studio.');
         } else {
           setPromptError(
             res.errorMessage || 'Microphone permission was not granted.'
@@ -226,7 +226,7 @@ export const DevicePermissionsPanel: React.FC<DevicePermissionsPanelProps> = ({
         <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 flex items-start gap-2.5 text-xs text-slate-600 dark:text-slate-400">
           <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
           <p className="leading-relaxed">
-            D Hub Studios never requests device permissions automatically on startup and never accesses camera, microphone, photos, files, or location in the background. Permissions are requested only when you use the matching feature or press Request below.
+            DH Studio never requests device permissions automatically on startup and never accesses camera, microphone, photos, files, or location in the background. Permissions are requested only when you use the matching feature or press Request below.
           </p>
         </div>
 
@@ -234,7 +234,7 @@ export const DevicePermissionsPanel: React.FC<DevicePermissionsPanelProps> = ({
           <div className="p-3 rounded-xl bg-amber-50/70 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/70 flex items-start gap-2 text-xs text-amber-900 dark:text-amber-100">
             <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
             <p className="leading-relaxed">
-              Running inside an embedded frame. If your host container blocks camera or microphone delegation, open D Hub Studios in its own tab or install the PWA to grant native permissions directly.
+              Running inside an embedded frame. If your host container blocks camera or microphone delegation, open DH Studio in its own tab or install the PWA to grant native permissions directly.
             </p>
           </div>
         )}

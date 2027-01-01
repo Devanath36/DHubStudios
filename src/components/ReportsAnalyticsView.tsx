@@ -1,9 +1,12 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BarChart3,
   CheckCircle2,
+  ChevronDown,
   Cpu,
   Download,
+  FileSpreadsheet,
+  FileText,
   FolderKanban,
   Lightbulb,
   Paperclip,
@@ -14,14 +17,18 @@ import {
   Attachment,
   Idea,
   Project,
-  ProjectStatus,
 } from '../types';
 import {
   STATUS_META,
   formatBytes,
   getDisplayProgress,
 } from '../utils/validation';
-import { exportProjectsCsv } from '../utils/exportUtils';
+import {
+  computeWorkspaceAnalytics,
+  exportAnalyticsReportCsv,
+  exportAnalyticsReportPdf,
+  exportProjectsCsv,
+} from '../utils/exportUtils';
 import { StatusIndicator } from './StatusIndicator';
 
 interface ReportsAnalyticsViewProps {
@@ -31,6 +38,8 @@ interface ReportsAnalyticsViewProps {
   attachments: Attachment[];
   loading: boolean;
   onSelectProject: (projectId: string) => void;
+  onSuccess?: (message: string) => void;
+  onError?: (message: string) => void;
 }
 
 export const ReportsAnalyticsView: React.FC<ReportsAnalyticsViewProps> = ({
@@ -40,108 +49,75 @@ export const ReportsAnalyticsView: React.FC<ReportsAnalyticsViewProps> = ({
   attachments,
   loading,
   onSelectProject,
+  onSuccess,
+  onError,
 }) => {
-  const analytics = useMemo(() => {
-    const total = projects.length;
-    const active = projects.filter((p) => p.status === 'in_progress');
-    const completed = projects.filter((p) => p.status === 'completed');
-    const upcoming = projects.filter((p) => p.status === 'upcoming');
-    const dropped = projects.filter((p) => p.status === 'dropped');
-    const archived = projects.filter((p) => p.status === 'archived');
+  const [csvMenuOpen, setCsvMenuOpen] = useState(false);
+  const csvMenuRef = useRef<HTMLDivElement | null>(null);
 
-    const nonArchivedTotal = total - archived.length;
-    const completionRate =
-      nonArchivedTotal > 0
-        ? Math.round((completed.length / nonArchivedTotal) * 100)
-        : 0;
-
-    const avgActiveProgress =
-      active.length > 0
-        ? Math.round(
-            active.reduce((sum, p) => sum + getDisplayProgress(p), 0) /
-              active.length
-          )
-        : 0;
-
-    const convertedIdeas = ideas.filter((i) => i.isConverted).length;
-    const ideaConversionRate =
-      ideas.length > 0 ? Math.round((convertedIdeas / ideas.length) * 100) : 0;
-
-    // Top technologies used across live projects and ideas
-    const techCounts = new Map<string, { label: string; count: number }>();
-    for (const proj of projects) {
-      for (const t of proj.technologies) {
-        const clean = t.trim();
-        if (!clean) continue;
-        const key = clean.toLowerCase();
-        const existing = techCounts.get(key);
-        techCounts.set(key, {
-          label: existing?.label ?? clean,
-          count: (existing?.count ?? 0) + 1,
-        });
+  useEffect(() => {
+    if (!csvMenuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (
+        csvMenuRef.current &&
+        !csvMenuRef.current.contains(e.target as Node)
+      ) {
+        setCsvMenuOpen(false);
       }
-    }
-    for (const idea of ideas) {
-      for (const t of idea.technologiesRequired) {
-        const clean = t.trim();
-        if (!clean) continue;
-        const key = clean.toLowerCase();
-        const existing = techCounts.get(key);
-        techCounts.set(key, {
-          label: existing?.label ?? clean,
-          count: (existing?.count ?? 0) + 1,
-        });
-      }
-    }
-
-    const topTech = Array.from(techCounts.values())
-      .sort((a, b) => b.count - a.count)
-      .slice(0, 8);
-    const maxTechCount = topTech[0]?.count ?? 1;
-
-    const totalAttachmentBytes = attachments.reduce(
-      (sum, a) => sum + (a.fileSize || 0),
-      0
-    );
-
-    const statusRows: {
-      status: ProjectStatus;
-      label: string;
-      count: number;
-      pct: number;
-    }[] = (
-      [
-        ['in_progress', 'Active Projects', active.length],
-        ['upcoming', 'Pending Projects', upcoming.length],
-        ['completed', 'Completed Projects', completed.length],
-        ['dropped', 'Dropped Projects', dropped.length],
-        ['archived', 'Archived Projects', archived.length],
-      ] as [ProjectStatus, string, number][]
-    ).map(([status, label, count]) => ({
-      status,
-      label,
-      count,
-      pct: total > 0 ? Math.round((count / total) * 100) : 0,
-    }));
-
-    return {
-      total,
-      active,
-      completed,
-      completionRate,
-      avgActiveProgress,
-      convertedIdeas,
-      ideaConversionRate,
-      topTech,
-      maxTechCount,
-      totalAttachmentBytes,
-      statusRows,
     };
-  }, [projects, ideas, attachments]);
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setCsvMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [csvMenuOpen]);
 
-  const handleDownloadCsv = () => {
+  const analytics = useMemo(
+    () =>
+      computeWorkspaceAnalytics({ projects, ideas, activities, attachments }),
+    [projects, ideas, activities, attachments]
+  );
+
+  const hasAnyData =
+    projects.length > 0 ||
+    ideas.length > 0 ||
+    attachments.length > 0 ||
+    activities.length > 0;
+
+  const handleExportPdf = () => {
+    if (!hasAnyData) return;
+    try {
+      exportAnalyticsReportPdf({ projects, ideas, activities, attachments });
+      onSuccess?.('Analytics report exported as PDF.');
+    } catch {
+      onError?.('Could not generate the PDF report. Please try again.');
+    }
+  };
+
+  const handleExportAnalyticsCsv = () => {
+    setCsvMenuOpen(false);
+    if (!hasAnyData) return;
+    try {
+      exportAnalyticsReportCsv({ projects, ideas, activities, attachments });
+      onSuccess?.('Analytics report exported as CSV.');
+    } catch {
+      onError?.('Could not export the analytics CSV. Please try again.');
+    }
+  };
+
+  const handleExportProjectsCsv = () => {
+    setCsvMenuOpen(false);
     if (projects.length === 0) return;
-    exportProjectsCsv(projects);
+    try {
+      exportProjectsCsv(projects);
+      onSuccess?.('Projects directory exported as CSV.');
+    } catch {
+      onError?.('Could not export projects CSV. Please try again.');
+    }
   };
 
   if (loading) {
@@ -168,18 +144,82 @@ export const ReportsAnalyticsView: React.FC<ReportsAnalyticsViewProps> = ({
             Reports &amp; Analytics
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
-            Real-time metrics computed strictly from your DHub Studios projects, ideas, attachments, and activity logs.
+            Real-time metrics computed strictly from your DH Studio projects, ideas, attachments, and activity logs.
           </p>
         </div>
-        <button
-          type="button"
-          disabled={projects.length === 0}
-          onClick={handleDownloadCsv}
-          className="inline-flex items-center gap-1.5 px-4 min-h-[40px] text-xs font-semibold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/80 disabled:opacity-50 rounded-lg transition-colors cursor-pointer self-start sm:self-auto"
-        >
-          <Download className="w-3.5 h-3.5" />
-          Export Projects CSV
-        </button>
+
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto shrink-0">
+          <button
+            type="button"
+            disabled={!hasAnyData}
+            onClick={handleExportPdf}
+            className="inline-flex items-center gap-1.5 px-4 min-h-[40px] text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <FileText className="w-3.5 h-3.5 shrink-0" />
+            Export PDF
+          </button>
+
+          <div ref={csvMenuRef} className="relative">
+            <button
+              type="button"
+              disabled={!hasAnyData}
+              onClick={() => setCsvMenuOpen((open) => !open)}
+              aria-haspopup="menu"
+              aria-expanded={csvMenuOpen}
+              className="inline-flex items-center gap-1.5 px-3.5 min-h-[40px] text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/80 disabled:opacity-50 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <Download className="w-3.5 h-3.5 shrink-0" />
+              Export CSV
+              <ChevronDown
+                className={`w-3.5 h-3.5 text-slate-400 transition-transform ${
+                  csvMenuOpen ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
+
+            {csvMenuOpen && (
+              <div
+                role="menu"
+                aria-label="CSV export options"
+                className="absolute right-0 mt-1.5 w-64 z-20 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg p-1.5 space-y-0.5"
+              >
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={handleExportAnalyticsCsv}
+                  className="w-full text-left flex items-start gap-2.5 px-3 py-2.5 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                >
+                  <BarChart3 className="w-4 h-4 mt-0.5 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                  <span className="min-w-0">
+                    <span className="block text-xs font-semibold text-slate-900 dark:text-slate-100">
+                      Analytics Report (.csv)
+                    </span>
+                    <span className="block text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
+                      KPIs, status mix, top stack &amp; progress
+                    </span>
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  disabled={projects.length === 0}
+                  onClick={handleExportProjectsCsv}
+                  className="w-full text-left flex items-start gap-2.5 px-3 py-2.5 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-45 transition-colors cursor-pointer"
+                >
+                  <FileSpreadsheet className="w-4 h-4 mt-0.5 text-teal-600 dark:text-teal-400 shrink-0" />
+                  <span className="min-w-0">
+                    <span className="block text-xs font-semibold text-slate-900 dark:text-slate-100">
+                      Projects Directory (.csv)
+                    </span>
+                    <span className="block text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
+                      Full details, links &amp; dates for all projects
+                    </span>
+                  </span>
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
       </div>
 
       {/* KPI Metrics */}

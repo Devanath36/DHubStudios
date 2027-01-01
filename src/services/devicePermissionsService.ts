@@ -297,7 +297,7 @@ function getCameraGuidance(env: PlatformEnvironmentInfo): {
     return {
       howToEnable: [
         'Tap the lock/tune icon beside the website URL → Permissions → Camera → Allow.',
-        'If still blocked, check Android Settings → Apps → your browser (or installed D Hub PWA) → Permissions → Camera.',
+        'If still blocked, check Android Settings → Apps → your browser (or installed DH Studio PWA) → Permissions → Camera.',
       ],
       howToDisable: [
         'Tap the site settings icon in the address bar → Permissions → Camera → Block.',
@@ -364,7 +364,7 @@ function getMicrophoneGuidance(env: PlatformEnvironmentInfo): {
     return {
       howToEnable: [
         'Tap the site settings icon beside the URL → Permissions → Microphone → Allow.',
-        'If blocked at system level, open Android Settings → Apps → Browser / D Hub PWA → Permissions → Microphone.',
+        'If blocked at system level, open Android Settings → Apps → Browser / DH Studio PWA → Permissions → Microphone.',
       ],
       howToDisable: [
         'Tap the site settings icon in the address bar → Permissions → Microphone → Block.',
@@ -414,7 +414,7 @@ function getPhotosAndFilesGuidance(
         `If photo selection is limited, open iPhone/iPad Settings → Privacy & Security → Photos → ${env.browserLabel} and allow Full or Selected Photos access.`,
       ],
       howToDisable: [
-        'D Hub Studios only sees the exact photos or files you explicitly pick; revoke photo access anytime in iOS Settings → Privacy & Security → Photos.',
+        'DH Studio only sees the exact photos or files you explicitly pick; revoke photo access anytime in iOS Settings → Privacy & Security → Photos.',
       ],
     };
   }
@@ -465,7 +465,7 @@ export async function inspectDevicePermission(
       const remembered = readRememberedRuntimeOutcome('camera');
       if (queried === 'granted') {
         status = 'granted';
-        statusDetail = 'Allowed for D Hub Studios';
+        statusDetail = 'Allowed for DH Studio';
       } else if (queried === 'denied') {
         status = 'denied';
         statusDetail = 'Blocked in browser or OS settings';
@@ -529,7 +529,7 @@ export async function inspectDevicePermission(
       whyNeeded:
         'Attach screenshots, UI mockups, and reference photos from your device gallery to projects and ideas (single or multiple selection).',
       privacyNote:
-        'D Hub Studios uses the operating system’s scoped photo picker and never requests broad photo library scanning or background access.',
+        'DH Studio uses the operating system’s scoped photo picker and never requests broad photo library scanning or background access.',
       howToEnable: guidance.howToEnable,
       howToDisable: guidance.howToDisable,
       canRequestInApp: false,
@@ -554,7 +554,7 @@ export async function inspectDevicePermission(
       whyNeeded:
         'Attach ZIP archives, source code, PDFs, Office documents, images, videos, JSON, CSV, and Markdown files (up to 100 GB per file) or import workspace backups.',
       privacyNote:
-        'Only files you explicitly choose in your device’s native file picker are read. D Hub Studios does not request unrestricted filesystem access.',
+        'Only files you explicitly choose in your device’s native file picker are read. DH Studio does not request unrestricted filesystem access.',
       howToEnable: guidance.howToEnable,
       howToDisable: guidance.howToDisable,
       canRequestInApp: false,
@@ -573,12 +573,12 @@ export async function inspectDevicePermission(
       status: 'not_required',
       statusDetail:
         queriedMic === 'granted'
-          ? 'Not required by D Hub (browser previously allowed)'
+          ? 'Not required by DH Studio (browser previously allowed)'
           : queriedMic === 'denied'
-            ? 'Not required by D Hub (browser set to blocked)'
+            ? 'Not required by DH Studio (browser set to blocked)'
             : 'Not required — never requested',
       whyNeeded:
-        'D Hub Studios currently has no active feature that requires your microphone.',
+        'DH Studio currently has no active feature that requires your microphone.',
       privacyNote:
         'Microphone permission is never requested automatically and will not be prompted unless a future audio feature is used.',
       howToEnable: guidance.howToEnable,
@@ -590,7 +590,7 @@ export async function inspectDevicePermission(
     };
   }
 
-  // Location: passive inspection only — NO feature in D Hub requests geolocation
+  // Location: passive inspection only — NO feature in DH Studio requests geolocation
   const queriedGeo = await queryBrowserPermission('geolocation');
   return {
     id: 'location',
@@ -598,19 +598,19 @@ export async function inspectDevicePermission(
     status: 'not_required',
     statusDetail:
       queriedGeo === 'granted'
-        ? 'Not required by D Hub (browser previously allowed)'
+        ? 'Not required by DH Studio (browser previously allowed)'
         : queriedGeo === 'denied'
-          ? 'Not required by D Hub (browser set to blocked)'
+          ? 'Not required by DH Studio (browser set to blocked)'
           : 'Not required — never requested',
     whyNeeded:
-      'D Hub Studios currently has no feature that uses GPS or physical location. Local timezone formatting for your dashboard clock uses browser time APIs without location access.',
+      'DH Studio currently has no feature that uses GPS or physical location. Local timezone formatting for your dashboard clock uses browser time APIs without location access.',
     privacyNote:
       'Location permission will never be prompted unless you explicitly use a future location-enabled feature.',
     howToEnable: [
-      'No action needed. Location access stays off because no active D Hub Studios workflow requires your coordinates.',
+      'No action needed. Location access stays off because no active DH Studio workflow requires your coordinates.',
     ],
     howToDisable: [
-      'Already unused. D Hub Studios does not collect, query, or store device geolocation.',
+      'Already unused. DH Studio does not collect, query, or store device geolocation.',
     ],
     canRequestInApp: false,
     canRetry: false,

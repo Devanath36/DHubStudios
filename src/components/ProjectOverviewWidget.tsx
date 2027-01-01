@@ -97,7 +97,7 @@ export const ProjectOverviewWidget: React.FC<ProjectOverviewWidgetProps> = ({
         <button
           type="button"
           onClick={() => onNavigate('projects_in_progress')}
-          className="text-left pb-4 md:pb-0 md:pr-5 hover:bg-slate-50/70 dark:hover:bg-slate-800/80 rounded-lg transition-colors cursor-pointer group"
+          className="relative z-0 hover:z-10 text-left p-3 -m-1 md:m-0 md:p-3 md:pr-5 hover:bg-slate-50/90 dark:hover:bg-slate-800/80 hover:shadow-md dark:hover:shadow-slate-950/50 motion-safe:hover:scale-[1.015] motion-safe:active:scale-[0.995] rounded-lg transition-[transform,box-shadow,background-color] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-medium text-slate-500 dark:text-slate-400 inline-flex items-center gap-1.5">
@@ -124,7 +124,7 @@ export const ProjectOverviewWidget: React.FC<ProjectOverviewWidgetProps> = ({
               ? onSelectProject(nextDeadline.project.id)
               : onNavigate('calendar')
           }
-          className="text-left py-4 md:py-0 md:px-5 hover:bg-slate-50/70 dark:hover:bg-slate-800/80 rounded-lg transition-colors cursor-pointer group"
+          className="relative z-0 hover:z-10 text-left p-3 -m-1 md:m-0 md:p-3 md:px-5 hover:bg-slate-50/90 dark:hover:bg-slate-800/80 hover:shadow-md dark:hover:shadow-slate-950/50 motion-safe:hover:scale-[1.015] motion-safe:active:scale-[0.995] rounded-lg transition-[transform,box-shadow,background-color] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-medium text-slate-500 dark:text-slate-400 inline-flex items-center gap-1.5">
@@ -163,7 +163,7 @@ export const ProjectOverviewWidget: React.FC<ProjectOverviewWidgetProps> = ({
               ? onSelectProject(leadActiveProject.id)
               : onNavigate('projects_in_progress')
           }
-          className="text-left pt-4 md:pt-0 md:pl-5 hover:bg-slate-50/70 dark:hover:bg-slate-800/80 rounded-lg transition-colors cursor-pointer group"
+          className="relative z-0 hover:z-10 text-left p-3 -m-1 md:m-0 md:p-3 md:pl-5 hover:bg-slate-50/90 dark:hover:bg-slate-800/80 hover:shadow-md dark:hover:shadow-slate-950/50 motion-safe:hover:scale-[1.015] motion-safe:active:scale-[0.995] rounded-lg transition-[transform,box-shadow,background-color] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-medium text-slate-500 dark:text-slate-400 inline-flex items-center gap-1.5">

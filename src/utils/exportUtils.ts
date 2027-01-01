@@ -1255,3 +1255,606 @@ export function exportProjectPdf(
   const blob = new Blob([arrayBuf], { type: 'application/pdf' });
   triggerBlobDownload(blob, formatProjectReportFilename(project.title));
 }
+
+// ============================================================================
+// Workspace Reports & Analytics (Shared Metrics + CSV + Corporate A4 PDF)
+// ============================================================================
+
+export interface WorkspaceAnalyticsSummary {
+  total: number;
+  active: Project[];
+  completed: Project[];
+  upcoming: Project[];
+  dropped: Project[];
+  archived: Project[];
+  completionRate: number;
+  avgActiveProgress: number;
+  totalIdeas: number;
+  convertedIdeas: number;
+  ideaConversionRate: number;
+  topTech: { label: string; count: number }[];
+  maxTechCount: number;
+  totalAttachments: number;
+  totalAttachmentBytes: number;
+  totalActivities: number;
+  statusRows: {
+    status: Project['status'];
+    label: string;
+    count: number;
+    pct: number;
+  }[];
+}
+
+export interface AnalyticsExportInput {
+  projects: Project[];
+  ideas: Idea[];
+  activities: ActivityRecord[];
+  attachments: Attachment[];
+}
+
+export function computeWorkspaceAnalytics({
+  projects,
+  ideas,
+  activities,
+  attachments,
+}: AnalyticsExportInput): WorkspaceAnalyticsSummary {
+  const total = projects.length;
+  const active = projects.filter((p) => p.status === 'in_progress');
+  const completed = projects.filter((p) => p.status === 'completed');
+  const upcoming = projects.filter((p) => p.status === 'upcoming');
+  const dropped = projects.filter((p) => p.status === 'dropped');
+  const archived = projects.filter((p) => p.status === 'archived');
+
+  const nonArchivedTotal = total - archived.length;
+  const completionRate =
+    nonArchivedTotal > 0
+      ? Math.round((completed.length / nonArchivedTotal) * 100)
+      : 0;
+
+  const avgActiveProgress =
+    active.length > 0
+      ? Math.round(
+          active.reduce((sum, p) => sum + getDisplayProgress(p), 0) /
+            active.length
+        )
+      : 0;
+
+  const convertedIdeas = ideas.filter((i) => i.isConverted).length;
+  const ideaConversionRate =
+    ideas.length > 0 ? Math.round((convertedIdeas / ideas.length) * 100) : 0;
+
+  const techCounts = new Map<string, { label: string; count: number }>();
+  for (const proj of projects) {
+    for (const t of proj.technologies) {
+      const clean = t.trim();
+      if (!clean) continue;
+      const key = clean.toLowerCase();
+      const existing = techCounts.get(key);
+      techCounts.set(key, {
+        label: existing?.label ?? clean,
+        count: (existing?.count ?? 0) + 1,
+      });
+    }
+  }
+  for (const idea of ideas) {
+    for (const t of idea.technologiesRequired) {
+      const clean = t.trim();
+      if (!clean) continue;
+      const key = clean.toLowerCase();
+      const existing = techCounts.get(key);
+      techCounts.set(key, {
+        label: existing?.label ?? clean,
+        count: (existing?.count ?? 0) + 1,
+      });
+    }
+  }
+
+  const topTech = Array.from(techCounts.values())
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 8);
+  const maxTechCount = topTech[0]?.count ?? 1;
+
+  const totalAttachmentBytes = attachments.reduce(
+    (sum, a) => sum + (a.fileSize || 0),
+    0
+  );
+
+  const statusRows: WorkspaceAnalyticsSummary['statusRows'] = (
+    [
+      ['in_progress', 'Active Projects', active.length],
+      ['upcoming', 'Pending Projects', upcoming.length],
+      ['completed', 'Completed Projects', completed.length],
+      ['dropped', 'Dropped Projects', dropped.length],
+      ['archived', 'Archived Projects', archived.length],
+    ] as [Project['status'], string, number][]
+  ).map(([status, label, count]) => ({
+    status,
+    label,
+    count,
+    pct: total > 0 ? Math.round((count / total) * 100) : 0,
+  }));
+
+  return {
+    total,
+    active,
+    completed,
+    upcoming,
+    dropped,
+    archived,
+    completionRate,
+    avgActiveProgress,
+    totalIdeas: ideas.length,
+    convertedIdeas,
+    ideaConversionRate,
+    topTech,
+    maxTechCount,
+    totalAttachments: attachments.length,
+    totalAttachmentBytes,
+    totalActivities: activities.length,
+    statusRows,
+  };
+}
+
+export function exportAnalyticsReportCsv(input: AnalyticsExportInput): void {
+  const analytics = computeWorkspaceAnalytics(input);
+  const nowIso = new Date().toISOString();
+  const datePart = nowIso.slice(0, 10);
+
+  const rows: unknown[][] = [
+    ['DH Studio - Reports & Analytics Export'],
+    ['Generated At', nowIso],
+    [],
+    ['SUMMARY METRICS', 'VALUE', 'DETAILS'],
+    ['Completion Rate', `${analytics.completionRate}%`, `${analytics.completed.length} shipped projects`],
+    ['Avg Active Progress', `${analytics.avgActiveProgress}%`, `${analytics.active.length} active builds`],
+    ['Idea Conversion Rate', `${analytics.ideaConversionRate}%`, `${analytics.convertedIdeas} of ${analytics.totalIdeas} ideas converted`],
+    ['Total Projects', analytics.total, `${analytics.archived.length} archived`],
+    ['Total Attachments', analytics.totalAttachments, formatHumanBytes(analytics.totalAttachmentBytes)],
+    ['Activity Events', analytics.totalActivities, 'Logged workspace events'],
+    [],
+    ['PROJECT STATUS DISTRIBUTION', 'COUNT', 'SHARE (%)'],
+    ...analytics.statusRows.map((row) => [row.label, row.count, `${row.pct}%`]),
+    [],
+    ['TOP TECHNOLOGIES USED', 'RECORDS'],
+    ...(analytics.topTech.length > 0
+      ? analytics.topTech.map((t) => [t.label, t.count])
+      : [['None recorded', 0]]),
+    [],
+    [
+      'PROJECT PROGRESS REPORT',
+      'STATUS',
+      'PROGRESS (%)',
+      'CURRENT MILESTONE',
+      'START DATE',
+      'EXPECTED COMPLETION',
+      'ACTUAL COMPLETION',
+      'TECHNOLOGIES',
+      'GITHUB URL',
+      'DEPLOYMENT URL',
+    ],
+    ...input.projects.map((p) => [
+      p.title,
+      STATUS_META[p.status].label,
+      `${getDisplayProgress(p)}%`,
+      p.currentMilestone ?? '',
+      p.startDate ?? '',
+      p.expectedCompletionDate ?? '',
+      p.actualCompletionDate ?? '',
+      p.technologies.join('; '),
+      p.githubUrl,
+      p.deploymentUrl,
+    ]),
+  ];
+
+  const csv = rows
+    .map((row) => row.map(sanitizeCsvCell).join(','))
+    .join('\r\n');
+
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  triggerBlobDownload(blob, `dhub-studios-analytics-report-${datePart}.csv`);
+}
+
+function drawDHubWatermark(
+  cmds: string[],
+  x: number,
+  y: number,
+  size: number
+): void {
+  const s = size;
+  cmds.push('q');
+  cmds.push('/GS_WM gs');
+  cmds.push(`${PALETTE.navy} RG ${PALETTE.navy} rg`);
+  cmds.push(`${(s * 0.036).toFixed(2)} w`);
+  const inset = s * 0.14;
+  cmds.push(
+    `${(x + inset).toFixed(2)} ${y.toFixed(2)} m ` +
+      `${(x + s - inset).toFixed(2)} ${y.toFixed(2)} l ` +
+      `${(x + s).toFixed(2)} ${(y + inset).toFixed(2)} l ` +
+      `${(x + s).toFixed(2)} ${(y + s - inset).toFixed(2)} l ` +
+      `${(x + s - inset).toFixed(2)} ${(y + s).toFixed(2)} l ` +
+      `${(x + inset).toFixed(2)} ${(y + s).toFixed(2)} l ` +
+      `${x.toFixed(2)} ${(y + s - inset).toFixed(2)} l ` +
+      `${x.toFixed(2)} ${(y + inset).toFixed(2)} l h S`
+  );
+  cmds.push(`${PALETTE.teal} RG ${PALETTE.teal} rg`);
+  cmds.push(`${(s * 0.05).toFixed(2)} w`);
+  cmds.push(
+    `${(x + s * 0.30).toFixed(2)} ${(y + s * 0.27).toFixed(2)} m ` +
+      `${(x + s * 0.30).toFixed(2)} ${(y + s * 0.73).toFixed(2)} l ` +
+      `${(x + s * 0.56).toFixed(2)} ${(y + s * 0.73).toFixed(2)} l ` +
+      `${(x + s * 0.72).toFixed(2)} ${(y + s * 0.56).toFixed(2)} l ` +
+      `${(x + s * 0.72).toFixed(2)} ${(y + s * 0.44).toFixed(2)} l ` +
+      `${(x + s * 0.56).toFixed(2)} ${(y + s * 0.27).toFixed(2)} l h S`
+  );
+  cmds.push(
+    `${(x + s * 0.40).toFixed(2)} ${(y + s * 0.42).toFixed(2)} ${(s * 0.16).toFixed(2)} ${(s * 0.16).toFixed(2)} re f`
+  );
+  cmds.push(`${PALETTE.navy} rg`);
+  cmds.push(
+    `BT /F2 22 Tf ${(x + s * 0.5 - 82).toFixed(2)} ${(y - 30).toFixed(2)} Td (D H U B  S T U D I O S) Tj ET`
+  );
+  cmds.push(
+    `BT /F1 9 Tf ${(x + s * 0.5 - 64).toFixed(2)} ${(y - 45).toFixed(2)} Td (REPORTS & ANALYTICS SUMMARY) Tj ET`
+  );
+  cmds.push('/GS_FULL gs');
+  cmds.push('Q');
+}
+
+export function buildAnalyticsReportPdfBytes(
+  input: AnalyticsExportInput
+): Uint8Array {
+  const analytics = computeWorkspaceAnalytics(input);
+  const pages: ReportPage[] = [];
+  const exportDateStr = new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  }).format(new Date());
+
+  let curPage!: ReportPage;
+  let y = A4_H;
+
+  const drawTextLine = (
+    text: string,
+    x: number,
+    baselineY: number,
+    fontSize: number,
+    fontKey: 'F1' | 'F2' | 'F3' | 'F4',
+    colorRgb: string
+  ) => {
+    if (!text) return;
+    curPage.commands.push(
+      `BT ${colorRgb} rg /${fontKey} ${fontSize} Tf ${x.toFixed(2)} ${baselineY.toFixed(2)} Td (${escapePdfString(toAsciiSafe(text))}) Tj ET`
+    );
+  };
+
+  const initPage = (isFirst: boolean) => {
+    curPage = { commands: [], annotations: [] };
+    pages.push(curPage);
+
+    const wmSize = 156;
+    drawDHubWatermark(
+      curPage.commands,
+      (A4_W - wmSize) / 2,
+      (A4_H - wmSize) / 2 + 12,
+      wmSize
+    );
+
+    if (isFirst) {
+      const bannerH = 66;
+      const bannerY = A4_H - bannerH;
+      curPage.commands.push(
+        `${PALETTE.navy} rg 0 ${bannerY.toFixed(2)} ${A4_W.toFixed(2)} ${bannerH.toFixed(2)} re f`
+      );
+      curPage.commands.push(
+        `${PALETTE.teal} rg 0 ${(bannerY - 3).toFixed(2)} ${A4_W.toFixed(2)} 3.00 re f`
+      );
+      drawDevTrackLogo(curPage.commands, MARGIN_L, bannerY + 17, 32, 'header');
+      drawTextLine('D HUB STUDIOS', MARGIN_L + 42, bannerY + 35, 13.5, 'F2', PALETTE.white);
+      drawTextLine('REPORTS & ANALYTICS REPORT', MARGIN_L + 42, bannerY + 21, 8.5, 'F1', '0.749 0.827 0.898');
+
+      const dateLabel = `Generated ${toAsciiSafe(exportDateStr)}`;
+      const dateW = approxTextWidth(dateLabel, 8.5, 'F1');
+      drawTextLine(dateLabel, A4_W - MARGIN_R - dateW, bannerY + 35, 8.5, 'F1', '0.749 0.827 0.898');
+
+      const scopeLabel = `${analytics.total} projects | ${analytics.totalIdeas} ideas | ${analytics.totalAttachments} files`;
+      const scopeW = approxTextWidth(scopeLabel, 8, 'F4');
+      drawTextLine(scopeLabel, A4_W - MARGIN_R - scopeW, bannerY + 21, 8, 'F4', '0.565 0.690 0.780');
+
+      y = bannerY - 26;
+    } else {
+      const hdrY = A4_H - 42;
+      drawDevTrackLogo(curPage.commands, MARGIN_L, hdrY + 4, 15, 'header');
+      drawTextLine('D HUB STUDIOS ANALYTICS REPORT', MARGIN_L + 22, hdrY + 8, 8.5, 'F2', PALETTE.navy);
+      const rightW = approxTextWidth(exportDateStr, 8.5, 'F1');
+      drawTextLine(exportDateStr, A4_W - MARGIN_R - rightW, hdrY + 8, 8.5, 'F1', PALETTE.muted);
+      curPage.commands.push(`${PALETTE.teal} rg ${MARGIN_L} ${hdrY.toFixed(2)} 68 1.50 re f`);
+      curPage.commands.push(
+        `${PALETTE.border} rg ${(MARGIN_L + 68).toFixed(2)} ${hdrY.toFixed(2)} ${(CONTENT_W - 68).toFixed(2)} 0.75 re f`
+      );
+      y = TOP_START_Y_NEXT;
+    }
+  };
+
+  const ensureSpace = (neededPt: number, onNewPage?: () => void) => {
+    if (y - neededPt < BOTTOM_SAFE_Y) {
+      initPage(false);
+      onNewPage?.();
+    }
+  };
+
+  const startSection = (code: string, title: string) => {
+    ensureSpace(56);
+    const pillW = 22;
+    curPage.commands.push(
+      `${PALETTE.navy} rg ${MARGIN_L} ${(y - 4).toFixed(2)} ${pillW} 15 re f`
+    );
+    drawTextLine(code, MARGIN_L + 7.5, y, 9, 'F2', PALETTE.white);
+    drawTextLine(title.toUpperCase(), MARGIN_L + pillW + 9, y, 10.5, 'F2', PALETTE.navy);
+    y -= 8;
+    curPage.commands.push(`${PALETTE.teal} rg ${MARGIN_L} ${y.toFixed(2)} 54 1.5 re f`);
+    curPage.commands.push(
+      `${PALETTE.border} rg ${(MARGIN_L + 54).toFixed(2)} ${y.toFixed(2)} ${(CONTENT_W - 54).toFixed(2)} 0.75 re f`
+    );
+    y -= 16;
+  };
+
+  initPage(true);
+
+  // Executive KPI Summary
+  startSection('A', 'Executive Summary');
+  const kpiCards = [
+    {
+      label: 'COMPLETION RATE',
+      value: `${analytics.completionRate}%`,
+      sub: `${analytics.completed.length} shipped projects`,
+      accent: PALETTE.teal,
+    },
+    {
+      label: 'AVG ACTIVE PROGRESS',
+      value: `${analytics.avgActiveProgress}%`,
+      sub: `Across ${analytics.active.length} active builds`,
+      accent: '0.008 0.518 0.780',
+    },
+    {
+      label: 'IDEA CONVERSION',
+      value: `${analytics.ideaConversionRate}%`,
+      sub: `${analytics.convertedIdeas} of ${analytics.totalIdeas} ideas`,
+      accent: PALETTE.amber,
+    },
+    {
+      label: 'WORKSPACE FOOTPRINT',
+      value: `${analytics.totalAttachments} files`,
+      sub: `${formatHumanBytes(analytics.totalAttachmentBytes)} | ${analytics.totalActivities} events`,
+      accent: '0.310 0.275 0.898',
+    },
+  ];
+
+  const cardGap = 10;
+  const cardW = (CONTENT_W - cardGap * 3) / 4;
+  const cardH = 58;
+  ensureSpace(cardH + 16);
+
+  kpiCards.forEach((card, idx) => {
+    const cx = MARGIN_L + idx * (cardW + cardGap);
+    const cy = y - cardH;
+    curPage.commands.push(
+      `${PALETTE.surface} rg ${cx.toFixed(2)} ${cy.toFixed(2)} ${cardW.toFixed(2)} ${cardH.toFixed(2)} re f`
+    );
+    curPage.commands.push(
+      `${PALETTE.border} RG 0.6 w ${cx.toFixed(2)} ${cy.toFixed(2)} ${cardW.toFixed(2)} ${cardH.toFixed(2)} re S`
+    );
+    curPage.commands.push(
+      `${card.accent} rg ${cx.toFixed(2)} ${(y - 2.5).toFixed(2)} ${cardW.toFixed(2)} 2.5 re f`
+    );
+    drawTextLine(card.label, cx + 8, y - 14, 6.4, 'F2', PALETTE.muted);
+    drawTextLine(card.value, cx + 8, y - 34, 14.5, 'F2', PALETTE.navy);
+    drawTextLine(card.sub, cx + 8, y - 48, 7.1, 'F1', PALETTE.charcoal);
+  });
+  y -= cardH + 22;
+
+  // Project Status Distribution
+  startSection('B', 'Project Status Distribution');
+  if (analytics.total === 0) {
+    ensureSpace(22);
+    drawTextLine('No projects recorded yet to analyze.', MARGIN_L, y, 9.5, 'F3', PALETTE.muted);
+    y -= 24;
+  } else {
+    const barMaxW = CONTENT_W - 180;
+    for (const row of analytics.statusRows) {
+      ensureSpace(24);
+      drawTextLine(row.label, MARGIN_L, y, 9, 'F2', PALETTE.navyMid);
+      const countText = `${row.count} (${row.pct}%)`;
+      const countW = approxTextWidth(countText, 8.5, 'F4');
+      drawTextLine(countText, A4_W - MARGIN_R - countW, y, 8.5, 'F4', PALETTE.charcoal);
+
+      const barX = MARGIN_L + 118;
+      const barY = y - 1;
+      curPage.commands.push(
+        `${PALETTE.surface} rg ${barX.toFixed(2)} ${barY.toFixed(2)} ${barMaxW.toFixed(2)} 7.5 re f`
+      );
+      curPage.commands.push(
+        `${PALETTE.border} RG 0.4 w ${barX.toFixed(2)} ${barY.toFixed(2)} ${barMaxW.toFixed(2)} 7.5 re S`
+      );
+      const fillW = Math.max(0, Math.min(barMaxW, (barMaxW * row.pct) / 100));
+      if (fillW > 0) {
+        curPage.commands.push(
+          `${getStatusAccentRgb(row.status)} rg ${barX.toFixed(2)} ${barY.toFixed(2)} ${fillW.toFixed(2)} 7.5 re f`
+        );
+      }
+      y -= 20;
+    }
+    y -= 10;
+  }
+
+  // Top Technologies Used
+  startSection('C', 'Top Technologies Used');
+  if (analytics.topTech.length === 0) {
+    ensureSpace(22);
+    drawTextLine('No technology tags recorded yet across projects or ideas.', MARGIN_L, y, 9.5, 'F3', PALETTE.muted);
+    y -= 24;
+  } else {
+    const barMaxW = CONTENT_W - 188;
+    for (const tech of analytics.topTech) {
+      ensureSpace(22);
+      const labelLines = wrapTextToWidth(tech.label, 114, 9, 'F2');
+      drawTextLine(labelLines[0], MARGIN_L, y, 9, 'F2', PALETTE.navyMid);
+
+      const cntStr = `${tech.count} ${tech.count === 1 ? 'record' : 'records'}`;
+      const cntW = approxTextWidth(cntStr, 8.5, 'F4');
+      drawTextLine(cntStr, A4_W - MARGIN_R - cntW, y, 8.5, 'F4', PALETTE.charcoal);
+
+      const barX = MARGIN_L + 118;
+      const barY = y - 1;
+      curPage.commands.push(
+        `${PALETTE.surface} rg ${barX.toFixed(2)} ${barY.toFixed(2)} ${barMaxW.toFixed(2)} 7 re f`
+      );
+      const fillW = Math.max(
+        4,
+        Math.min(barMaxW, (barMaxW * tech.count) / analytics.maxTechCount)
+      );
+      curPage.commands.push(
+        `0.310 0.275 0.898 rg ${barX.toFixed(2)} ${barY.toFixed(2)} ${fillW.toFixed(2)} 7 re f`
+      );
+      y -= 19;
+    }
+    y -= 10;
+  }
+
+  // Project Progress Report Table
+  startSection('D', 'Project Progress Report');
+  if (input.projects.length === 0) {
+    ensureSpace(22);
+    drawTextLine('No project records available.', MARGIN_L, y, 9.5, 'F3', PALETTE.muted);
+    y -= 20;
+  } else {
+    const cols = {
+      title: MARGIN_L + 6,
+      status: MARGIN_L + 190,
+      progress: MARGIN_L + 276,
+      milestone: MARGIN_L + 332,
+    };
+
+    const drawTableHeader = () => {
+      const hdrH = 21;
+      const botY = y - hdrH + 5;
+      curPage.commands.push(
+        `${PALETTE.navyMid} rg ${MARGIN_L} ${botY.toFixed(2)} ${CONTENT_W.toFixed(2)} ${hdrH} re f`
+      );
+      drawTextLine('PROJECT', cols.title, y - 9, 7.6, 'F2', PALETTE.white);
+      drawTextLine('STATUS', cols.status, y - 9, 7.6, 'F2', PALETTE.white);
+      drawTextLine('PROG.', cols.progress, y - 9, 7.6, 'F2', PALETTE.white);
+      drawTextLine('CURRENT MILESTONE', cols.milestone, y - 9, 7.6, 'F2', PALETTE.white);
+      y -= hdrH + 4;
+    };
+
+    ensureSpace(44);
+    drawTableHeader();
+
+    input.projects.forEach((proj, rowIdx) => {
+      const titleLines = wrapTextToWidth(proj.title, 174, 8.6, 'F2').slice(0, 2);
+      const milestoneStr = (proj.currentMilestone || '-').trim();
+      const msLines = wrapTextToWidth(milestoneStr, CONTENT_W - 338, 8.3, 'F1').slice(0, 2);
+      const maxLines = Math.max(titleLines.length, msLines.length, 1);
+      const rowH = 9 + maxLines * 11.5;
+
+      ensureSpace(rowH + 4, drawTableHeader);
+
+      const botY = y - rowH + 6;
+      if (rowIdx % 2 === 1) {
+        curPage.commands.push(
+          `${PALETTE.surface} rg ${MARGIN_L} ${botY.toFixed(2)} ${CONTENT_W.toFixed(2)} ${rowH.toFixed(2)} re f`
+        );
+      }
+      curPage.commands.push(
+        `${PALETTE.border} rg ${MARGIN_L} ${botY.toFixed(2)} ${CONTENT_W.toFixed(2)} 0.45 re f`
+      );
+
+      titleLines.forEach((tl, i) => {
+        drawTextLine(tl, cols.title, y - 7 - i * 11.2, 8.6, 'F2', PALETTE.navy);
+      });
+      drawTextLine(STATUS_META[proj.status].label, cols.status, y - 7, 8.2, 'F2', getStatusAccentRgb(proj.status));
+      drawTextLine(`${getDisplayProgress(proj)}%`, cols.progress, y - 7, 8.4, 'F4', PALETTE.charcoal);
+      msLines.forEach((ml, i) => {
+        drawTextLine(ml, cols.milestone, y - 7 - i * 11.2, 8.3, 'F1', PALETTE.charcoal);
+      });
+
+      y -= rowH + 2;
+    });
+  }
+
+  // Two-pass footers with Page X of Y
+  const totalPages = pages.length;
+  pages.forEach((page, idx) => {
+    page.commands.push(
+      `${PALETTE.border} rg ${MARGIN_L} 42 ${CONTENT_W.toFixed(2)} 0.75 re f`
+    );
+    const leftFooter = `DH Studio - Reports & Analytics Summary - ${toAsciiSafe(exportDateStr)}`;
+    page.commands.push(
+      `BT ${PALETTE.muted} rg /F1 8 Tf ${MARGIN_L} 28 Td (${escapePdfString(leftFooter)}) Tj ET`
+    );
+    const pageStr = `Page ${idx + 1} of ${totalPages}`;
+    const pageStrW = approxTextWidth(pageStr, 8, 'F2');
+    page.commands.push(
+      `BT ${PALETTE.navyMid} rg /F2 8 Tf ${(A4_W - MARGIN_R - pageStrW).toFixed(2)} 28 Td (${pageStr}) Tj ET`
+    );
+  });
+
+  // Assemble PDF 1.4 objects
+  const objects: string[] = [];
+  const pageObjNums: number[] = [];
+
+  objects.push('');
+  objects.push('');
+  objects.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
+  objects.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>');
+  objects.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique >>');
+  objects.push('<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>');
+  objects.push('<< /Type /ExtGState /ca 0.055 /CA 0.055 >>');
+  objects.push('<< /Type /ExtGState /ca 1 /CA 1 >>');
+
+  for (const page of pages) {
+    const pageNum = objects.length + 1;
+    const contentNum = pageNum + 1;
+    pageObjNums.push(pageNum);
+
+    const streamBody = page.commands.join('\n');
+    objects.push(
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${A4_W} ${A4_H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R /F4 6 0 R >> /ExtGState << /GS_WM 7 0 R /GS_FULL 8 0 R >> >> /Contents ${contentNum} 0 R >>`
+    );
+    objects.push(
+      `<< /Length ${streamBody.length} >>\nstream\n${streamBody}\nendstream`
+    );
+  }
+
+  objects[0] = '<< /Type /Catalog /Pages 2 0 R >>';
+  objects[1] = `<< /Type /Pages /Kids [${pageObjNums.map((n) => `${n} 0 R`).join(' ')}] /Count ${pageObjNums.length} >>`;
+
+  let pdf = '%PDF-1.4\n';
+  const offsets: number[] = [0];
+  for (let i = 0; i < objects.length; i++) {
+    offsets.push(pdf.length);
+    pdf += `${i + 1} 0 obj\n${objects[i]}\nendobj\n`;
+  }
+  const xrefOffset = pdf.length;
+  pdf += `xref\n0 ${objects.length + 1}\n`;
+  pdf += '0000000000 65535 f \n';
+  for (let i = 1; i <= objects.length; i++) {
+    pdf += `${String(offsets[i]).padStart(10, '0')} 00000 n \n`;
+  }
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`;
+
+  return new TextEncoder().encode(pdf);
+}
+
+export function exportAnalyticsReportPdf(input: AnalyticsExportInput): void {
+  const pdfBytes = buildAnalyticsReportPdfBytes(input);
+  const arrayBuf = pdfBytes.buffer.slice(
+    pdfBytes.byteOffset,
+    pdfBytes.byteOffset + pdfBytes.byteLength
+  ) as ArrayBuffer;
+  const blob = new Blob([arrayBuf], { type: 'application/pdf' });
+  const datePart = new Date().toISOString().slice(0, 10);
+  triggerBlobDownload(blob, `dhub-studios-analytics-report-${datePart}.pdf`);
+}
+

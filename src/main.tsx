@@ -64,20 +64,20 @@ function renderFatalFallback(rootEl: HTMLElement, error: unknown): void {
   const message =
     error instanceof Error
       ? error.message
-      : 'An unexpected error occurred while starting D Hub Studios.';
+      : 'An unexpected error occurred while starting DH Studio.';
   rootEl.textContent = '';
 
   const wrap = document.createElement('div');
   wrap.className =
-    'min-h-screen flex items-center justify-center p-6 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100';
+    'min-h-screen flex items-center justify-center p-6 bg-slate-50 dark:bg-[#080B0A] text-slate-900 dark:text-[#F5F7F6]';
 
   const card = document.createElement('div');
   card.className =
-    'max-w-md w-full rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 space-y-4 shadow-sm';
+    'max-w-md w-full rounded-2xl bg-white dark:bg-[#141D19] border border-slate-200 dark:border-white/[0.08] p-6 space-y-4 shadow-sm';
 
   const title = document.createElement('h1');
   title.className = 'text-lg font-semibold';
-  title.textContent = 'Unable to start D Hub Studios';
+  title.textContent = 'Unable to start DH Studio';
 
   const desc = document.createElement('p');
   desc.className = 'text-sm text-slate-600 dark:text-slate-400';

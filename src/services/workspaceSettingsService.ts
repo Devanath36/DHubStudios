@@ -19,14 +19,14 @@ const ALLOWED_LANDING_SECTIONS = new Set<WorkspaceLandingSection>([
 ]);
 
 export const DEFAULT_WORKSPACE_SETTINGS: WorkspaceSettingsInput = {
-  workspaceName: 'D Hub Workspace',
+  workspaceName: 'DH Studio Workspace',
   defaultLandingSection: 'dashboard',
 };
 
 export function sanitizeWorkspaceSettingsInput(
   input: WorkspaceSettingsInput
 ): WorkspaceSettingsInput {
-  const cleanName = input.workspaceName.trim().slice(0, 80) || 'D Hub Workspace';
+  const cleanName = input.workspaceName.trim().slice(0, 80) || 'DH Studio Workspace';
   const landing = ALLOWED_LANDING_SECTIONS.has(input.defaultLandingSection)
     ? input.defaultLandingSection
     : 'dashboard';

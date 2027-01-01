@@ -5,28 +5,40 @@ import {
   AlertCircle,
   Archive,
   BarChart3,
+  BookOpen,
   Box,
+  Boxes,
   CalendarClock,
   CalendarDays,
   CalendarRange,
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Clock,
+  Code2,
   DatabaseBackup,
+  Download,
+  Film,
   FolderKanban,
+  FolderOpen,
+  HardDrive,
   History,
   Info,
   Kanban,
   Layers,
   LayoutDashboard,
+  Library,
   Lightbulb,
+  Menu,
   MoreHorizontal,
   Plus,
   Search,
   Settings,
   Shield,
   Trash2,
+  Upload,
+  User,
   X,
   XCircle,
 } from 'lucide-react';
@@ -89,6 +101,7 @@ import {
 } from './services/trashService';
 import {
   clampProgress,
+  formatBytes,
   getDisplayProgress,
   getFileExtension,
   getFriendlyErrorMessage,
@@ -103,16 +116,23 @@ import { SettingsProfileView } from './components/SettingsProfileView';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { MilestoneConfettiOverlay } from './components/MilestoneConfettiOverlay';
 import {
+  CINEMATIC_INIT_MESSAGES,
+  CinematicStage,
   DATA_LOAD_TIMEOUT_MS,
   DataLoadingSources,
-  SPLASH_EXIT_DURATION_MS,
+  STAGE1_LAUNCH_MS,
+  STAGE2_ZOOM_IN_MS,
+  STAGE3_STEP_MS,
+  STAGE4_TRANSITION_MS,
+  STAGE5_REVEAL_MS,
   StartupStepId,
-  buildDataLoadingMessage,
-  computeRealStartupProgress,
+  buildPendingDataNote,
+  computeCinematicProgress,
   countResolvedDataSources,
   createInitialDataLoadingSources,
   detectLaunchEnvironment,
   getStartupStep,
+  isInitStepGateSatisfied,
   probeLocalStorage,
   runReadinessCheck,
   validateFirebaseConfig,
@@ -137,6 +157,8 @@ import { KanbanBoardView } from './components/KanbanBoardView';
 import { BackupRestoreView } from './components/BackupRestoreView';
 import { TrashView } from './components/TrashView';
 import { StudioView } from './components/StudioView';
+import { ResourcesHubView } from './components/ResourcesHubView';
+import { StorageManagementView } from './components/StorageManagementView';
 
 interface NavGroupItem {
   id: NavSection;
@@ -161,6 +183,15 @@ const VALID_NAV_SECTIONS = new Set<NavSection>([
   'projects_upcoming',
   'projects_archived',
   'projects_dropped',
+  'resources_docs',
+  'resources_library',
+  'resources_references',
+  'resources_files',
+  'resources_downloads',
+  'studio_3d',
+  'studio_animation',
+  'studio_assets',
+  'storage_management',
   'settings_profile',
   'settings_security',
   'settings_sessions',
@@ -168,7 +199,6 @@ const VALID_NAV_SECTIONS = new Set<NavSection>([
   'settings_about',
   'backup',
   'trash',
-  'studio_3d',
 ]);
 
 function parseHashNav(): NavSection | null {
@@ -183,6 +213,11 @@ function parseHashNav(): NavSection | null {
   if (raw === 'activities') return 'tasks_activities';
   if (raw === 'achievements') return 'dashboard';
   if (raw === 'studio' || raw === '3d') return 'studio_3d';
+  if (raw === 'resources' || raw === 'files') return 'resources_files';
+  if (raw === 'docs' || raw === 'documentation') return 'resources_docs';
+  if (raw === 'library' || raw === 'research') return 'resources_library';
+  if (raw === 'downloads') return 'resources_downloads';
+  if (raw === 'storage') return 'storage_management';
   return VALID_NAV_SECTIONS.has(raw as NavSection) ? (raw as NavSection) : null;
 }
 
@@ -211,14 +246,17 @@ function DevTrackWorkspace() {
   const [initRetryNonce, setInitRetryNonce] = useState(0);
   const [splashDone, setSplashDone] = useState(false);
   const [splashExiting, setSplashExiting] = useState(false);
-  const [startupStepId, setStartupStepId] =
-    useState<StartupStepId>('app_launch');
-  const [startupProgress, setStartupProgress] = useState(6);
+  const [cinematicStage, setCinematicStage] =
+    useState<CinematicStage>('launch');
+  const [initStepIndex, setInitStepIndex] = useState(0);
+  const [pendingDataNote, setPendingDataNote] = useState<string | null>(null);
+  const [startupProgress, setStartupProgress] = useState(4);
   const [startupPhase, setStartupPhase] =
     useState<SplashStagePhase>('launching');
-  const [startupStatusText, setStartupStatusText] = useState(
-    'Starting D Hub Studios...'
+  const [startupStatusText, setStartupStatusText] = useState<string>(
+    CINEMATIC_INIT_MESSAGES[0]
   );
+  const [dashboardInteractive, setDashboardInteractive] = useState(false);
   const [isOnline, setIsOnline] = useState<boolean>(() =>
     typeof navigator !== 'undefined' ? navigator.onLine !== false : true
   );
@@ -233,7 +271,6 @@ function DevTrackWorkspace() {
   const initialHashAppliedRef = useRef(false);
   const workspaceReadyRef = useRef(false);
   workspaceReadyRef.current = workspaceReady;
-  const logoAnimatedRef = useRef(false);
   const readinessChecksRef = useRef<{
     configValid: boolean;
     servicesInitialized: boolean;
@@ -245,7 +282,6 @@ function DevTrackWorkspace() {
     storageReady: false,
     dataSources: createInitialDataLoadingSources(),
   });
-  const finalizeTransitionRef = useRef<(() => void) | null>(null);
 
   const [projects, setProjects] = useState<Project[]>([]);
   const [ideas, setIdeas] = useState<Idea[]>([]);
@@ -260,10 +296,35 @@ function DevTrackWorkspace() {
     () => parseHashNav() ?? 'dashboard'
   );
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
+  const [quickCreateOpen, setQuickCreateOpen] = useState(false);
+  const quickCreateRef = useRef<HTMLDivElement | null>(null);
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   const [selectedIdeaId, setSelectedIdeaId] = useState<string | null>(null);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [globalSearchOpen, setGlobalSearchOpen] = useState(false);
+
+  useEffect(() => {
+    if (!quickCreateOpen) return;
+    const onOutside = (e: MouseEvent) => {
+      if (quickCreateRef.current && !quickCreateRef.current.contains(e.target as Node)) {
+        setQuickCreateOpen(false);
+      }
+    };
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setQuickCreateOpen(false);
+    };
+    document.addEventListener('mousedown', onOutside);
+    window.addEventListener('keydown', onEsc);
+    return () => {
+      document.removeEventListener('mousedown', onOutside);
+      window.removeEventListener('keydown', onEsc);
+    };
+  }, [quickCreateOpen]);
+
+  const toggleGroupCollapsed = (title: string) => {
+    setCollapsedGroups((prev) => ({ ...prev, [title]: !prev[title] }));
+  };
 
   // Modals
   const [projectModal, setProjectModal] = useState<{
@@ -339,29 +400,22 @@ function DevTrackWorkspace() {
 
   const isWorkspaceActive = Boolean(splashDone && workspaceReady);
 
-  const handleLogoAnimationComplete = useCallback(() => {
-    logoAnimatedRef.current = true;
-    finalizeTransitionRef.current?.();
-  }, []);
-
   const handleRetryStartup = useCallback(() => {
     setInitError(null);
     setInitErrorStepLabel(null);
     setDataError(null);
+    setPendingDataNote(null);
     setWorkspaceReady(false);
     workspaceReadyRef.current = false;
+    setDashboardInteractive(false);
     setSplashExiting(false);
     setSplashDone(false);
     setDataLoading(true);
-    setStartupStepId('initialization');
-    setStartupProgress(
-      computeRealStartupProgress(
-        'initialization',
-        createInitialDataLoadingSources()
-      )
-    );
+    setCinematicStage('initializing');
+    setInitStepIndex(1);
+    setStartupProgress(24);
     setStartupPhase('initializing');
-    setStartupStatusText(getStartupStep('initialization').message);
+    setStartupStatusText(CINEMATIC_INIT_MESSAGES[1]);
     setInitRetryNonce((n) => n + 1);
   }, []);
 
@@ -416,65 +470,78 @@ function DevTrackWorkspace() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isWorkspaceActive]);
 
-  // Real 8-step application startup orchestration (no fixed loading timers)
+  // 5-stage cinematic startup orchestration paired with immediate real initialization
   useEffect(() => {
     let active = true;
-    let isRetry = initRetryNonce > 0;
+    const isRetry = initRetryNonce > 0;
+    let stageTimerId = 0;
+    let stepIntervalId = 0;
+    let finalBeatTimerId = 0;
     let exitTimerId = 0;
+    let revealTimerId = 0;
     let loadTimeoutId = 0;
     let transitionStarted = false;
+    let failed = false;
+    let currentStage: CinematicStage = isRetry ? 'initializing' : 'launch';
+    let currentInitIdx = isRetry ? 1 : 0;
+    let reducedMotion = false;
     const unsubs: Array<() => void> = [];
 
     const clearTimers = () => {
+      window.clearTimeout(stageTimerId);
+      window.clearTimeout(stepIntervalId);
+      window.clearTimeout(finalBeatTimerId);
       window.clearTimeout(exitTimerId);
+      window.clearTimeout(revealTimerId);
       window.clearTimeout(loadTimeoutId);
     };
 
+    const syncProgress = () => {
+      if (!active || failed || transitionStarted) return;
+      const pct = computeCinematicProgress(
+        currentStage,
+        currentInitIdx,
+        readinessChecksRef.current
+      );
+      setStartupProgress(pct);
+    };
+
     const failStep = (stepId: StartupStepId, message: string) => {
-      if (!active || transitionStarted) return;
+      if (!active || transitionStarted || failed) return;
+      failed = true;
       clearTimers();
       const step = getStartupStep(stepId);
-      setStartupStepId(stepId);
       setStartupPhase('error');
       setStartupStatusText(`${step.label} failed`);
+      setPendingDataNote(null);
       setInitErrorStepLabel(step.label);
       setInitError(message);
       setDataLoading(false);
     };
 
-    const tryCompleteReadinessAndTransition = () => {
-      if (!active || transitionStarted || workspaceReadyRef.current) return;
-
+    const isAllReallyReady = () => {
       const checks = readinessChecksRef.current;
       const { allLoaded } = countResolvedDataSources(checks.dataSources);
-      if (
-        !checks.configValid ||
-        !checks.servicesInitialized ||
-        !checks.storageReady ||
-        !allLoaded
-      ) {
-        return;
-      }
-
-      // Step 7: Readiness Check
-      setStartupStepId('readiness_check');
-      setStartupPhase('verifying');
-      setStartupProgress(
-        computeRealStartupProgress('readiness_check', checks.dataSources)
+      return (
+        checks.configValid &&
+        checks.servicesInitialized &&
+        checks.storageReady &&
+        allLoaded
       );
-      setStartupStatusText(getStartupStep('readiness_check').message);
+    };
 
-      if (!logoAnimatedRef.current) {
-        // Wait only for the entrance logo animation frame to finish settling
+    const beginStage4ZoomThrough = () => {
+      if (!active || failed || transitionStarted || workspaceReadyRef.current) {
         return;
       }
 
+      const checks = readinessChecksRef.current;
       const result = runReadinessCheck({
         configValid: checks.configValid,
         servicesInitialized: checks.servicesInitialized,
         storageReady: checks.storageReady,
         dataSources: checks.dataSources,
-        logoAnimated: logoAnimatedRef.current,
+        logoAnimated: true,
       });
 
       if (!result.ready) {
@@ -485,29 +552,143 @@ function DevTrackWorkspace() {
         return;
       }
 
-      // Step 8: Dashboard Transition
       transitionStarted = true;
       clearTimers();
+      currentStage = 'transition';
+      setPendingDataNote(null);
       setDataLoading(false);
-      setStartupStepId('dashboard_transition');
+      setCinematicStage('transition');
+      setInitStepIndex(7);
       setStartupPhase('transitioning');
       setStartupProgress(100);
-      setStartupStatusText(getStartupStep('dashboard_transition').message);
+      setStartupStatusText(CINEMATIC_INIT_MESSAGES[7]);
+
+      // Mount dashboard underneath the dark obsidian splash before it dissolves
       setWorkspaceReady(true);
       workspaceReadyRef.current = true;
       setSplashExiting(true);
 
+      const exitMs = reducedMotion ? 260 : STAGE4_TRANSITION_MS;
       exitTimerId = window.setTimeout(() => {
         if (!active) return;
+        currentStage = 'reveal';
+        setCinematicStage('reveal');
         setStartupPhase('ready');
         setSplashDone(true);
-      }, SPLASH_EXIT_DURATION_MS);
+      }, exitMs);
+
+      const revealSettledMs = exitMs + (reducedMotion ? 80 : STAGE5_REVEAL_MS);
+      revealTimerId = window.setTimeout(() => {
+        if (!active) return;
+        setDashboardInteractive(true);
+      }, revealSettledMs);
     };
 
-    finalizeTransitionRef.current = tryCompleteReadinessAndTransition;
+    const updatePendingNote = () => {
+      if (!active || failed || transitionStarted) return;
+      if (currentStage === 'initializing' && currentInitIdx >= 4) {
+        const note = buildPendingDataNote(readinessChecksRef.current.dataSources);
+        setPendingDataNote(note || null);
+      } else {
+        setPendingDataNote(null);
+      }
+    };
+
+    const scheduleNextInitStep = () => {
+      window.clearTimeout(stepIntervalId);
+      if (!active || failed || transitionStarted) return;
+      if (currentStage !== 'initializing') return;
+
+      stepIntervalId = window.setTimeout(() => {
+        if (!active || failed || transitionStarted) return;
+
+        // Already at final message ("Almost Ready...") -> enter Stage 4 transition
+        if (currentInitIdx >= 7) {
+          if (isAllReallyReady()) {
+            beginStage4ZoomThrough();
+          }
+          return;
+        }
+
+        const nextIdx = currentInitIdx + 1;
+        const gateOk = isInitStepGateSatisfied(nextIdx, readinessChecksRef.current);
+
+        if (!gateOk) {
+          // Honestly hold at current step while real initialization or data loading finishes
+          updatePendingNote();
+          syncProgress();
+          scheduleNextInitStep();
+          return;
+        }
+
+        currentInitIdx = nextIdx;
+        setInitStepIndex(currentInitIdx);
+        setStartupStatusText(CINEMATIC_INIT_MESSAGES[currentInitIdx]);
+        setStartupPhase(
+          currentInitIdx === 7
+            ? 'verifying'
+            : currentInitIdx >= 4
+              ? 'loading_data'
+              : currentInitIdx === 3
+                ? 'storage'
+                : 'initializing'
+        );
+        updatePendingNote();
+        syncProgress();
+
+        if (currentInitIdx === 7) {
+          // Give "Almost Ready..." one clean cinematic beat before zoom-through
+          finalBeatTimerId = window.setTimeout(() => {
+            if (!active || failed || transitionStarted) return;
+            beginStage4ZoomThrough();
+          }, STAGE3_STEP_MS);
+        } else {
+          scheduleNextInitStep();
+        }
+      }, STAGE3_STEP_MS);
+    };
+
+    const enterStage3Initializing = (startIdx = 0) => {
+      if (!active || failed || transitionStarted) return;
+      currentStage = 'initializing';
+      currentInitIdx = startIdx;
+      setCinematicStage('initializing');
+      setInitStepIndex(startIdx);
+      setStartupPhase('initializing');
+      setStartupStatusText(CINEMATIC_INIT_MESSAGES[startIdx]);
+      syncProgress();
+      scheduleNextInitStep();
+    };
+
+    const onRealDataUpdated = () => {
+      if (!active || failed || transitionStarted) return;
+      syncProgress();
+      updatePendingNote();
+
+      if (isAllReallyReady()) {
+        setPendingDataNote(null);
+        // Under reduced motion, enter the dashboard right away with zero multi-second wait
+        if (reducedMotion) {
+          beginStage4ZoomThrough();
+          return;
+        }
+        // If Stage 3 was honestly holding on step 6 waiting for slow data, advance to "Almost Ready..." immediately
+        if (currentStage === 'initializing' && currentInitIdx === 6) {
+          window.clearTimeout(stepIntervalId);
+          currentInitIdx = 7;
+          setInitStepIndex(7);
+          setStartupPhase('verifying');
+          setStartupStatusText(CINEMATIC_INIT_MESSAGES[7]);
+          setStartupProgress(98);
+          finalBeatTimerId = window.setTimeout(() => {
+            if (!active || failed || transitionStarted) return;
+            beginStage4ZoomThrough();
+          }, 520);
+        }
+      }
+    };
 
     const runStartup = async () => {
-      // Reset per-attempt readiness state
       readinessChecksRef.current = {
         configValid: false,
         servicesInitialized: false,
@@ -518,56 +699,51 @@ function DevTrackWorkspace() {
       setDataError(null);
       setInitError(null);
       setInitErrorStepLabel(null);
+      setPendingDataNote(null);
+      setDashboardInteractive(false);
 
-      // Step 1: App Launch
       const env = detectLaunchEnvironment();
+      reducedMotion = env.prefersReducedMotion;
       setIsStandalonePwa(env.isStandalonePwa);
       setIsOnline(env.isOnline);
-      if (env.prefersReducedMotion) {
-        logoAnimatedRef.current = true;
-      }
 
-      if (!isRetry) {
-        setStartupStepId('app_launch');
+      // Start visual cinematic timeline immediately in parallel with real init
+      if (reducedMotion) {
+        currentStage = 'initializing';
+        currentInitIdx = 1;
+        setCinematicStage('initializing');
+        setInitStepIndex(1);
+        setStartupPhase('initializing');
+        setStartupStatusText(CINEMATIC_INIT_MESSAGES[1]);
+      } else if (isRetry) {
+        enterStage3Initializing(1);
+      } else {
+        // Stage 1: Application Launch (0 -> 1.6s)
+        currentStage = 'launch';
+        currentInitIdx = 0;
+        setCinematicStage('launch');
+        setInitStepIndex(0);
         setStartupPhase('launching');
-        setStartupProgress(
-          computeRealStartupProgress(
-            'app_launch',
-            readinessChecksRef.current.dataSources
-          )
-        );
-        setStartupStatusText(getStartupStep('app_launch').message);
+        setStartupStatusText(CINEMATIC_INIT_MESSAGES[0]);
+        setStartupProgress(4);
 
-        // Step 2: Splash Screen
-        setStartupStepId('splash_screen');
-        setStartupProgress(
-          computeRealStartupProgress(
-            'splash_screen',
-            readinessChecksRef.current.dataSources
-          )
-        );
+        stageTimerId = window.setTimeout(() => {
+          if (!active || failed || transitionStarted) return;
+          // Stage 2: Logo Zoom-In (1.6s -> 3.6s)
+          currentStage = 'zoom_in';
+          setCinematicStage('zoom_in');
+          setStartupPhase('zoom_in');
+          syncProgress();
 
-        // Step 3: Logo Animation (runs in parallel with initialization below)
-        setStartupStepId('logo_animation');
-        setStartupProgress(
-          computeRealStartupProgress(
-            'logo_animation',
-            readinessChecksRef.current.dataSources
-          )
-        );
+          stageTimerId = window.setTimeout(() => {
+            if (!active || failed || transitionStarted) return;
+            // Stage 3: Sequential Application Initialization (8 messages)
+            enterStage3Initializing(0);
+          }, STAGE2_ZOOM_IN_MS);
+        }, STAGE1_LAUNCH_MS);
       }
 
-      // Step 4: Initialization (config + essential client services)
-      setStartupStepId('initialization');
-      setStartupPhase('initializing');
-      setStartupProgress(
-        computeRealStartupProgress(
-          'initialization',
-          readinessChecksRef.current.dataSources
-        )
-      );
-      setStartupStatusText(getStartupStep('initialization').message);
-
+      // REAL INITIALIZATION (runs immediately at t = 0, never delayed by cinematic stages)
       const configCheck = validateFirebaseConfig();
       if (!configCheck.ok) {
         failStep(
@@ -577,11 +753,13 @@ function DevTrackWorkspace() {
         return;
       }
       readinessChecksRef.current.configValid = true;
+      syncProgress();
 
       try {
         loadAudioFeedbackSettings();
         setDisplayName(loadPersonalDisplayName());
         readinessChecksRef.current.servicesInitialized = true;
+        syncProgress();
       } catch (err) {
         failStep(
           'initialization',
@@ -590,18 +768,7 @@ function DevTrackWorkspace() {
         return;
       }
 
-      if (!active) return;
-
-      // Step 5: Storage Initialization (Firebase + local storage)
-      setStartupStepId('storage_initialization');
-      setStartupPhase('storage');
-      setStartupProgress(
-        computeRealStartupProgress(
-          'storage_initialization',
-          readinessChecksRef.current.dataSources
-        )
-      );
-      setStartupStatusText(getStartupStep('storage_initialization').message);
+      if (!active || failed) return;
 
       probeLocalStorage();
       const storageCheck = verifyStorageServices();
@@ -614,7 +781,7 @@ function DevTrackWorkspace() {
       }
 
       const connection = await testConnection({ force: isRetry });
-      if (!active) return;
+      if (!active || failed) return;
       if (!connection.ok && connection.offline && !env.isOnline) {
         failStep(
           'storage_initialization',
@@ -624,22 +791,10 @@ function DevTrackWorkspace() {
       }
 
       readinessChecksRef.current.storageReady = true;
-
-      // Step 6: Data Loading (real parallel Firestore subscriptions + metadata)
-      setStartupStepId('data_loading');
-      setStartupPhase('loading_data');
-      setStartupProgress(
-        computeRealStartupProgress(
-          'data_loading',
-          readinessChecksRef.current.dataSources
-        )
-      );
-      setStartupStatusText(
-        buildDataLoadingMessage(readinessChecksRef.current.dataSources)
-      );
+      syncProgress();
 
       loadTimeoutId = window.setTimeout(() => {
-        if (!active || transitionStarted || workspaceReadyRef.current) return;
+        if (!active || transitionStarted || workspaceReadyRef.current || failed) return;
         failStep(
           'data_loading',
           'Loading your workspace data timed out. Please check your connection and try again.'
@@ -651,12 +806,7 @@ function DevTrackWorkspace() {
         const sources = readinessChecksRef.current.dataSources;
         if (sources[key]) return;
         sources[key] = true;
-
-        if (!workspaceReadyRef.current && !transitionStarted) {
-          setStartupProgress(computeRealStartupProgress('data_loading', sources));
-          setStartupStatusText(buildDataLoadingMessage(sources));
-          tryCompleteReadinessAndTransition();
-        }
+        onRealDataUpdated();
       };
 
       const onSubError = (sourceLabel: string, err: Error) => {
@@ -750,7 +900,6 @@ function DevTrackWorkspace() {
 
     return () => {
       active = false;
-      finalizeTransitionRef.current = null;
       clearTimers();
       for (const unsub of unsubs) {
         try {
@@ -838,18 +987,30 @@ function DevTrackWorkspace() {
     [ideas, selectedIdeaId]
   );
 
+  const totalStorageBytes = useMemo(
+    () => attachments.reduce((sum, a) => sum + (a.fileSize || 0), 0),
+    [attachments]
+  );
+
   const navGroups: { title: string; items: NavGroupItem[] }[] = useMemo(
     () => [
       {
-        title: 'Overview',
+        title: 'WORKSPACE',
         items: [
           { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
           { id: 'project_overview', label: 'Project Overview', icon: Layers },
-          { id: 'project_updates', label: 'Project Updates', icon: History },
+          {
+            id: 'projects_all',
+            label: 'All Projects',
+            count: projects.length,
+            icon: FolderKanban,
+          },
+          { id: 'ideas', label: 'Project Ideas', count: ideas.length, icon: Lightbulb },
+          { id: 'projects_timeline', label: 'Project Timeline', icon: CalendarRange },
         ],
       },
       {
-        title: 'Projects & Tracking',
+        title: 'PROJECT MANAGEMENT',
         items: [
           {
             id: 'projects_in_progress',
@@ -875,23 +1036,16 @@ function DevTrackWorkspace() {
             count: projects.filter((p) => p.status === 'upcoming').length,
             icon: CalendarClock,
           },
-          { id: 'projects_timeline', label: 'Project Timeline', icon: CalendarRange },
           {
             id: 'tasks_activities',
             label: 'Tasks & Activities',
             count: activities.length,
             icon: Activity,
           },
-          { id: 'reports_analytics', label: 'Reports & Analytics', icon: BarChart3 },
-          {
-            id: 'projects_all',
-            label: 'All Projects',
-            count: projects.length,
-            icon: FolderKanban,
-          },
           { id: 'kanban', label: 'Workflow Board', icon: Kanban },
-          { id: 'ideas', label: 'Project Ideas', count: ideas.length, icon: Lightbulb },
+          { id: 'project_updates', label: 'Project Updates', icon: History },
           { id: 'calendar', label: 'Project Calendar', icon: CalendarDays },
+          { id: 'reports_analytics', label: 'Reports & Analytics', icon: BarChart3 },
           {
             id: 'projects_archived',
             label: 'Archived',
@@ -901,7 +1055,22 @@ function DevTrackWorkspace() {
         ],
       },
       {
-        title: 'Creative Studio',
+        title: 'KNOWLEDGE & RESOURCES',
+        items: [
+          { id: 'resources_docs', label: 'Documentation', icon: BookOpen },
+          { id: 'resources_library', label: 'Research Library', icon: Library },
+          { id: 'resources_references', label: 'Technical References', icon: Code2 },
+          {
+            id: 'resources_files',
+            label: 'Files & Assets',
+            count: attachments.length,
+            icon: FolderOpen,
+          },
+          { id: 'resources_downloads', label: 'Downloads', icon: Download },
+        ],
+      },
+      {
+        title: 'CREATIVE STUDIO',
         items: [
           {
             id: 'studio_3d',
@@ -909,31 +1078,35 @@ function DevTrackWorkspace() {
             count: studioScenes.length > 0 ? studioScenes.length : undefined,
             icon: Box,
           },
+          { id: 'studio_animation', label: 'Animation Studio', icon: Film },
+          { id: 'studio_assets', label: 'Creative Assets', icon: Boxes },
         ],
       },
       {
-        title: 'Settings & Workspace',
+        title: 'SYSTEM',
         items: [
           {
             id: 'settings_profile',
-            label: 'Profile & Settings',
+            label: 'Settings',
             icon: Settings,
           },
-          { id: 'settings_permissions', label: 'Permissions', icon: Shield },
+          { id: 'storage_management', label: 'Storage Management', icon: HardDrive },
           { id: 'backup', label: 'Backup & Restore', icon: DatabaseBackup },
+          { id: 'settings_permissions', label: 'Permissions', icon: Shield },
           {
             id: 'trash',
             label: 'Trash',
             count: trashItems.length,
             icon: Trash2,
           },
-          { id: 'settings_about', label: 'About', icon: Info },
+          { id: 'settings_about', label: 'About DH Studio', icon: Info },
         ],
       },
     ],
     [
       projects,
       ideas,
+      attachments.length,
       activities.length,
       trashItems,
       studioScenes.length,
@@ -1385,16 +1558,17 @@ function DevTrackWorkspace() {
       {!splashDone && (
         <SplashScreen
           key="dhub-startup-splash"
+          cinematicStage={cinematicStage}
+          initStepIndex={initStepIndex}
           progress={startupProgress}
-          currentStepId={startupStepId}
           statusText={startupStatusText}
+          pendingDataNote={pendingDataNote}
           stagePhase={startupPhase}
           isOnline={isOnline}
           isStandalonePwa={isStandalonePwa}
           errorStepLabel={initErrorStepLabel}
           errorMessage={initError}
           onRetry={handleRetryStartup}
-          onLogoAnimationComplete={handleLogoAnimationComplete}
           exiting={splashExiting}
         />
       )}
@@ -1402,10 +1576,10 @@ function DevTrackWorkspace() {
   );
 
   const sidebarContent = (
-    <div className="flex flex-col h-full bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800">
+    <div className="flex flex-col h-full bg-white/95 dark:bg-[#0C120F]/95 backdrop-blur-xl border-r border-slate-200 dark:border-white/[0.06]">
       {/* Brand + Collapse Toggle */}
       <div
-        className={`h-14 border-b border-slate-200 dark:border-slate-800 flex items-center shrink-0 ${
+        className={`h-16 border-b border-slate-200 dark:border-white/[0.06] flex items-center shrink-0 ${
           sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-4'
         }`}
       >
@@ -1415,7 +1589,7 @@ function DevTrackWorkspace() {
             onClick={() => handleNavigate('dashboard')}
             className="text-left cursor-pointer min-w-0"
           >
-            <DHubLogo size="sm" showWordmark subtitle={workspaceSubtitle} />
+            <DHubLogo size="sm" showWordmark subtitle="INNOVATE" />
           </button>
         )}
         <button
@@ -1423,7 +1597,7 @@ function DevTrackWorkspace() {
           onClick={() => setSidebarCollapsed((c) => !c)}
           title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-slate-400 dark:text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer shrink-0"
+          className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-slate-400 dark:text-[#929E98] hover:text-slate-900 dark:hover:text-[#F5F7F6] hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors cursor-pointer shrink-0"
         >
           {sidebarCollapsed ? (
             <ChevronRight className="w-4 h-4" />
@@ -1433,84 +1607,113 @@ function DevTrackWorkspace() {
         </button>
       </div>
 
-      {/* Navigation Links */}
+      {/* Collapsible Navigation Groups */}
       <nav
         aria-label="Primary sidebar navigation"
-        className="flex-1 overflow-y-auto p-3 space-y-5"
+        className="flex-1 overflow-y-auto px-3 py-4 space-y-4"
       >
-        {navGroups.map((group) => (
-          <div key={group.title} className="space-y-1">
-            {!sidebarCollapsed && (
-              <p className="px-3 text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
-                {group.title}
-              </p>
-            )}
-            <div className="space-y-0.5">
-              {group.items.map((item) => {
-                const Icon = item.icon;
-                const isActive =
-                  !selectedProject && !selectedIdea && activeNav === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    title={
-                      typeof item.count === 'number'
-                        ? `${item.label} (${item.count})`
-                        : item.label
-                    }
-                    onClick={() => handleNavigate(item.id)}
-                    className={`w-full flex items-center gap-2 px-3 py-2 text-sm rounded-lg transition-colors cursor-pointer ${
-                      sidebarCollapsed ? 'justify-center' : 'justify-between'
-                    } ${
-                      isActive
-                        ? 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 font-semibold'
-                        : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-100 font-medium'
+        {navGroups.map((group) => {
+          const isCollapsedGroup = Boolean(collapsedGroups[group.title]);
+          return (
+            <div key={group.title} className="space-y-1">
+              {!sidebarCollapsed && (
+                <button
+                  type="button"
+                  onClick={() => toggleGroupCollapsed(group.title)}
+                  aria-expanded={!isCollapsedGroup}
+                  className="w-full flex items-center justify-between px-2.5 py-1 text-[10px] font-bold text-slate-400 dark:text-[#929E98]/80 hover:text-slate-700 dark:hover:text-[#F5F7F6] uppercase tracking-[0.14em] transition-colors cursor-pointer"
+                >
+                  <span className="truncate">{group.title}</span>
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 shrink-0 transition-transform duration-200 ${
+                      isCollapsedGroup ? '-rotate-90' : ''
                     }`}
-                  >
-                    <span className="flex items-center gap-2.5 min-w-0">
-                      <Icon
-                        className={`w-4 h-4 shrink-0 ${
-                          isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-400 dark:text-slate-500'
-                        }`}
-                      />
-                      {!sidebarCollapsed && (
-                        <span className="truncate">{item.label}</span>
-                      )}
-                    </span>
-                    {!sidebarCollapsed && typeof item.count === 'number' && (
-                      <span
-                        className={`text-xs font-mono tabular-nums shrink-0 ${
-                          isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-400 dark:text-slate-500'
+                  />
+                </button>
+              )}
+              {(!isCollapsedGroup || sidebarCollapsed) && (
+                <div className="space-y-0.5">
+                  {group.items.map((item) => {
+                    const Icon = item.icon;
+                    const isActive =
+                      !selectedProject && !selectedIdea && activeNav === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        title={
+                          typeof item.count === 'number'
+                            ? `${item.label} (${item.count})`
+                            : item.label
+                        }
+                        onClick={() => handleNavigate(item.id)}
+                        className={`relative w-full flex items-center gap-2 px-3 py-2 text-[13px] rounded-xl transition-all cursor-pointer ${
+                          sidebarCollapsed ? 'justify-center' : 'justify-between'
+                        } ${
+                          isActive
+                            ? 'bg-[#00D995]/[0.12] text-[#00734F] dark:text-[#00D995] font-semibold'
+                            : 'text-slate-600 dark:text-[#929E98] hover:bg-slate-100 dark:hover:bg-white/[0.05] hover:text-slate-900 dark:hover:text-[#F5F7F6] font-medium'
                         }`}
                       >
-                        {item.count}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
+                        {isActive && !sidebarCollapsed && (
+                          <span
+                            aria-hidden="true"
+                            className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-[#00D995]"
+                          />
+                        )}
+                        <span className="flex items-center gap-2.5 min-w-0">
+                          <Icon
+                            className={`w-4 h-4 shrink-0 ${
+                              isActive
+                                ? 'text-[#00825A] dark:text-[#00D995]'
+                                : 'text-slate-400 dark:text-[#929E98]/80'
+                            }`}
+                          />
+                          {!sidebarCollapsed && (
+                            <span className="truncate">{item.label}</span>
+                          )}
+                        </span>
+                        {!sidebarCollapsed && typeof item.count === 'number' && (
+                          <span
+                            className={`text-[11px] font-mono tabular-nums shrink-0 ${
+                              isActive
+                                ? 'text-[#00825A] dark:text-[#00D995]'
+                                : 'text-slate-400 dark:text-[#929E98]/70'
+                            }`}
+                          >
+                            {item.count}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
-          </div>
-        ))}
-
+          );
+        })}
       </nav>
 
       {/* Personal Workspace Footer */}
-      <div className="p-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 shrink-0">
+      <div className="p-3 border-t border-slate-200 dark:border-white/[0.06] shrink-0">
         {!sidebarCollapsed ? (
           <button
             type="button"
             onClick={() => handleNavigate('settings_profile')}
             title="Open Profile & Settings"
-            className="flex-1 min-w-0 text-left px-2 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            className="w-full flex items-center gap-2.5 text-left px-2.5 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-white/[0.05] transition-colors cursor-pointer"
           >
-            <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
-              {displayName || DEFAULT_PERSONAL_WORKSPACE_NAME}
-            </p>
-            <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
-              Personal Workspace
-            </p>
+            <span className="w-8 h-8 rounded-lg bg-[#00D995]/15 text-[#00825A] dark:text-[#00D995] flex items-center justify-center shrink-0">
+              <User className="w-4 h-4" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-xs font-semibold text-slate-900 dark:text-[#F5F7F6] truncate">
+                {displayName || DEFAULT_PERSONAL_WORKSPACE_NAME}
+              </span>
+              <span className="block text-[11px] text-slate-500 dark:text-[#929E98] truncate">
+                Personal Workspace
+              </span>
+            </span>
           </button>
         ) : (
           <button
@@ -1518,7 +1721,7 @@ function DevTrackWorkspace() {
             onClick={() => handleNavigate('settings_profile')}
             title="Open Profile & Settings"
             aria-label="Open Profile & Settings"
-            className="p-2 text-slate-400 dark:text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer mx-auto"
+            className="p-2 text-slate-400 dark:text-[#929E98] hover:text-[#00D995] hover:bg-slate-100 dark:hover:bg-white/[0.06] rounded-xl transition-colors cursor-pointer mx-auto flex"
           >
             <Settings className="w-4 h-4" />
           </button>
@@ -1535,12 +1738,16 @@ function DevTrackWorkspace() {
       const projectAttachments = attachments.filter(
         (a) => a.parentType === 'project' && a.parentId === selectedProject.id
       );
+      const projectActivities = activities.filter(
+        (a) => a.entityType === 'project' && a.entityId === selectedProject.id
+      );
       return (
         <ProjectDetailView
           ownerId={PERSONAL_OWNER_ID}
           project={selectedProject}
           sourceIdea={sourceIdea}
           attachments={projectAttachments}
+          activities={projectActivities}
           uploadProgress={uploadProgress}
           onBack={() => setSelectedProjectId(null)}
           onEdit={() =>
@@ -1618,8 +1825,10 @@ function DevTrackWorkspace() {
       case 'dashboard':
         return (
           <DashboardView
+            ownerId={PERSONAL_OWNER_ID}
             projects={projects}
             activities={activities}
+            attachments={attachments}
             loading={dataLoading}
             onNavigate={handleNavigate}
             onSelectProject={openProjectDetail}
@@ -1631,6 +1840,9 @@ function DevTrackWorkspace() {
               })
             }
             onAddIdea={() => setIdeaModal({ open: true, mode: 'create' })}
+            onUploadResource={() => handleNavigate('resources_files')}
+            onOpenSearch={() => setGlobalSearchOpen(true)}
+            onError={(msg) => pushToast('error', msg)}
           />
         );
       case 'project_overview':
@@ -1681,6 +1893,8 @@ function DevTrackWorkspace() {
             attachments={attachments}
             loading={dataLoading}
             onSelectProject={openProjectDetail}
+            onSuccess={(msg) => pushToast('success', msg)}
+            onError={(msg) => pushToast('error', msg)}
           />
         );
       case 'ideas':
@@ -1904,7 +2118,62 @@ function DevTrackWorkspace() {
             onError={(msg) => pushToast('error', msg)}
           />
         );
+      case 'resources_docs':
+      case 'resources_library':
+      case 'resources_references':
+      case 'resources_files':
+      case 'resources_downloads': {
+        const modeMap = {
+          resources_docs: 'docs',
+          resources_library: 'library',
+          resources_references: 'references',
+          resources_files: 'files',
+          resources_downloads: 'downloads',
+        } as const;
+        return (
+          <ResourcesHubView
+            mode={modeMap[activeNav]}
+            ownerId={PERSONAL_OWNER_ID}
+            projects={projects}
+            ideas={ideas}
+            attachments={attachments}
+            uploadProgress={uploadProgress}
+            onUploadToParent={handleUploadAttachmentsToParent}
+            onDeleteAttachment={handleDeleteSingleAttachment}
+            onOpenProject={openProjectDetail}
+            onOpenIdea={openIdeaDetail}
+            onCreateProject={() =>
+              setProjectModal({
+                open: true,
+                mode: 'create',
+                defaultStatus: 'in_progress',
+              })
+            }
+            onPauseUpload={handlePauseUpload}
+            onResumeUpload={handleResumeUpload}
+            onCancelUpload={handleCancelUpload}
+            onRetryUpload={(key) => void handleRetryUpload(key)}
+            onDismissUpload={handleDismissUpload}
+            onSuccess={(msg) => pushToast('success', msg)}
+            onError={(msg) => pushToast('error', msg)}
+          />
+        );
+      }
+      case 'storage_management':
+        return (
+          <StorageManagementView
+            projects={projects}
+            ideas={ideas}
+            attachments={attachments}
+            trashItems={trashItems}
+            studioScenes={studioScenes}
+            onNavigate={handleNavigate}
+            onSelectProject={openProjectDetail}
+          />
+        );
       case 'studio_3d':
+      case 'studio_animation':
+      case 'studio_assets':
         return (
           <StudioView
             projects={projects}
@@ -1947,97 +2216,229 @@ function DevTrackWorkspace() {
     !selectedIdea &&
     !mobilePrimaryTabs.some((tab) => tab.id === activeNav);
 
+  const isStudioRoute =
+    !selectedProject &&
+    !selectedIdea &&
+    (activeNav === 'studio_3d' ||
+      activeNav === 'studio_animation' ||
+      activeNav === 'studio_assets');
+
   // Strictly prevent rendering the dashboard DOM before essential initialization & readiness complete
   return (
     <>
       {workspaceReady && (
         <motion.div
-          initial={splashDone ? false : { opacity: 0, scale: 0.985 }}
+          initial={dashboardInteractive ? false : { opacity: 0, scale: 0.96 }}
           animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.36, ease: [0.16, 1, 0.3, 1] }}
-          className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex"
+          transition={{
+            duration: STAGE5_REVEAL_MS / 1000,
+            delay: splashExiting ? 0.34 : 0,
+            ease: [0.16, 1, 0.3, 1],
+          }}
+          className={`min-h-screen bg-[#F4F7F5] dark:bg-[#080B0A] dh-ambient-backdrop text-slate-900 dark:text-[#F5F7F6] flex ${
+            splashDone ? 'pointer-events-auto' : 'pointer-events-none'
+          }`}
         >
       {/* Desktop Fixed Collapsible Sidebar */}
-      <aside
-        className={`hidden lg:block shrink-0 sticky top-0 h-screen transition-[width] duration-200 ${
-          sidebarCollapsed ? 'w-[72px]' : 'w-64'
+      <motion.aside
+        initial={dashboardInteractive ? false : { opacity: 0, x: -16 }}
+        animate={{ opacity: 1, x: 0 }}
+        transition={{
+          duration: 0.52,
+          delay: splashExiting ? 0.42 : 0,
+          ease: [0.16, 1, 0.3, 1],
+        }}
+        className={`hidden lg:block shrink-0 sticky top-0 h-screen transition-[width] duration-200 z-20 ${
+          sidebarCollapsed ? 'w-[76px]' : 'w-64'
         }`}
       >
         {sidebarContent}
-      </aside>
+      </motion.aside>
 
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Desktop Sticky Header */}
-        <header className="hidden lg:flex sticky top-0 z-30 h-14 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-6 items-center justify-between gap-4">
-          <button
-            type="button"
-            onClick={() => setGlobalSearchOpen(true)}
-            className="flex-1 max-w-md flex items-center justify-between gap-3 px-3.5 h-9 text-sm text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/60 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 rounded-lg transition-colors cursor-pointer"
-          >
-            <span className="inline-flex items-center gap-2 truncate">
-              <Search className="w-4 h-4 text-slate-400 dark:text-slate-500 shrink-0" />
-              <span className="truncate">
-                Search projects and ideas...
+        <motion.header
+          initial={dashboardInteractive ? false : { opacity: 0, y: -12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{
+            duration: 0.48,
+            delay: splashExiting ? 0.48 : 0,
+            ease: [0.16, 1, 0.3, 1],
+          }}
+          className="hidden lg:flex sticky top-0 z-30 h-16 bg-white/85 dark:bg-[#0C120F]/85 backdrop-blur-xl border-b border-slate-200 dark:border-white/[0.06] px-6 items-center justify-between gap-4"
+        >
+          <div className="flex items-center gap-4 flex-1 min-w-0">
+            {sidebarCollapsed && (
+              <button
+                type="button"
+                onClick={() => handleNavigate('dashboard')}
+                className="cursor-pointer shrink-0"
+              >
+                <DHubLogo size="sm" showWordmark />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setGlobalSearchOpen(true)}
+              className="flex-1 max-w-md flex items-center justify-between gap-3 px-3.5 h-10 text-sm text-slate-500 dark:text-[#929E98] bg-slate-100/80 dark:bg-[#101613] hover:bg-slate-200/70 dark:hover:bg-[#141D19] border border-slate-200 dark:border-white/[0.07] rounded-xl transition-colors cursor-pointer"
+            >
+              <span className="inline-flex items-center gap-2 truncate">
+                <Search className="w-4 h-4 text-slate-400 dark:text-[#929E98] shrink-0" />
+                <span className="truncate">
+                  Search projects, ideas, resources...
+                </span>
               </span>
-            </span>
-            <kbd className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 shrink-0">
-              Ctrl K
-            </kbd>
-          </button>
-
-          <div className="flex items-center gap-2.5 shrink-0">
-            <PWAInstallButton variant="header" />
-            <ThemeToggle variant="header" />
-            <button
-              type="button"
-              onClick={() => setIdeaModal({ open: true, mode: 'create' })}
-              className="inline-flex items-center gap-1.5 px-3.5 h-9 text-xs font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-colors cursor-pointer whitespace-nowrap"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              Add Idea
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                setProjectModal({
-                  open: true,
-                  mode: 'create',
-                  defaultStatus: 'in_progress',
-                })
-              }
-              className="inline-flex items-center gap-1.5 px-3.5 h-9 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              Add Project
+              <kbd className="text-[11px] font-mono px-1.5 py-0.5 rounded-md bg-white dark:bg-[#141D19] border border-slate-200 dark:border-white/[0.08] text-slate-500 dark:text-[#929E98] shrink-0">
+                Ctrl K
+              </kbd>
             </button>
           </div>
-        </header>
+
+          <div className="flex items-center gap-2 shrink-0">
+            {/* Live Storage Indicator */}
+            <button
+              type="button"
+              onClick={() => handleNavigate('storage_management')}
+              title="Open Storage Management"
+              className="hidden xl:inline-flex items-center gap-1.5 px-3 h-9 text-xs font-mono tabular-nums text-slate-600 dark:text-[#929E98] hover:text-[#00825A] dark:hover:text-[#00D995] bg-slate-100/80 dark:bg-[#101613] border border-slate-200 dark:border-white/[0.07] rounded-xl transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <HardDrive className="w-3.5 h-3.5 shrink-0" />
+              <span>{formatBytes(totalStorageBytes)}</span>
+            </button>
+
+            <PWAInstallButton variant="header" />
+            <ThemeToggle variant="header" />
+
+            {/* Quick Create Dropdown */}
+            <div ref={quickCreateRef} className="relative">
+              <button
+                type="button"
+                aria-haspopup="menu"
+                aria-expanded={quickCreateOpen}
+                onClick={() => setQuickCreateOpen((v) => !v)}
+                className="inline-flex items-center gap-1.5 px-3.5 h-9 text-xs font-bold text-[#051510] bg-[#00D995] hover:bg-[#1ceba8] rounded-xl transition-colors cursor-pointer whitespace-nowrap shadow-[0_6px_20px_-6px_rgba(0,217,149,0.5)]"
+              >
+                <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+                Quick Create
+                <ChevronDown className="w-3.5 h-3.5" />
+              </button>
+
+              {quickCreateOpen && (
+                <div
+                  role="menu"
+                  className="absolute right-0 mt-2 w-56 rounded-2xl bg-white dark:bg-[#141D19] border border-slate-200 dark:border-white/[0.1] shadow-2xl p-1.5 z-50"
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setQuickCreateOpen(false);
+                      setProjectModal({
+                        open: true,
+                        mode: 'create',
+                        defaultStatus: 'in_progress',
+                      });
+                    }}
+                    className="w-full flex items-center gap-2.5 px-3 py-2.5 text-xs font-medium text-slate-800 dark:text-[#F5F7F6] hover:bg-slate-100 dark:hover:bg-white/[0.06] rounded-xl cursor-pointer"
+                  >
+                    <FolderKanban className="w-4 h-4 text-[#00D995]" />
+                    New Project
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setQuickCreateOpen(false);
+                      setIdeaModal({ open: true, mode: 'create' });
+                    }}
+                    className="w-full flex items-center gap-2.5 px-3 py-2.5 text-xs font-medium text-slate-800 dark:text-[#F5F7F6] hover:bg-slate-100 dark:hover:bg-white/[0.06] rounded-xl cursor-pointer"
+                  >
+                    <Lightbulb className="w-4 h-4 text-[#00BFA5]" />
+                    New Idea
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setQuickCreateOpen(false);
+                      handleNavigate('resources_files');
+                    }}
+                    className="w-full flex items-center gap-2.5 px-3 py-2.5 text-xs font-medium text-slate-800 dark:text-[#F5F7F6] hover:bg-slate-100 dark:hover:bg-white/[0.06] rounded-xl cursor-pointer"
+                  >
+                    <Upload className="w-4 h-4 text-[#00D995]" />
+                    Upload Resource
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setQuickCreateOpen(false);
+                      handleNavigate('studio_3d');
+                    }}
+                    className="w-full flex items-center gap-2.5 px-3 py-2.5 text-xs font-medium text-slate-800 dark:text-[#F5F7F6] hover:bg-slate-100 dark:hover:bg-white/[0.06] rounded-xl cursor-pointer"
+                  >
+                    <Box className="w-4 h-4 text-[#00BFA5]" />
+                    Launch 3D Studio
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Subtle Personal Workspace Indicator */}
+            <button
+              type="button"
+              onClick={() => handleNavigate('settings_profile')}
+              title="Personal Workspace Settings"
+              className="hidden 2xl:inline-flex items-center gap-2 pl-2 pr-3 h-9 rounded-xl text-xs font-medium text-slate-700 dark:text-[#F5F7F6] hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <span className="w-6 h-6 rounded-lg bg-[#00D995]/15 text-[#00825A] dark:text-[#00D995] flex items-center justify-center">
+                <User className="w-3.5 h-3.5" />
+              </span>
+              <span className="max-w-[140px] truncate">{workspaceSubtitle}</span>
+            </button>
+          </div>
+        </motion.header>
 
         {/* Mobile Sticky Top Bar */}
-        <header className="lg:hidden sticky top-0 z-30 min-h-14 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-3.5 sm:px-5 py-2 flex items-center justify-between gap-2.5 sm:gap-3">
-          <button
-            type="button"
-            onClick={() => handleNavigate('dashboard')}
-            className="flex-1 min-w-0 flex items-center mr-3 min-h-[44px] py-0.5 text-left cursor-pointer"
-          >
-            <DHubLogo
-              size="sm"
-              showWordmark
-              subtitle={workspaceSubtitle}
-            />
-          </button>
+        <motion.header
+          initial={dashboardInteractive ? false : { opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{
+            duration: 0.48,
+            delay: splashExiting ? 0.46 : 0,
+            ease: [0.16, 1, 0.3, 1],
+          }}
+          className="lg:hidden sticky top-0 z-30 min-h-14 bg-white/90 dark:bg-[#0C120F]/90 backdrop-blur-xl border-b border-slate-200 dark:border-white/[0.06] px-3 sm:px-5 py-2 flex items-center justify-between gap-2"
+        >
+          <div className="flex items-center gap-1.5 min-w-0 flex-1">
+            <button
+              type="button"
+              onClick={() => setMoreMenuOpen(true)}
+              aria-label="Open navigation menu"
+              className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-xl text-slate-700 dark:text-[#F5F7F6] hover:bg-slate-100 dark:hover:bg-white/[0.06] cursor-pointer shrink-0"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => handleNavigate('dashboard')}
+              className="min-w-0 flex items-center min-h-[40px] text-left cursor-pointer"
+            >
+              <DHubLogo size="sm" showWordmark />
+            </button>
+          </div>
 
-          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+          <div className="flex items-center gap-1 shrink-0">
             <PWAInstallButton variant="compact" />
             <ThemeToggle variant="compact" />
             <button
               type="button"
               onClick={() => setGlobalSearchOpen(true)}
               aria-label="Open global search"
-              className="min-w-[40px] min-h-[40px] sm:min-w-[44px] sm:min-h-[44px] inline-flex items-center justify-center text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
+              className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center text-slate-700 dark:text-[#F5F7F6] hover:bg-slate-100 dark:hover:bg-white/[0.06] rounded-xl transition-colors cursor-pointer"
             >
-              <Search className="w-5 h-5" />
+              <Search className="w-4 h-4" />
             </button>
             <button
               type="button"
@@ -2048,40 +2449,50 @@ function DevTrackWorkspace() {
                   defaultStatus: 'in_progress',
                 })
               }
-              className="inline-flex items-center justify-center gap-1 px-2.5 sm:px-3 min-h-[38px] sm:min-h-[40px] text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+              aria-label="New project"
+              className="inline-flex items-center justify-center gap-1 px-2.5 min-h-[38px] text-xs font-bold text-[#051510] bg-[#00D995] hover:bg-[#1ceba8] rounded-xl transition-colors cursor-pointer whitespace-nowrap"
             >
-              <Plus className="w-3.5 h-3.5" />
-              Project
+              <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+              <span className="hidden xs:inline">New</span>
             </button>
           </div>
-        </header>
+        </motion.header>
 
-        <main
+        <motion.main
+          initial={dashboardInteractive ? false : { opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{
+            duration: 0.56,
+            delay: splashExiting ? 0.52 : 0,
+            ease: [0.16, 1, 0.3, 1],
+          }}
           className={
-            !selectedProject && !selectedIdea && activeNav === 'studio_3d'
-              ? 'w-full h-[calc(100dvh-7.5rem)] lg:h-[calc(100dvh-3.5rem)] min-h-[540px] min-w-0 flex flex-col overflow-hidden'
-              : 'flex-1 min-w-0 p-4 sm:p-6 lg:p-8 pb-6 lg:pb-10 max-w-6xl w-full mx-auto'
+            isStudioRoute
+              ? 'w-full h-[calc(100dvh-7.5rem)] lg:h-[calc(100dvh-4rem)] min-h-[540px] min-w-0 flex flex-col overflow-hidden'
+              : 'flex-1 min-w-0 p-4 sm:p-6 lg:p-8 pb-24 lg:pb-10 max-w-7xl w-full mx-auto'
           }
         >
           {dataError && (
-            <div className="mb-6 p-4 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800/70 flex items-start gap-3 text-sm text-red-700 dark:text-red-300">
+            <div className="mb-6 p-4 rounded-xl bg-red-500/10 border border-red-500/25 flex items-start gap-3 text-sm text-red-700 dark:text-red-300">
               <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
               <span>{dataError}</span>
             </div>
           )}
 
           {renderMainContent()}
-        </main>
+        </motion.main>
 
-        {!( !selectedProject && !selectedIdea && activeNav === 'studio_3d') && (
-          <FooterCopyright variant="workspace" />
+        {!isStudioRoute && (
+          <div className="pb-16 lg:pb-0">
+            <FooterCopyright variant="workspace" />
+          </div>
         )}
       </div>
 
       {/* Mobile Sticky Bottom Navigation Bar */}
       <nav
         aria-label="Mobile bottom navigation"
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 h-16 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 grid grid-cols-6"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 h-16 bg-white/95 dark:bg-[#0C120F]/95 backdrop-blur-xl border-t border-slate-200 dark:border-white/[0.06] grid grid-cols-6 pb-[env(safe-area-inset-bottom)]"
       >
         {mobilePrimaryTabs.map((tab) => {
           const Icon = tab.icon;
@@ -2097,8 +2508,8 @@ function DevTrackWorkspace() {
               onClick={() => handleNavigate(tab.id)}
               className={`flex flex-col items-center justify-center gap-0.5 text-[10px] cursor-pointer transition-colors ${
                 isActive
-                  ? 'text-indigo-600 dark:text-indigo-400 font-semibold'
-                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 font-medium'
+                  ? 'text-[#00825A] dark:text-[#00D995] font-semibold'
+                  : 'text-slate-500 dark:text-[#929E98] hover:text-slate-900 dark:hover:text-[#F5F7F6] font-medium'
               }`}
             >
               <Icon className="w-5 h-5" />
@@ -2111,8 +2522,8 @@ function DevTrackWorkspace() {
           onClick={() => setMoreMenuOpen(true)}
           className={`flex flex-col items-center justify-center gap-0.5 text-[10px] cursor-pointer transition-colors ${
             moreMenuOpen || isSecondaryNavActive
-              ? 'text-indigo-600 dark:text-indigo-400 font-semibold'
-              : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 font-medium'
+              ? 'text-[#00825A] dark:text-[#00D995] font-semibold'
+              : 'text-slate-500 dark:text-[#929E98] hover:text-slate-900 dark:hover:text-[#F5F7F6] font-medium'
           }`}
         >
           <MoreHorizontal className="w-5 h-5" />
@@ -2120,28 +2531,26 @@ function DevTrackWorkspace() {
         </button>
       </nav>
 
-      {/* Mobile "More" Bottom Sheet */}
+      {/* Mobile Slide-Out Navigation Drawer */}
       {moreMenuOpen && (
         <div
-          className="lg:hidden fixed inset-0 z-50 flex items-end bg-slate-950/45 backdrop-blur-[1px]"
+          className="lg:hidden fixed inset-0 z-50 flex bg-black/65 backdrop-blur-xs"
           role="dialog"
           aria-modal="true"
-          aria-label="More navigation views"
+          aria-label="Workspace navigation drawer"
           onClick={() => setMoreMenuOpen(false)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full bg-white dark:bg-slate-900 rounded-t-2xl border-t border-slate-200 dark:border-slate-800 max-h-[85dvh] flex flex-col"
+            className="w-[84vw] max-w-xs h-full bg-white dark:bg-[#0C120F] border-r border-slate-200 dark:border-white/[0.08] flex flex-col shadow-2xl"
           >
-            <div className="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-              <span className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                Workspace Menu
-              </span>
+            <div className="px-4 h-16 border-b border-slate-200 dark:border-white/[0.06] flex items-center justify-between shrink-0">
+              <DHubLogo size="sm" showWordmark subtitle="INNOVATE" />
               <button
                 type="button"
                 onClick={() => setMoreMenuOpen(false)}
-                aria-label="Close workspace menu"
-                className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 rounded-lg cursor-pointer"
+                aria-label="Close navigation menu"
+                className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center text-slate-500 dark:text-[#929E98] hover:text-slate-900 dark:hover:text-white rounded-xl cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -2149,7 +2558,7 @@ function DevTrackWorkspace() {
 
             <div className="flex-1 overflow-y-auto p-4 space-y-5">
               {/* Mobile Quick Actions */}
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
                   onClick={() => {
@@ -2160,10 +2569,10 @@ function DevTrackWorkspace() {
                       defaultStatus: 'in_progress',
                     });
                   }}
-                  className="inline-flex items-center justify-center gap-1.5 px-3 min-h-[44px] text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1.5 px-3 min-h-[42px] text-xs font-bold text-[#051510] bg-[#00D995] hover:bg-[#1ceba8] rounded-xl cursor-pointer"
                 >
-                  <Plus className="w-4 h-4" />
-                  Add Project
+                  <Plus className="w-4 h-4 stroke-[2.5]" />
+                  Project
                 </button>
                 <button
                   type="button"
@@ -2171,19 +2580,19 @@ function DevTrackWorkspace() {
                     setMoreMenuOpen(false);
                     setIdeaModal({ open: true, mode: 'create' });
                   }}
-                  className="inline-flex items-center justify-center gap-1.5 px-3 min-h-[44px] text-xs font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/80 rounded-lg cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1.5 px-3 min-h-[42px] text-xs font-medium text-slate-700 dark:text-[#F5F7F6] bg-slate-100 dark:bg-[#141D19] border border-slate-200 dark:border-white/[0.08] rounded-xl cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
-                  Add Idea
+                  Idea
                 </button>
               </div>
 
               {navGroups.map((group) => (
                 <div key={group.title} className="space-y-1.5">
-                  <p className="px-2 text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
+                  <p className="px-2 text-[10px] font-bold text-slate-400 dark:text-[#929E98]/80 uppercase tracking-[0.14em]">
                     {group.title}
                   </p>
-                  <div className="grid grid-cols-1 gap-1">
+                  <div className="space-y-0.5">
                     {group.items.map((item) => {
                       const Icon = item.icon;
                       const isActive =
@@ -2195,16 +2604,18 @@ function DevTrackWorkspace() {
                           key={item.id}
                           type="button"
                           onClick={() => handleNavigate(item.id)}
-                          className={`w-full flex items-center justify-between gap-2 px-3 min-h-[44px] text-sm rounded-xl transition-colors cursor-pointer ${
+                          className={`w-full flex items-center justify-between gap-2 px-3 min-h-[42px] text-sm rounded-xl transition-colors cursor-pointer ${
                             isActive
-                              ? 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 font-semibold'
-                              : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                              ? 'bg-[#00D995]/[0.12] text-[#00734F] dark:text-[#00D995] font-semibold'
+                              : 'text-slate-700 dark:text-[#929E98] hover:bg-slate-100 dark:hover:bg-white/[0.05] hover:text-slate-900 dark:hover:text-[#F5F7F6]'
                           }`}
                         >
                           <span className="flex items-center gap-3 min-w-0">
                             <Icon
                               className={`w-4 h-4 shrink-0 ${
-                                isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-400 dark:text-slate-500'
+                                isActive
+                                  ? 'text-[#00825A] dark:text-[#00D995]'
+                                  : 'text-slate-400 dark:text-[#929E98]/80'
                               }`}
                             />
                             <span className="truncate">{item.label}</span>
@@ -2212,7 +2623,9 @@ function DevTrackWorkspace() {
                           {typeof item.count === 'number' && (
                             <span
                               className={`text-xs font-mono tabular-nums ${
-                                isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-400 dark:text-slate-500'
+                                isActive
+                                  ? 'text-[#00825A] dark:text-[#00D995]'
+                                  : 'text-slate-400 dark:text-[#929E98]/70'
                               }`}
                             >
                               {item.count}
@@ -2225,19 +2638,37 @@ function DevTrackWorkspace() {
                 </div>
               ))}
 
-              {/* Personal Workspace */}
-              <div className="pt-3 border-t border-slate-200 dark:border-slate-800">
+              {/* Storage & Personal Workspace */}
+              <div className="pt-3 border-t border-slate-200 dark:border-white/[0.06] space-y-2">
+                <button
+                  type="button"
+                  onClick={() => handleNavigate('storage_management')}
+                  className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-slate-100/80 dark:bg-[#141D19] border border-slate-200 dark:border-white/[0.07] text-xs cursor-pointer"
+                >
+                  <span className="inline-flex items-center gap-2 text-slate-600 dark:text-[#929E98]">
+                    <HardDrive className="w-3.5 h-3.5 text-[#00D995]" />
+                    Storage used
+                  </span>
+                  <span className="font-mono tabular-nums font-semibold text-slate-900 dark:text-[#F5F7F6]">
+                    {formatBytes(totalStorageBytes)}
+                  </span>
+                </button>
                 <button
                   type="button"
                   onClick={() => handleNavigate('settings_profile')}
-                  className="w-full min-w-0 text-left px-2.5 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                  className="w-full flex items-center gap-2.5 text-left px-2.5 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-white/[0.05] transition-colors cursor-pointer"
                 >
-                  <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
-                    {displayName || DEFAULT_PERSONAL_WORKSPACE_NAME}
-                  </p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
-                    Personal Workspace · Settings
-                  </p>
+                  <span className="w-8 h-8 rounded-lg bg-[#00D995]/15 text-[#00825A] dark:text-[#00D995] flex items-center justify-center shrink-0">
+                    <User className="w-4 h-4" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-xs font-semibold text-slate-900 dark:text-[#F5F7F6] truncate">
+                      {displayName || DEFAULT_PERSONAL_WORKSPACE_NAME}
+                    </span>
+                    <span className="block text-[11px] text-slate-500 dark:text-[#929E98] truncate">
+                      Personal Workspace · Settings
+                    </span>
+                  </span>
                 </button>
               </div>
             </div>

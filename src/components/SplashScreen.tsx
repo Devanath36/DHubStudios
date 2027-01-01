@@ -1,426 +1,633 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AlertCircle, RefreshCw, RotateCw, WifiOff } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import {
-  DHUB_BRAND_CREDIT,
   DHUB_BRAND_NAME,
   DHUB_COPYRIGHT_TEXT,
-  DHUB_TAGLINE,
 } from './FooterCopyright';
+import { DHubLogo } from './DHubLogo';
 import {
-  SPLASH_EXIT_DURATION_MS,
-  STARTUP_STEPS,
+  CINEMATIC_INIT_MESSAGES,
+  CinematicStage,
+  STAGE1_LAUNCH_MS,
+  STAGE2_ZOOM_IN_MS,
+  STAGE4_TRANSITION_MS,
   StartupPhase,
-  StartupStepId,
   TOTAL_STARTUP_STEPS,
-  getStartupStep,
 } from '../utils/startupSequence';
 
 export type SplashStagePhase = StartupPhase;
 
 interface SplashScreenProps {
+  cinematicStage: CinematicStage;
+  initStepIndex: number; // 0..7
   progress: number;
-  currentStepId: StartupStepId;
   statusText: string;
+  pendingDataNote?: string | null;
   stagePhase: StartupPhase;
   isOnline?: boolean;
   isStandalonePwa?: boolean;
   errorStepLabel?: string | null;
   errorMessage?: string | null;
   onRetry?: () => void;
-  onLogoAnimationComplete?: () => void;
   exiting?: boolean;
 }
 
+const EASE_CINEMATIC: [number, number, number, number] = [0.22, 1, 0.36, 1];
 const EASE_OUT_EXPO: [number, number, number, number] = [0.16, 1, 0.3, 1];
-const HALO_RADIUS = 64;
-const HALO_CIRCUMFERENCE = 2 * Math.PI * HALO_RADIUS;
+const EASE_ZOOM_THROUGH: [number, number, number, number] = [0.64, 0, 0.24, 1];
+
+interface StarParticle {
+  angle: number;
+  radius: number; // normalized 0.04..1.0
+  speed: number;
+  size: number;
+  alpha: number;
+  color: string;
+  glow: boolean;
+}
+
+const ORIGINAL_LOGO_VIDEO_SRC =
+  '/assets/aistudio/Black_White_and_Green_Modern_Technology_Animated_Logo_2746e81c.mp4';
+
+const PARTICLE_COLORS = [
+  'rgba(255, 255, 255,',
+  'rgba(6, 222, 111,',
+  'rgba(110, 231, 183,',
+  'rgba(6, 222, 111,',
+];
+
+function createParticles(count: number): StarParticle[] {
+  const list: StarParticle[] = [];
+  for (let i = 0; i < count; i++) {
+    list.push({
+      angle: Math.random() * Math.PI * 2,
+      radius: 0.05 + Math.random() * 0.92,
+      speed: 0.00045 + Math.random() * 0.0014,
+      size: 0.8 + Math.random() * 2.2,
+      alpha: 0.16 + Math.random() * 0.46,
+      color: PARTICLE_COLORS[i % PARTICLE_COLORS.length],
+      glow: i % 5 === 0,
+    });
+  }
+  return list;
+}
+
+/**
+ * Full-viewport DPR-scaled ambient emerald/white particle depth canvas.
+ * Radiates across 100vw x 100dvh and accelerates into depth streaks during zoom-in / transition.
+ */
+const AmbientDepthParticles: React.FC<{
+  stage: CinematicStage;
+  disabled: boolean;
+}> = ({ stage, disabled }) => {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const stageRef = useRef<CinematicStage>(stage);
+  stageRef.current = stage;
+
+  useEffect(() => {
+    if (disabled) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const isCompact =
+      typeof window !== 'undefined' && window.innerWidth < 768;
+    const particles = createParticles(isCompact ? 48 : 88);
+
+    let width = 0;
+    let height = 0;
+    let maxDist = 0;
+    let rafId = 0;
+    let lastTime = performance.now();
+
+    const resize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = Math.max(1, Math.floor(width * dpr));
+      canvas.height = Math.max(1, Math.floor(height * dpr));
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      maxDist = Math.hypot(width, height) * 0.56;
+    };
+
+    resize();
+    window.addEventListener('resize', resize);
+    window.addEventListener('orientationchange', resize);
+
+    const draw = (now: number) => {
+      const dt = Math.min(50, Math.max(8, now - lastTime));
+      lastTime = now;
+
+      const currentStage = stageRef.current;
+      const speedMultiplier =
+        currentStage === 'transition'
+          ? 7.8
+          : currentStage === 'zoom_in'
+            ? 2.8
+            : currentStage === 'initializing'
+              ? 1.5
+              : 0.95;
+      const streakFactor =
+        currentStage === 'transition'
+          ? 14
+          : currentStage === 'zoom_in'
+            ? 4.4
+            : 1;
+
+      ctx.clearRect(0, 0, width, height);
+      const cx = width * 0.5;
+      const cy = height * (height < 540 ? 0.36 : 0.42);
+
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+        const prevR = p.radius;
+        p.radius += p.speed * speedMultiplier * (dt / 16.67) * (0.45 + p.radius * 1.35);
+
+        if (p.radius > 1.08) {
+          p.radius = 0.04 + Math.random() * 0.14;
+          p.angle = Math.random() * Math.PI * 2;
+          continue;
+        }
+
+        const rPx = p.radius * maxDist;
+        const x = cx + Math.cos(p.angle) * rPx;
+        const y = cy + Math.sin(p.angle) * rPx;
+
+        const edgeFade =
+          Math.min(1, p.radius * 4.2) *
+          Math.max(0, 1 - Math.max(0, p.radius - 0.74) / 0.34);
+        const alpha = p.alpha * edgeFade;
+        if (alpha <= 0.01) continue;
+
+        if (streakFactor > 1.5) {
+          const tailR =
+            Math.max(0.02, prevR - p.speed * streakFactor * 0.72) * maxDist;
+          const tx = cx + Math.cos(p.angle) * tailR;
+          const ty = cy + Math.sin(p.angle) * tailR;
+          ctx.beginPath();
+          ctx.moveTo(tx, ty);
+          ctx.lineTo(x, y);
+          ctx.strokeStyle = `${p.color}${(alpha * 0.9).toFixed(3)})`;
+          ctx.lineWidth = p.size * 0.72;
+          ctx.lineCap = 'round';
+          ctx.stroke();
+        } else {
+          if (p.glow) {
+            const haloR = p.size * 3.8;
+            const grad = ctx.createRadialGradient(x, y, 0, x, y, haloR);
+            grad.addColorStop(0, `${p.color}${(alpha * 0.55).toFixed(3)})`);
+            grad.addColorStop(1, `${p.color}0)`);
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(x, y, haloR, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.beginPath();
+          ctx.arc(x, y, p.size * (0.65 + p.radius * 0.72), 0, Math.PI * 2);
+          ctx.fillStyle = `${p.color}${alpha.toFixed(3)})`;
+          ctx.fill();
+        }
+      }
+
+      rafId = window.requestAnimationFrame(draw);
+    };
+
+    rafId = window.requestAnimationFrame(draw);
+
+    return () => {
+      window.removeEventListener('resize', resize);
+      window.removeEventListener('orientationchange', resize);
+      window.cancelAnimationFrame(rafId);
+    };
+  }, [disabled]);
+
+  if (disabled) return null;
+
+  return (
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      className="pointer-events-none fixed inset-0 z-0 opacity-95"
+    />
+  );
+};
 
 export const SplashScreen: React.FC<SplashScreenProps> = ({
+  cinematicStage,
+  initStepIndex,
   progress,
-  currentStepId,
   statusText,
+  pendingDataNote = null,
   stagePhase,
   isOnline = true,
   isStandalonePwa = false,
   errorStepLabel = null,
   errorMessage = null,
   onRetry,
-  onLogoAnimationComplete,
   exiting = false,
 }) => {
-  const prefersReducedMotion = useReducedMotion();
-  const logoNotifiedRef = useRef(false);
+  const prefersReducedMotion = Boolean(useReducedMotion());
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const [videoError, setVideoError] = useState(false);
 
   const clamped = Math.min(100, Math.max(0, Math.round(progress)));
   const isError = stagePhase === 'error';
-  const isReady = stagePhase === 'transitioning' || stagePhase === 'ready';
-  const currentStep = getStartupStep(currentStepId);
-
-  const notifyLogoDone = () => {
-    if (logoNotifiedRef.current) return;
-    logoNotifiedRef.current = true;
-    onLogoAnimationComplete?.();
-  };
+  const isTransitioning =
+    !isError && (cinematicStage === 'transition' || exiting);
+  const isLaunchStage = !isError && cinematicStage === 'launch';
+  const isZoomInStage = !isError && cinematicStage === 'zoom_in';
+  const isInitializingStage = !isError && cinematicStage === 'initializing';
+  const showInitPanel = !isError && isInitializingStage;
 
   useEffect(() => {
+    const vid = videoRef.current;
+    if (!vid) return;
     if (prefersReducedMotion) {
-      notifyLogoDone();
+      vid.pause();
+      return;
     }
-    // Failsafe so a backgrounded tab never stalls the readiness gate
-    const fallback = window.setTimeout(notifyLogoDone, 750);
-    return () => window.clearTimeout(fallback);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const playPromise = vid.play();
+    if (playPromise && typeof playPromise.catch === 'function') {
+      playPromise.catch(() => {
+        // Autoplay may be deferred silently by browser policy; frame remains visible
+      });
+    }
   }, [prefersReducedMotion]);
 
-  const strokeDashoffset =
-    HALO_CIRCUMFERENCE * (1 - Math.max(0.03, clamped / 100));
+  const boundedStepIndex = Math.min(
+    CINEMATIC_INIT_MESSAGES.length - 1,
+    Math.max(0, initStepIndex)
+  );
+  const displayStepNumber = boundedStepIndex + 1;
+
+  // Responsive smooth cinematic zoom — never distorts proportions
+  const getEmblemTarget = () => {
+    if (isError) {
+      return { opacity: 1, scale: 0.94, y: 0 };
+    }
+    if (prefersReducedMotion) {
+      return { opacity: isTransitioning ? 0 : 1, scale: 1, y: 0 };
+    }
+    if (isTransitioning) {
+      return { opacity: 0, scale: 8.2, y: 0 };
+    }
+    if (isLaunchStage) {
+      return { opacity: 1, scale: 1, y: 0 };
+    }
+    if (isZoomInStage) {
+      return { opacity: 1, scale: 1.07, y: 0 };
+    }
+    return { opacity: 1, scale: 1.02, y: 0 };
+  };
+
+  const getEmblemTransition = () => {
+    if (prefersReducedMotion) {
+      return { duration: 0.22, ease: EASE_OUT_EXPO };
+    }
+    if (isTransitioning) {
+      return {
+        scale: { duration: STAGE4_TRANSITION_MS / 1000, ease: EASE_ZOOM_THROUGH },
+        opacity: {
+          duration: (STAGE4_TRANSITION_MS * 0.56) / 1000,
+          delay: (STAGE4_TRANSITION_MS * 0.36) / 1000,
+          ease: [0.4, 0, 1, 1] as [number, number, number, number],
+        },
+      };
+    }
+    if (isLaunchStage) {
+      return { duration: (STAGE1_LAUNCH_MS * 0.78) / 1000, ease: EASE_CINEMATIC };
+    }
+    if (isZoomInStage) {
+      return { duration: (STAGE2_ZOOM_IN_MS * 0.92) / 1000, ease: EASE_CINEMATIC };
+    }
+    return { duration: 0.65, ease: EASE_OUT_EXPO };
+  };
 
   return (
     <motion.div
-      key="dhub-splash-screen"
-      initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, scale: 1 }}
-      animate={
-        exiting
+      key="dhub-cinematic-splash"
+      initial={{ opacity: 1 }}
+      animate={isTransitioning ? { opacity: 0 } : { opacity: 1 }}
+      transition={
+        isTransitioning
           ? prefersReducedMotion
-            ? { opacity: 0 }
-            : { opacity: 0, scale: 1.055 }
-          : { opacity: 1, scale: 1 }
+            ? { duration: 0.28, ease: EASE_OUT_EXPO }
+            : {
+                duration: (STAGE4_TRANSITION_MS * 0.52) / 1000,
+                delay: (STAGE4_TRANSITION_MS * 0.44) / 1000,
+                ease: [0.4, 0, 0.2, 1],
+              }
+          : { duration: 0.2 }
       }
-      transition={{
-        duration: exiting ? SPLASH_EXIT_DURATION_MS / 1000 : 0.25,
-        ease: EASE_OUT_EXPO,
-      }}
-      className={`fixed inset-0 z-50 min-h-[100dvh] w-full flex flex-col items-center justify-between px-6 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] overflow-hidden select-none bg-slate-50 dark:bg-[#020617] text-slate-900 dark:text-slate-100 ${
-        exiting ? 'pointer-events-none' : ''
+      className={`fixed inset-0 z-50 w-[100vw] h-[100dvh] min-h-[100dvh] flex flex-col items-center justify-between pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] overflow-hidden select-none bg-[#010403] text-slate-100 ${
+        isTransitioning ? 'pointer-events-none' : ''
       }`}
       role={isError ? 'alertdialog' : 'status'}
       aria-live="polite"
-      aria-busy={!isError && !isReady}
-      aria-label="Launching D Hub Studios"
+      aria-busy={!isError && !isTransitioning}
+      aria-label="Launching DH Studio"
     >
-      {/* Subtle architectural radial glow matching D Hub indigo + teal brand tokens */}
+      {/* Full-viewport dark cinematic atmosphere with volumetric emerald & white glow */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 overflow-hidden"
+        className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
       >
-        <div
-          className="absolute inset-0 opacity-90 dark:opacity-100"
+        {/* Deep ambient emerald core extending edge-to-edge */}
+        <motion.div
+          initial={false}
+          animate={{
+            opacity: isError
+              ? 0.42
+              : isTransitioning
+                ? 0.94
+                : isZoomInStage
+                  ? 0.88
+                  : isInitializingStage
+                    ? 0.78
+                    : 0.68,
+            scale: isTransitioning ? 2.2 : isZoomInStage ? 1.18 : 1,
+          }}
+          transition={{
+            duration: isTransitioning ? STAGE4_TRANSITION_MS / 1000 : 1.4,
+            ease: EASE_CINEMATIC,
+          }}
+          className="absolute inset-0"
           style={{
-            background:
-              'radial-gradient(ellipse 68% 52% at 50% 42%, rgba(79, 70, 229, 0.10) 0%, rgba(45, 212, 191, 0.06) 44%, transparent 74%)',
+            background: isError
+              ? 'radial-gradient(ellipse 72% 58% at 50% 42%, rgba(239, 68, 68, 0.16) 0%, rgba(12, 16, 15, 0.45) 48%, #010403 86%)'
+              : 'radial-gradient(ellipse 78% 66% at 50% 42%, rgba(6, 222, 111, 0.19) 0%, rgba(16, 185, 129, 0.08) 32%, rgba(255, 255, 255, 0.025) 54%, #010403 86%)',
           }}
         />
+
+        {/* Wide soft horizon light beam spanning full viewport width */}
+        {!isError && (
+          <div
+            className="dhub-splash-horizon-beam absolute left-1/2 top-[42%] w-[130vw] h-[clamp(180px,34dvh,380px)] blur-3xl"
+            style={{
+              transform: 'translate(-50%, -50%)',
+              background:
+                'radial-gradient(ellipse 50% 30% at 50% 50%, rgba(6, 222, 111, 0.16) 0%, rgba(110, 231, 183, 0.06) 45%, transparent 78%)',
+            }}
+          />
+        )}
+
+        {/* Full-screen expansive orbital light arcs (NOT boxes — atmospheric depth rings) */}
+        {!isError && (
+          <>
+            <div
+              className="dhub-splash-orbital-slow absolute left-1/2 top-[42%] w-[min(92vw,74dvh)] h-[min(92vw,74dvh)] rounded-full border border-[#06de6f]/[0.09]"
+              style={{
+                transform: 'translate(-50%, -50%)',
+                borderTopColor: 'rgba(6, 222, 111, 0.24)',
+                borderRightColor: 'rgba(255, 255, 255, 0.12)',
+              }}
+            />
+            <div
+              className="dhub-splash-orbital-reverse absolute left-1/2 top-[42%] w-[min(126vw,106dvh)] h-[min(126vw,106dvh)] rounded-full border border-white/[0.045]"
+              style={{
+                transform: 'translate(-50%, -50%)',
+                borderBottomColor: 'rgba(6, 222, 111, 0.15)',
+                borderLeftColor: 'rgba(110, 231, 183, 0.09)',
+              }}
+            />
+          </>
+        )}
+
+        {/* Soft edge vignette grounding the dark cinema look */}
         <div
-          className="absolute inset-0 hidden dark:block"
+          className="absolute inset-0"
           style={{
             background:
-              'radial-gradient(ellipse 64% 48% at 50% 42%, rgba(99, 102, 241, 0.18) 0%, rgba(45, 212, 191, 0.08) 46%, transparent 76%)',
-          }}
-        />
-        {/* Quiet radially masked dot texture */}
-        <div
-          className="absolute inset-0 opacity-[0.42] dark:opacity-[0.22]"
-          style={{
-            backgroundImage:
-              'radial-gradient(currentColor 0.85px, transparent 0.85px)',
-            backgroundSize: '28px 28px',
-            color: 'rgba(100, 116, 139, 0.28)',
-            maskImage:
-              'radial-gradient(ellipse 56% 52% at 50% 44%, black 18%, transparent 82%)',
-            WebkitMaskImage:
-              'radial-gradient(ellipse 56% 52% at 50% 44%, black 18%, transparent 82%)',
+              'radial-gradient(ellipse 84% 78% at 50% 45%, transparent 45%, rgba(0, 0, 0, 0.62) 100%)',
           }}
         />
       </div>
 
-      {/* Top breathing spacer */}
-      <div aria-hidden="true" className="h-4 shrink-0" />
+      {/* Full-viewport emerald & white depth particles */}
+      <AmbientDepthParticles
+        stage={cinematicStage}
+        disabled={prefersReducedMotion || isError}
+      />
 
-      {/* Center Snapchat-inspired Brand Focal Stage */}
-      <div className="relative z-10 flex flex-col items-center text-center w-full max-w-md my-auto">
-        {/* Emblem + Real Progress Halo */}
-        <div className="relative w-36 h-36 sm:w-40 sm:h-40 flex items-center justify-center mb-7">
-          {/* Ambient halo behind logo mark */}
+      {/* Flexible top spacer (collapses gracefully on landscape phones) */}
+      <div aria-hidden="true" className="flex-1 min-h-0 max-h-[6dvh]" />
+
+      {/* Center Unboxed Full-Viewport Stage — no card, no border, no square thumbnail */}
+      <div className="relative flex flex-col items-center justify-center text-center w-full max-w-[min(94vw,960px)] shrink-0">
+        {/* Large Responsive Hero Logo Footprint (exact visible circle diameter, zero square container) */}
+        <div className="dhub-hero-ring-slot relative flex items-center justify-center overflow-visible">
+          {/* Diffuse volumetric halo blooming seamlessly behind the logo */}
           <motion.div
             aria-hidden="true"
             initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.72 }}
             animate={
               isError
-                ? { opacity: 0.45, scale: 1 }
-                : { opacity: 0.85, scale: isReady ? 1.12 : 1 }
+                ? { opacity: 0.4, scale: 1 }
+                : isTransitioning
+                  ? { opacity: 0, scale: 3.4 }
+                  : isZoomInStage
+                    ? { opacity: 0.88, scale: 1.24 }
+                    : isInitializingStage
+                      ? { opacity: 0.76, scale: 1.14 }
+                      : { opacity: 0.64, scale: 1.0 }
             }
-            transition={{ duration: 0.55, ease: EASE_OUT_EXPO }}
-            className="absolute inset-3 rounded-full blur-2xl"
+            transition={{
+              duration: isTransitioning
+                ? (STAGE4_TRANSITION_MS * 0.7) / 1000
+                : 1.2,
+              ease: EASE_CINEMATIC,
+            }}
+            className="pointer-events-none absolute -inset-[28%] rounded-full blur-3xl"
             style={{
               background: isError
-                ? 'radial-gradient(circle, rgba(239, 68, 68, 0.28) 0%, transparent 72%)'
-                : 'radial-gradient(circle, rgba(79, 70, 229, 0.26) 0%, rgba(45, 212, 191, 0.16) 52%, transparent 76%)',
+                ? 'radial-gradient(circle, rgba(239, 68, 68, 0.32) 0%, transparent 68%)'
+                : 'radial-gradient(circle, rgba(6, 222, 111, 0.36) 0%, rgba(255, 255, 255, 0.1) 42%, transparent 72%)',
             }}
           />
 
-          {/* Precision Circular Progress Ring driven strictly by real startup steps */}
-          <svg
-            viewBox="0 0 148 148"
-            fill="none"
-            aria-hidden="true"
-            className="absolute inset-0 w-full h-full -rotate-90"
-          >
-            <circle
-              cx="74"
-              cy="74"
-              r={HALO_RADIUS}
-              strokeWidth="2"
-              className="stroke-slate-200 dark:stroke-slate-800"
-            />
-            <motion.circle
-              cx="74"
-              cy="74"
-              r={HALO_RADIUS}
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              stroke={isError ? '#EF4444' : 'url(#dhubSplashHaloGrad)'}
-              strokeDasharray={HALO_CIRCUMFERENCE}
-              initial={false}
-              animate={{ strokeDashoffset }}
-              transition={{
-                duration: prefersReducedMotion ? 0 : 0.35,
-                ease: EASE_OUT_EXPO,
-              }}
-            />
-            <defs>
-              <linearGradient
-                id="dhubSplashHaloGrad"
-                x1="10"
-                y1="10"
-                x2="138"
-                y2="138"
-                gradientUnits="userSpaceOnUse"
-              >
-                <stop stopColor="#4F46E5" />
-                <stop offset="0.65" stopColor="#6366F1" />
-                <stop offset="1" stopColor="#2DD4BF" />
-              </linearGradient>
-            </defs>
-          </svg>
-
-          {/* Animated DH Studio Architectural Emblem */}
+          {/* Original Animated Logo Video — oversized seamless screen-blend, preserves 1:1 proportions */}
           <motion.div
             initial={
               prefersReducedMotion
-                ? { opacity: 1, scale: 1 }
-                : { opacity: 0, scale: 0.72, y: 10 }
+                ? { opacity: 1, scale: 1, y: 0 }
+                : { opacity: 0, scale: 0.82, y: 10 }
             }
-            animate={
-              isReady && !prefersReducedMotion
-                ? { opacity: 1, scale: [1, 1.045, 1], y: 0 }
-                : { opacity: 1, scale: 1, y: 0 }
-            }
-            transition={
-              isReady
-                ? { duration: 0.34, ease: EASE_OUT_EXPO }
-                : {
-                    type: 'spring',
-                    stiffness: 260,
-                    damping: 22,
-                    mass: 0.85,
-                  }
-            }
-            onAnimationComplete={() => {
-              if (!isReady) notifyLogoDone();
+            animate={getEmblemTarget()}
+            transition={getEmblemTransition()}
+            style={{
+              transformOrigin: 'center center',
+              willChange: 'transform, opacity',
             }}
-            className={`relative w-[88px] h-[88px] sm:w-24 sm:h-24 rounded-[24px] bg-slate-900 dark:bg-[#0B1222] border shadow-[0_20px_48px_-16px_rgba(15,23,42,0.38)] dark:shadow-[0_20px_54px_-14px_rgba(79,70,229,0.32)] flex items-center justify-center overflow-hidden ${
-              isError
-                ? 'border-red-400/60 dark:border-red-500/50'
-                : 'border-slate-700/70 dark:border-slate-700/80'
-            }`}
+            className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[154%] h-[154%] flex items-center justify-center mix-blend-screen"
           >
-            {/* Subtle one-shot light sweep on logo reveal */}
-            {!prefersReducedMotion && !isError && (
-              <motion.div
-                aria-hidden="true"
-                initial={{ x: '-140%', opacity: 0 }}
-                animate={{ x: '260%', opacity: [0, 0.45, 0] }}
-                transition={{
-                  duration: 0.95,
-                  delay: 0.18,
-                  ease: EASE_OUT_EXPO,
+            {!videoError ? (
+              <video
+                ref={videoRef}
+                src={ORIGINAL_LOGO_VIDEO_SRC}
+                autoPlay={!prefersReducedMotion}
+                muted
+                loop
+                playsInline
+                preload="auto"
+                aria-label="DH Studio animated logo"
+                onError={() => setVideoError(true)}
+                className="w-full h-full object-contain pointer-events-none"
+                style={{
+                  maskImage:
+                    'radial-gradient(circle closest-side at 50% 50%, black 66%, rgba(0, 0, 0, 0.72) 77%, rgba(0, 0, 0, 0.14) 90%, transparent 100%)',
+                  WebkitMaskImage:
+                    'radial-gradient(circle closest-side at 50% 50%, black 66%, rgba(0, 0, 0, 0.72) 77%, rgba(0, 0, 0, 0.14) 90%, transparent 100%)',
                 }}
-                className="pointer-events-none absolute inset-y-0 left-0 w-10 skew-x-[-20deg] bg-gradient-to-r from-transparent via-white/40 to-transparent"
               />
+            ) : (
+              <div className="flex items-center justify-center w-[48%] h-[48%]">
+                <DHubLogo iconClassName="w-full h-full drop-shadow-[0_0_48px_rgba(6,222,111,0.45)]" />
+              </div>
             )}
-
-            <svg
-              viewBox="0 0 64 64"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-              aria-hidden="true"
-              className="relative z-10 w-14 h-14 sm:w-16 sm:h-16"
-            >
-              <motion.path
-                d="M19 17.5H31.5C40.0604 17.5 46.5 23.6284 46.5 32C46.5 40.3716 40.0604 46.5 31.5 46.5H19V17.5Z"
-                stroke="#FFFFFF"
-                strokeWidth="4.5"
-                strokeLinejoin="round"
-                initial={
-                  prefersReducedMotion ? { pathLength: 1 } : { pathLength: 0 }
-                }
-                animate={{ pathLength: 1 }}
-                transition={{
-                  duration: prefersReducedMotion ? 0 : 0.48,
-                  delay: prefersReducedMotion ? 0 : 0.05,
-                  ease: EASE_OUT_EXPO,
-                }}
-              />
-              <motion.path
-                d="M27.5 26V38"
-                stroke="#FFFFFF"
-                strokeWidth="4"
-                strokeLinecap="round"
-                initial={
-                  prefersReducedMotion
-                    ? { pathLength: 1, opacity: 1 }
-                    : { pathLength: 0, opacity: 0 }
-                }
-                animate={{ pathLength: 1, opacity: 1 }}
-                transition={{
-                  duration: prefersReducedMotion ? 0 : 0.3,
-                  delay: prefersReducedMotion ? 0 : 0.22,
-                  ease: EASE_OUT_EXPO,
-                }}
-              />
-              <motion.circle
-                cx="35.5"
-                cy="32"
-                r="3.6"
-                fill={isError ? '#EF4444' : '#2DD4BF'}
-                initial={
-                  prefersReducedMotion
-                    ? { scale: 1, opacity: 1 }
-                    : { scale: 0, opacity: 0 }
-                }
-                animate={{ scale: 1, opacity: 1 }}
-                transition={{
-                  type: 'spring',
-                  stiffness: 420,
-                  damping: 20,
-                  delay: prefersReducedMotion ? 0 : 0.28,
-                }}
-                style={{ transformOrigin: '35.5px 32px' }}
-              />
-            </svg>
           </motion.div>
         </div>
 
-        {/* Brand Identity Reveal */}
-        <motion.h1
-          initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.42, delay: 0.08, ease: EASE_OUT_EXPO }}
-          className="text-2xl sm:text-[28px] font-bold tracking-tight text-slate-900 dark:text-white leading-tight"
+        {/* Final Branding Lockup: DH STUDIO / INNOVATE */}
+        <motion.div
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }}
+          animate={
+            isTransitioning
+              ? { opacity: 0, y: -12, scale: 1.05 }
+              : isZoomInStage
+                ? { opacity: 1, y: 0, scale: 1.015 }
+                : { opacity: 1, y: 0, scale: 1 }
+          }
+          transition={{
+            duration: isTransitioning ? 0.34 : 0.74,
+            delay: isLaunchStage && !prefersReducedMotion ? 0.2 : 0,
+            ease: EASE_CINEMATIC,
+          }}
+          className="dhub-splash-lockup relative z-10 mt-3 sm:mt-4 md:mt-5 flex flex-col items-center"
         >
-          {DHUB_BRAND_NAME}
-        </motion.h1>
+          <h1 className="dhub-splash-brand-title font-bold tracking-[0.24em] pl-[0.24em] text-white uppercase leading-tight drop-shadow-[0_0_24px_rgba(255,255,255,0.22)]">
+            DH Studio
+          </h1>
 
-        <motion.p
-          initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.42, delay: 0.14, ease: EASE_OUT_EXPO }}
-          className="mt-2 flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-xs sm:text-[13px] font-medium text-slate-500 dark:text-slate-400"
-        >
-          <span>{DHUB_BRAND_CREDIT}</span>
-          <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">
-            ·
-          </span>
-          <span className="text-slate-700 dark:text-slate-300">
-            {DHUB_TAGLINE}
-          </span>
-        </motion.p>
-
-        {/* Live Initialization Status or Retry Error Card */}
-        {!isError ? (
-          <motion.div
-            initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.36, delay: 0.16, ease: EASE_OUT_EXPO }}
-            className="mt-10 w-full max-w-[300px] sm:max-w-xs space-y-3"
+          {/* Single-word glowing green & white futuristic tagline with fade-in + light sweep */}
+          <motion.p
+            initial={
+              prefersReducedMotion
+                ? { opacity: 1, y: 0 }
+                : { opacity: 0, y: 8 }
+            }
+            animate={
+              isTransitioning
+                ? { opacity: 0, y: -6 }
+                : { opacity: 1, y: 0 }
+            }
+            transition={{
+              duration: isTransitioning ? 0.28 : 0.95,
+              delay: isLaunchStage && !prefersReducedMotion ? 0.5 : 0,
+              ease: EASE_CINEMATIC,
+            }}
+            className="dhub-splash-brand-tagline mt-2 sm:mt-2.5 font-semibold tracking-[0.5em] pl-[0.5em] uppercase leading-none dhub-innovate-tagline"
           >
-            {/* Live single-line status message synced immediately to real startup steps */}
-            <div className="h-5 flex items-center justify-center overflow-hidden">
+            Innovate
+          </motion.p>
+        </motion.div>
+
+        {/* Stage 3: Sequential Initialization Status & Progress (real readiness gates) */}
+        {!isError && (
+          <motion.div
+            initial={false}
+            animate={
+              showInitPanel
+                ? { opacity: 1, y: 0 }
+                : { opacity: 0, y: 12 }
+            }
+            transition={{
+              duration: isTransitioning ? 0.24 : 0.48,
+              ease: EASE_OUT_EXPO,
+            }}
+            aria-hidden={!showInitPanel}
+            className="dhub-splash-init-block relative z-10 mt-6 sm:mt-8 md:mt-10 w-full max-w-[min(88vw,440px)] space-y-2.5 sm:space-y-3"
+          >
+            {/* Active Sequential Message */}
+            <div className="min-h-[1.5rem] flex flex-col items-center justify-center overflow-hidden">
               <motion.p
                 key={statusText}
                 initial={
-                  prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 5 }
+                  prefersReducedMotion ? { opacity: 1 } : { opacity: 0.15, y: 5 }
                 }
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.16, ease: EASE_OUT_EXPO }}
-                className="text-[13px] font-medium text-slate-700 dark:text-slate-200 truncate"
+                transition={{ duration: 0.18, ease: EASE_OUT_EXPO }}
+                className="text-[13.5px] sm:text-[15px] font-medium tracking-[0.015em] text-slate-100"
               >
                 {statusText}
               </motion.p>
             </div>
 
-            {/* 8-Step Real Startup Progress Rail */}
+            {/* Sleek Hairline Linear Progress Bar + 8 Precision Markers */}
             <div
               role="progressbar"
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={clamped}
               aria-valuetext={`${statusText} (${clamped}%)`}
-              aria-label="Application startup progress"
-              className="grid grid-cols-8 gap-1.5"
+              aria-label="Application initialization progress"
+              className="space-y-2"
             >
-              {STARTUP_STEPS.map((step) => {
-                const isDone =
-                  isReady || step.index < currentStep.index;
-                const isActive =
-                  !isReady && step.index === currentStep.index;
+              <div className="relative h-[3px] w-full rounded-full overflow-hidden bg-white/10">
+                <motion.div
+                  initial={false}
+                  animate={{ scaleX: Math.max(0.02, clamped / 100) }}
+                  transition={{
+                    duration: prefersReducedMotion ? 0 : 0.42,
+                    ease: EASE_OUT_EXPO,
+                  }}
+                  className="absolute inset-0 origin-left bg-gradient-to-r from-[#06de6f] via-emerald-300 to-white"
+                />
+                {!prefersReducedMotion && showInitPanel && (
+                  <div className="absolute inset-0 dhub-splash-segment-sheen opacity-70" />
+                )}
+              </div>
 
-                return (
-                  <div
-                    key={step.id}
-                    className="relative h-1 rounded-full overflow-hidden bg-slate-200 dark:bg-slate-800"
-                  >
-                    {isDone && (
-                      <motion.div
-                        initial={
-                          prefersReducedMotion
-                            ? { scaleX: 1 }
-                            : { scaleX: 0 }
-                        }
-                        animate={{ scaleX: 1 }}
-                        transition={{ duration: 0.22, ease: EASE_OUT_EXPO }}
-                        className="absolute inset-0 origin-left bg-gradient-to-r from-indigo-600 to-teal-400"
-                      />
-                    )}
-                    {isActive && (
-                      <div
-                        className={`absolute inset-0 bg-indigo-500/45 dark:bg-indigo-400/35 ${
-                          prefersReducedMotion
-                            ? ''
-                            : 'dhub-splash-segment-sheen'
-                        }`}
-                      />
-                    )}
-                  </div>
-                );
-              })}
+              <div className="grid grid-cols-8 gap-1.5 sm:gap-2" aria-hidden="true">
+                {CINEMATIC_INIT_MESSAGES.map((msg, idx) => {
+                  const active = idx === boundedStepIndex;
+                  const done = idx < boundedStepIndex || isTransitioning;
+                  return (
+                    <div
+                      key={msg}
+                      className={`h-[2px] rounded-full transition-colors duration-300 ${
+                        done
+                          ? 'bg-[#06de6f]/85'
+                          : active
+                            ? 'bg-white'
+                            : 'bg-white/12'
+                      }`}
+                    />
+                  );
+                })}
+              </div>
             </div>
 
-            {/* Clean unboxed step caption */}
-            <div className="flex items-center justify-center gap-2 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+            {/* Quiet unboxed step metadata (tabular numerals) */}
+            <div className="flex items-center justify-center gap-2 text-xs text-slate-400 tabular-nums">
               <span>
-                Step {isReady ? TOTAL_STARTUP_STEPS : currentStep.index} of{' '}
-                {TOTAL_STARTUP_STEPS}
+                {displayStepNumber} of {TOTAL_STARTUP_STEPS}
               </span>
-              <span aria-hidden="true">·</span>
-              <span className="font-mono font-medium text-slate-700 dark:text-slate-300">
+              <span aria-hidden="true" className="text-slate-600">
+                ·
+              </span>
+              <span className="font-mono font-medium text-slate-200">
                 {clamped}%
               </span>
               {!isOnline && (
                 <>
-                  <span aria-hidden="true">·</span>
-                  <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400">
+                  <span aria-hidden="true" className="text-slate-600">
+                    ·
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-amber-400">
                     <WifiOff className="w-3 h-3" />
                     Offline
                   </span>
@@ -428,38 +635,58 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
               )}
               {isStandalonePwa && isOnline && (
                 <>
-                  <span aria-hidden="true">·</span>
+                  <span aria-hidden="true" className="text-slate-600">
+                    ·
+                  </span>
                   <span>App</span>
                 </>
               )}
             </div>
+
+            {/* Honest sub-caption when real backend data is still syncing past nominal hold */}
+            {pendingDataNote && (
+              <motion.p
+                key={pendingDataNote}
+                initial={{ opacity: 0, y: 3 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.25, ease: EASE_OUT_EXPO }}
+                className="text-[11.5px] text-slate-400/90"
+              >
+                {pendingDataNote}
+              </motion.p>
+            )}
           </motion.div>
-        ) : (
+        )}
+
+        {/* Dark Cinematic Error & Retry Card */}
+        {isError && (
           <motion.div
-            initial={prefersReducedMotion ? false : { opacity: 0, y: 10, scale: 0.98 }}
+            initial={
+              prefersReducedMotion ? false : { opacity: 0, y: 12, scale: 0.98 }
+            }
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ duration: 0.28, ease: EASE_OUT_EXPO }}
-            className="mt-8 w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 border border-red-200 dark:border-red-900/60 p-5 text-left shadow-sm space-y-4"
+            transition={{ duration: 0.3, ease: EASE_OUT_EXPO }}
+            className="relative z-10 mt-6 w-full max-w-sm rounded-2xl bg-zinc-950/90 border border-red-500/35 p-5 text-left shadow-2xl space-y-4"
           >
             <div className="flex items-start gap-3">
-              <div className="w-9 h-9 rounded-xl bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400 flex items-center justify-center shrink-0">
+              <div className="w-9 h-9 rounded-xl bg-red-500/15 text-red-400 flex items-center justify-center shrink-0">
                 <AlertCircle className="w-5 h-5" />
               </div>
               <div className="min-w-0 space-y-1">
-                <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                <h2 className="text-sm font-semibold text-white">
                   Unable to finish startup
                 </h2>
                 {errorStepLabel && (
-                  <p className="text-xs font-medium text-red-600 dark:text-red-400">
+                  <p className="text-xs font-medium text-red-400">
                     Failed during: {errorStepLabel}
                   </p>
                 )}
-                <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                <p className="text-xs text-slate-300 leading-relaxed">
                   {errorMessage ||
                     'Could not initialize your workspace services. Please check your connection and try again.'}
                 </p>
                 {!isOnline && (
-                  <p className="text-xs text-amber-700 dark:text-amber-400 inline-flex items-center gap-1.5 pt-1">
+                  <p className="text-xs text-amber-400 inline-flex items-center gap-1.5 pt-1">
                     <WifiOff className="w-3.5 h-3.5 shrink-0" />
                     You appear to be offline. Reconnect and tap Retry.
                   </p>
@@ -472,7 +699,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
                 <button
                   type="button"
                   onClick={onRetry}
-                  className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl transition-colors cursor-pointer"
+                  className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-slate-950 bg-[#06de6f] hover:bg-[#34f595] rounded-xl transition-colors cursor-pointer"
                 >
                   <RotateCw className="w-4 h-4" />
                   <span>Retry</span>
@@ -481,7 +708,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
               <button
                 type="button"
                 onClick={() => window.location.reload()}
-                className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-sm font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl transition-colors cursor-pointer whitespace-nowrap"
+                className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-sm font-medium text-slate-200 bg-zinc-900 hover:bg-zinc-800 rounded-xl transition-colors cursor-pointer whitespace-nowrap"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 <span>Reload</span>
@@ -491,12 +718,20 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
         )}
       </div>
 
+      {/* Flexible bottom spacer */}
+      <div aria-hidden="true" className="flex-1 min-h-0 max-h-[5dvh]" />
+
       {/* Minimal grounded brand footer */}
-      <footer className="relative z-10 pt-4 text-center">
-        <p className="text-[11px] font-medium text-slate-400 dark:text-slate-500">
+      <motion.footer
+        initial={false}
+        animate={{ opacity: isTransitioning ? 0 : 1 }}
+        transition={{ duration: 0.25 }}
+        className="relative z-10 pt-2 text-center shrink-0"
+      >
+        <p className="text-[11px] font-medium tracking-[0.02em] text-slate-500">
           {DHUB_COPYRIGHT_TEXT} {DHUB_BRAND_NAME}
         </p>
-      </footer>
+      </motion.footer>
     </motion.div>
   );
 };

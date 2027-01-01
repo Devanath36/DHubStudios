@@ -17,22 +17,11 @@ export function getStoredTheme(): ThemeMode | null {
 }
 
 export function getSystemPreferredTheme(): ThemeMode {
-  try {
-    if (
-      typeof window !== 'undefined' &&
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-color-scheme: dark)').matches
-    ) {
-      return 'dark';
-    }
-  } catch {
-    // Ignore matchMedia errors
-  }
-  return 'light';
+  return 'dark';
 }
 
 export function getInitialTheme(): ThemeMode {
-  return getStoredTheme() ?? getSystemPreferredTheme();
+  return getStoredTheme() ?? 'dark';
 }
 
 export function applyTheme(theme: ThemeMode, persist: boolean = true): void {
@@ -44,7 +33,7 @@ export function applyTheme(theme: ThemeMode, persist: boolean = true): void {
 
     const themeMeta = document.querySelector('meta[name="theme-color"]');
     if (themeMeta) {
-      themeMeta.setAttribute('content', isDark ? '#020617' : '#ffffff');
+      themeMeta.setAttribute('content', isDark ? '#080B0A' : '#F4F7F5');
     }
   }
 

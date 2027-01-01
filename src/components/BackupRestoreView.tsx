@@ -238,7 +238,7 @@ export const BackupRestoreView: React.FC<BackupRestoreViewProps> = ({
             Restore from JSON Backup
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Upload a previously exported D Hub JSON backup file to preview records and restore safely. Existing records are never overwritten or deleted.
+            Upload a previously exported DH Studio JSON backup file to preview records and restore safely. Existing records are never overwritten or deleted.
           </p>
         </div>
 

@@ -19,7 +19,7 @@ const SIZE_CLASSES: Record<NonNullable<DHubLogoProps['size']>, string> = {
 export const DHubLogo: React.FC<DHubLogoProps> = ({
   size = 'md',
   showWordmark = false,
-  wordmark = 'D Hub Studios',
+  wordmark = 'DH Studio',
   subtitle,
   wrapSubtitle = false,
   iconClassName,
@@ -37,7 +37,7 @@ export const DHubLogo: React.FC<DHubLogoProps> = ({
           width="64"
           height="64"
           rx="16"
-          className="fill-slate-900"
+          className="fill-[#0B120F]"
         />
         <rect
           x="1.5"
@@ -45,7 +45,8 @@ export const DHubLogo: React.FC<DHubLogoProps> = ({
           width="61"
           height="61"
           rx="14.5"
-          className="stroke-slate-700/60 dark:stroke-slate-600/80"
+          stroke="#00D995"
+          strokeOpacity="0.28"
           strokeWidth="1.5"
         />
         {/* Architectural D monogram */}
@@ -62,20 +63,20 @@ export const DHubLogo: React.FC<DHubLogoProps> = ({
           strokeLinecap="round"
         />
         {/* Hub accent node */}
-        <circle cx="35.5" cy="32" r="3.5" fill="#2DD4BF" />
+        <circle cx="35.5" cy="32" r="3.5" fill="#00D995" />
       </svg>
 
       {showWordmark && (
         <div className="min-w-0 flex-1">
-          <span className="block text-sm sm:text-base font-bold tracking-tight text-slate-900 dark:text-slate-100 leading-tight whitespace-nowrap truncate">
+          <span className="block text-sm sm:text-base font-bold tracking-tight text-slate-900 dark:text-[#F5F7F6] leading-tight whitespace-nowrap truncate">
             {wordmark}
           </span>
           {subtitle && (
             <span
               className={
                 wrapSubtitle
-                  ? 'block text-[11px] font-medium text-slate-500 dark:text-slate-400 leading-snug whitespace-normal break-words'
-                  : 'block text-[11px] text-slate-500 dark:text-slate-400 truncate'
+                  ? 'block text-[10px] font-semibold tracking-[0.2em] uppercase text-[#00825A] dark:text-[#00D995] leading-snug whitespace-normal break-words'
+                  : 'block text-[10px] font-semibold tracking-[0.2em] uppercase text-[#00825A] dark:text-[#00D995] truncate'
               }
             >
               {subtitle}

@@ -13,6 +13,7 @@ export type StartupStepId =
 
 export type StartupPhase =
   | 'launching'
+  | 'zoom_in'
   | 'initializing'
   | 'storage'
   | 'loading_data'
@@ -23,6 +24,13 @@ export type StartupPhase =
 
 export type SplashStagePhase = StartupPhase;
 
+export type CinematicStage =
+  | 'launch'
+  | 'zoom_in'
+  | 'initializing'
+  | 'transition'
+  | 'reveal';
+
 export interface StartupStepDefinition {
   id: StartupStepId;
   index: number; // 1-based (1..8)
@@ -30,71 +38,94 @@ export interface StartupStepDefinition {
   message: string;
 }
 
+/**
+ * Exact 8 sequential Stage 3 initialization messages.
+ */
+export const CINEMATIC_INIT_MESSAGES = [
+  'Launching DH Studio...',
+  'Initializing Application...',
+  'Initializing Core Systems...',
+  'Preparing Workspace...',
+  'Loading Project Resources...',
+  'Loading Creative Studio...',
+  'Preparing Your Dashboard...',
+  'Almost Ready...',
+] as const;
+
 export const STARTUP_STEPS: readonly StartupStepDefinition[] = [
   {
     id: 'app_launch',
     index: 1,
-    label: 'App Launch',
-    message: 'Starting D Hub Studios...',
+    label: 'Application Launch',
+    message: CINEMATIC_INIT_MESSAGES[0],
   },
   {
     id: 'splash_screen',
     index: 2,
-    label: 'Splash Screen',
-    message: 'Preparing studio canvas...',
+    label: 'Application Initialization',
+    message: CINEMATIC_INIT_MESSAGES[1],
   },
   {
     id: 'logo_animation',
     index: 3,
-    label: 'Logo Animation',
-    message: 'Opening your personal workspace...',
+    label: 'Core Systems',
+    message: CINEMATIC_INIT_MESSAGES[2],
   },
   {
     id: 'initialization',
     index: 4,
-    label: 'Initialization',
-    message: 'Loading configuration and essential services...',
+    label: 'Workspace Preparation',
+    message: CINEMATIC_INIT_MESSAGES[3],
   },
   {
     id: 'storage_initialization',
     index: 5,
-    label: 'Storage Initialization',
-    message: 'Initializing Firebase and local storage...',
+    label: 'Project Resources',
+    message: CINEMATIC_INIT_MESSAGES[4],
   },
   {
     id: 'data_loading',
     index: 6,
-    label: 'Data Loading',
-    message: 'Loading projects, ideas, files, and metadata...',
+    label: 'Creative Studio',
+    message: CINEMATIC_INIT_MESSAGES[5],
   },
   {
     id: 'readiness_check',
     index: 7,
-    label: 'Readiness Check',
-    message: 'Verifying workspace readiness...',
+    label: 'Dashboard Preparation',
+    message: CINEMATIC_INIT_MESSAGES[6],
   },
   {
     id: 'dashboard_transition',
     index: 8,
     label: 'Dashboard Transition',
-    message: 'Ready to launch',
+    message: CINEMATIC_INIT_MESSAGES[7],
   },
 ] as const;
 
 export const TOTAL_STARTUP_STEPS = STARTUP_STEPS.length;
 
 /**
- * Duration of the compositor-only exit crossfade into the dashboard.
- * This never delays data loading — it only coordinates the visual handoff
- * after all essential initialization and readiness checks have succeeded.
+ * Cinematic 5-stage launch timing (nominal total ~11.8s zoom-through, ~12.4s settled reveal).
+ * Real initialization runs immediately in parallel from t = 0.
+ * Stage 3 NEVER advances to "Almost Ready..." or Stage 4 until real readiness succeeds.
  */
-export const SPLASH_EXIT_DURATION_MS = 380;
+export const STAGE1_LAUNCH_MS = 1600;
+export const STAGE2_ZOOM_IN_MS = 2000;
+export const STAGE3_STEP_MS = 900;
+export const STAGE4_TRANSITION_MS = 950;
+export const STAGE5_REVEAL_MS = 650;
+
+/**
+ * Kept exported for backward compatibility with transition timing references.
+ */
+export const SPLASH_EXIT_DURATION_MS = STAGE4_TRANSITION_MS;
 
 /**
  * Safety timeout for initial Firestore snapshot resolution so an unreachable
  * network surfaces a clear Retry state instead of hanging indefinitely.
  */
-export const DATA_LOAD_TIMEOUT_MS = 15000;
+export const DATA_LOAD_TIMEOUT_MS = 20000;
 
 export interface StartupEnvironmentInfo {
   launchedAtMs: number;
@@ -307,8 +338,77 @@ export function countResolvedDataSources(sources: DataLoadingSources): {
 }
 
 /**
+ * Checks whether the real readiness gate for a given Stage 3 message index (0..7)
+ * has actually been satisfied.
+ */
+export function isInitStepGateSatisfied(
+  messageIndex: number,
+  checks: {
+    configValid: boolean;
+    servicesInitialized: boolean;
+    storageReady: boolean;
+    dataSources: DataLoadingSources;
+  }
+): boolean {
+  const { allLoaded } = countResolvedDataSources(checks.dataSources);
+  if (messageIndex <= 0) return true; // Launching DH Studio...
+  if (messageIndex === 1) return checks.configValid; // Initializing Application...
+  if (messageIndex === 2) return checks.servicesInitialized; // Initializing Core Systems...
+  if (messageIndex === 3) return checks.storageReady; // Preparing Workspace...
+  if (messageIndex === 4) return checks.storageReady; // Loading Project Resources...
+  if (messageIndex === 5) return checks.storageReady; // Loading Creative Studio...
+  if (messageIndex === 6) return checks.storageReady; // Preparing Your Dashboard...
+  return (
+    checks.configValid &&
+    checks.servicesInitialized &&
+    checks.storageReady &&
+    allLoaded
+  ); // Almost Ready... strictly requires every real source loaded!
+}
+
+/**
+ * Returns the honest maximum allowed visual progress percentage grounded in real
+ * readiness milestones (never reports 100% until all real data & checks succeed).
+ */
+export function computeCinematicProgress(
+  stage: CinematicStage,
+  initStepIndex: number,
+  checks: {
+    configValid: boolean;
+    servicesInitialized: boolean;
+    storageReady: boolean;
+    dataSources: DataLoadingSources;
+  }
+): number {
+  const { resolved, total, allLoaded } = countResolvedDataSources(
+    checks.dataSources
+  );
+  const dataFraction = total > 0 ? resolved / total : 0;
+
+  if (stage === 'launch') return Math.round(4 + dataFraction * 4);
+  if (stage === 'zoom_in') return Math.round(12 + dataFraction * 6);
+  if (stage === 'transition' || stage === 'reveal') return 100;
+
+  // Stage 3: Blend step pacing with genuine data loading ratio
+  const stepBase = 20 + ((Math.min(7, Math.max(0, initStepIndex)) + 1) / 8) * 68;
+  const realCeiling = allLoaded
+    ? 98
+    : checks.storageReady
+      ? Math.round(52 + dataFraction * 38)
+      : checks.servicesInitialized
+        ? 44
+        : checks.configValid
+          ? 30
+          : 22;
+
+  if (initStepIndex === 7 && allLoaded) {
+    return 98;
+  }
+  return Math.min(realCeiling, Math.round(stepBase));
+}
+
+/**
  * Computes real startup progress (0..100) from actual completed milestones.
- * Zero timer simulation — progress moves strictly when real work finishes.
  */
 export function computeRealStartupProgress(
   stepId: StartupStepId,
@@ -335,6 +435,22 @@ export function computeRealStartupProgress(
     case 'dashboard_transition':
       return 100;
   }
+}
+
+export function buildPendingDataNote(sources: DataLoadingSources): string {
+  const pending: string[] = [];
+  if (!sources.projects) pending.push('projects');
+  if (!sources.ideas) pending.push('ideas');
+  if (!sources.attachments) pending.push('files');
+  if (!sources.studioScenes) pending.push('3D scenes');
+  if (!sources.workspaceSettings) pending.push('metadata');
+  if (!sources.activities && pending.length < 2) pending.push('activity');
+  if (!sources.trash && pending.length < 2) pending.push('archive');
+
+  if (pending.length === 0) return '';
+  if (pending.length === 1) return `Still syncing ${pending[0]}...`;
+  if (pending.length === 2) return `Still syncing ${pending[0]} and ${pending[1]}...`;
+  return `Still syncing ${pending[0]}, ${pending[1]}, and ${pending[2]}...`;
 }
 
 export function buildDataLoadingMessage(sources: DataLoadingSources): string {
