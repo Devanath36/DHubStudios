@@ -111,7 +111,10 @@ export const FuturisticBackdrop: React.FC<FuturisticBackdropProps> = ({
     let disposed = false;
     let tickCount = 0;
 
-    const isDarkActive = () => variant === 'cinematic';
+    const isDarkActive = () =>
+      variant === 'cinematic' ||
+      (typeof document !== 'undefined' &&
+        document.documentElement.classList.contains('dark'));
 
     const initParticles = () => {
       const isCompact = width < 768;
@@ -269,7 +272,7 @@ export const FuturisticBackdrop: React.FC<FuturisticBackdropProps> = ({
     <div
       aria-hidden="true"
       className={`pointer-events-none fixed inset-0 overflow-hidden select-none ${
-        isCinematic ? 'bg-[#070812]' : 'bg-slate-50'
+        isCinematic ? 'bg-[#070812]' : 'bg-slate-50 dark:bg-slate-950'
       } ${className}`}
     >
       {/* Multi-Spectrum Animated Gradient Layer: Red, Blue, Warm Brown, Purple & Gold */}

@@ -21,32 +21,32 @@ const FEATURE_CARDS = [
     title: 'Projects',
     description: 'Organize and manage your projects.',
     icon: FolderKanban,
-    iconBg: 'bg-blue-50 border-blue-200/80',
-    iconTint: 'text-blue-600',
+    iconBg: 'bg-blue-50 dark:bg-blue-950/50 border-blue-200/80 dark:border-blue-800/70',
+    iconTint: 'text-blue-600 dark:text-blue-400',
     delayMs: 120,
   },
   {
     title: 'Ideas',
     description: 'Capture and develop your ideas.',
     icon: Lightbulb,
-    iconBg: 'bg-amber-50 border-amber-200/80',
-    iconTint: 'text-amber-600',
+    iconBg: 'bg-amber-50 dark:bg-amber-950/50 border-amber-200/80 dark:border-amber-800/70',
+    iconTint: 'text-amber-600 dark:text-amber-400',
     delayMs: 190,
   },
   {
     title: 'Workflow Board',
     description: 'Track your progress.',
     icon: Kanban,
-    iconBg: 'bg-indigo-50 border-indigo-200/80',
-    iconTint: 'text-indigo-600',
+    iconBg: 'bg-indigo-50 dark:bg-indigo-950/50 border-indigo-200/80 dark:border-indigo-800/70',
+    iconTint: 'text-indigo-600 dark:text-indigo-400',
     delayMs: 260,
   },
   {
     title: 'Timeline & Calendar',
     description: 'Plan schedules and deadlines.',
     icon: CalendarDays,
-    iconBg: 'bg-rose-50 border-rose-200/80',
-    iconTint: 'text-rose-600',
+    iconBg: 'bg-rose-50 dark:bg-rose-950/50 border-rose-200/80 dark:border-rose-800/70',
+    iconTint: 'text-rose-600 dark:text-rose-400',
     delayMs: 330,
   },
 ];
@@ -74,7 +74,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
 
   return (
     <div
-      className={`min-h-[100dvh] w-full flex flex-col relative overflow-x-clip text-slate-900 transition-all duration-200 ${
+      className={`min-h-[100dvh] w-full flex flex-col relative overflow-x-clip text-slate-900 dark:text-slate-100 transition-all duration-200 ${
         exiting ? 'opacity-0 -translate-y-1.5' : 'opacity-100 translate-y-0'
       }`}
     >
@@ -99,14 +99,14 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
             </div>
 
             <div className="space-y-0.5 sm:space-y-1 max-w-lg">
-              <h1 className="text-lg sm:text-3xl lg:text-[2rem] font-bold tracking-tight text-slate-900 leading-tight [text-wrap:balance]">
+              <h1 className="text-lg sm:text-3xl lg:text-[2rem] font-bold tracking-tight text-slate-900 dark:text-slate-100 leading-tight [text-wrap:balance]">
                 Welcome to D Hub Studios
               </h1>
-              <p className="text-[11px] sm:text-xs italic font-medium text-slate-500">
+              <p className="text-[11px] sm:text-xs italic font-medium text-slate-500 dark:text-slate-400">
                 A Nexora Labs Creation
               </p>
-              <p className="text-[11px] sm:text-sm lg:text-[15px] text-slate-600 leading-tight sm:leading-snug max-w-md mx-auto">
-                <span className="font-semibold text-slate-800">Plan. Build. Innovate.</span>{' '}
+              <p className="text-[11px] sm:text-sm lg:text-[15px] text-slate-600 dark:text-slate-400 leading-tight sm:leading-snug max-w-md mx-auto">
+                <span className="font-semibold text-slate-800 dark:text-slate-200">Plan. Build. Innovate.</span>{' '}
                 Your digital workspace for projects, ideas, and structured development.
               </p>
             </div>
@@ -123,7 +123,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                 <div
                   key={card.title}
                   style={{ animationDelay: `${card.delayMs}ms` }}
-                  className="group relative bg-white/88 backdrop-blur-xl border border-slate-200/80 hover:border-indigo-300 rounded-xl sm:rounded-2xl p-2 sm:p-3 lg:p-3.5 shadow-[0_8px_24px_rgba(15,23,42,0.06)] transition-all duration-200 hover:-translate-y-0.5 motion-safe:animate-[dhubCardRise_480ms_cubic-bezier(0.16,1,0.3,1)_both]"
+                  className="group relative bg-white/88 dark:bg-slate-900/85 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-indigo-700 rounded-xl sm:rounded-2xl p-2 sm:p-3 lg:p-3.5 shadow-[0_8px_24px_rgba(15,23,42,0.06)] dark:shadow-none transition-all duration-200 hover:-translate-y-0.5 motion-safe:animate-[dhubCardRise_480ms_cubic-bezier(0.16,1,0.3,1)_both]"
                 >
                   <div className="flex items-center gap-1.5 sm:gap-2.5 mb-0.5 sm:mb-1">
                     <div
@@ -131,11 +131,11 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                     >
                       <Icon className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${card.iconTint}`} />
                     </div>
-                    <h2 className="text-xs sm:text-sm lg:text-[15px] font-semibold text-slate-900 leading-tight">
+                    <h2 className="text-xs sm:text-sm lg:text-[15px] font-semibold text-slate-900 dark:text-slate-100 leading-tight">
                       {card.title}
                     </h2>
                   </div>
-                  <p className="text-[10.5px] sm:text-xs lg:text-[13px] text-slate-600 leading-tight sm:leading-snug">
+                  <p className="text-[10.5px] sm:text-xs lg:text-[13px] text-slate-600 dark:text-slate-400 leading-tight sm:leading-snug">
                     {card.description}
                   </p>
                 </div>
@@ -156,7 +156,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
               <span>Get Started</span>
               <ArrowRight className="w-4 h-4" />
             </button>
-            <p className="text-[10.5px] sm:text-xs font-medium text-slate-500 tracking-wide">
+            <p className="text-[10.5px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 tracking-wide">
               Innovation • Technology • Development
             </p>
           </div>

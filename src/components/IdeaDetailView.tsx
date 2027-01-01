@@ -28,6 +28,11 @@ interface IdeaDetailViewProps {
   onOpenProject: (projectId: string) => void;
   onUploadFiles: (files: File[]) => Promise<void>;
   onDeleteAttachment: (attachment: Attachment) => Promise<void>;
+  onPauseUpload?: (fileKey: string) => void;
+  onResumeUpload?: (fileKey: string) => void;
+  onCancelUpload?: (fileKey: string) => void;
+  onRetryUpload?: (fileKey: string) => void;
+  onDismissUpload?: (fileKey: string) => void;
   onError: (msg: string) => void;
 }
 
@@ -44,6 +49,11 @@ export const IdeaDetailView: React.FC<IdeaDetailViewProps> = ({
   onOpenProject,
   onUploadFiles,
   onDeleteAttachment,
+  onPauseUpload,
+  onResumeUpload,
+  onCancelUpload,
+  onRetryUpload,
+  onDismissUpload,
   onError,
 }) => {
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
@@ -68,7 +78,7 @@ export const IdeaDetailView: React.FC<IdeaDetailViewProps> = ({
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-900 transition-colors cursor-pointer self-start"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 transition-colors cursor-pointer self-start"
         >
           <ArrowLeft className="w-4 h-4" />
           Back to Project Ideas
@@ -79,7 +89,7 @@ export const IdeaDetailView: React.FC<IdeaDetailViewProps> = ({
             <button
               type="button"
               onClick={() => onOpenProject(linkedProject.id)}
-              className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-0 px-4 py-2 text-sm font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg hover:bg-emerald-100 transition-colors cursor-pointer whitespace-nowrap"
+              className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-0 px-4 py-2 text-sm font-medium text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/70 rounded-lg hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-colors cursor-pointer whitespace-nowrap"
             >
               <FolderKanban className="w-4 h-4" />
               View Converted Project
@@ -98,7 +108,7 @@ export const IdeaDetailView: React.FC<IdeaDetailViewProps> = ({
           <button
             type="button"
             onClick={onEdit}
-            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-0 px-3.5 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-0 px-3.5 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-colors cursor-pointer whitespace-nowrap"
           >
             <Edit3 className="w-4 h-4" />
             Edit
@@ -107,7 +117,7 @@ export const IdeaDetailView: React.FC<IdeaDetailViewProps> = ({
           <button
             type="button"
             onClick={() => setConfirmDeleteOpen(true)}
-            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-0 px-3.5 py-2 text-sm font-medium text-red-600 bg-white border border-red-200 rounded-lg hover:bg-red-50 transition-colors cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-0 px-3.5 py-2 text-sm font-medium text-red-600 dark:text-red-400 bg-white dark:bg-slate-900 border border-red-200 dark:border-red-800/70 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/60 transition-colors cursor-pointer whitespace-nowrap"
           >
             <Trash2 className="w-4 h-4" />
             Move to Trash
@@ -120,8 +130,8 @@ export const IdeaDetailView: React.FC<IdeaDetailViewProps> = ({
         <div
           className={`p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 ${
             linkedProject
-              ? 'bg-emerald-50/70 border-emerald-200 text-emerald-900'
-              : 'bg-amber-50/70 border-amber-200 text-amber-900'
+              ? 'bg-emerald-50/70 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800/70 text-emerald-900 dark:text-emerald-100'
+              : 'bg-amber-50/70 dark:bg-amber-950/50 border-amber-200 dark:border-amber-800/70 text-amber-900 dark:text-amber-100'
           }`}
         >
           <div className="flex items-start gap-2.5">
@@ -152,11 +162,11 @@ export const IdeaDetailView: React.FC<IdeaDetailViewProps> = ({
       )}
 
       {/* Main Idea Card */}
-      <div className="bg-white border border-slate-200 rounded-xl p-6 sm:p-8 space-y-8">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 sm:p-8 space-y-8">
         {/* Title & Dates */}
-        <div className="border-b border-slate-200 pb-6">
-          <div className="flex flex-wrap items-center gap-3 mb-2 text-xs text-slate-500">
-            <span className="font-medium text-amber-700">Project Idea</span>
+        <div className="border-b border-slate-200 dark:border-slate-800 pb-6">
+          <div className="flex flex-wrap items-center gap-3 mb-2 text-xs text-slate-500 dark:text-slate-400">
+            <span className="font-medium text-amber-700 dark:text-amber-300">Project Idea</span>
             <span aria-hidden="true">·</span>
             <span className="tabular-nums">
               Created {formatDateTime(idea.createdAt)}
@@ -166,7 +176,7 @@ export const IdeaDetailView: React.FC<IdeaDetailViewProps> = ({
               Updated {formatDateTime(idea.updatedAt)}
             </span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
             {idea.title}
           </h1>
         </div>
@@ -174,19 +184,19 @@ export const IdeaDetailView: React.FC<IdeaDetailViewProps> = ({
         {/* Description & Problem Statement */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           <section>
-            <h2 className="text-sm font-semibold text-slate-900 mb-2">
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100 mb-2">
               Problem Statement
             </h2>
-            <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-wrap">
+            <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-wrap">
               {idea.problemStatement}
             </p>
           </section>
 
           <section>
-            <h2 className="text-sm font-semibold text-slate-900 mb-2">
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100 mb-2">
               Description
             </h2>
-            <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-wrap">
+            <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-wrap">
               {idea.description}
             </p>
           </section>
@@ -194,21 +204,21 @@ export const IdeaDetailView: React.FC<IdeaDetailViewProps> = ({
 
         {/* Working Flow & Methodology */}
         {(idea.workingFlow || idea.implementationMethodology) && (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 pt-6 border-t border-slate-200">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 pt-6 border-t border-slate-200 dark:border-slate-800">
             <section>
-              <h2 className="text-sm font-semibold text-slate-900 mb-2">
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100 mb-2">
                 Proposed Working Flow
               </h2>
-              <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-wrap">
+              <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-wrap">
                 {idea.workingFlow || 'Not specified yet.'}
               </p>
             </section>
 
             <section>
-              <h2 className="text-sm font-semibold text-slate-900 mb-2">
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100 mb-2">
                 Implementation Methodology
               </h2>
-              <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-wrap">
+              <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-wrap">
                 {idea.implementationMethodology || 'Not specified yet.'}
               </p>
             </section>
@@ -217,11 +227,11 @@ export const IdeaDetailView: React.FC<IdeaDetailViewProps> = ({
 
         {/* Technologies Required */}
         {idea.technologiesRequired.length > 0 && (
-          <section className="pt-6 border-t border-slate-200">
-            <h2 className="text-sm font-semibold text-slate-900 mb-2">
+          <section className="pt-6 border-t border-slate-200 dark:border-slate-800">
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100 mb-2">
               Technologies Required
             </h2>
-            <p className="text-sm font-mono text-slate-700">
+            <p className="text-sm font-mono text-slate-700 dark:text-slate-300">
               {idea.technologiesRequired.join(' · ')}
             </p>
           </section>
@@ -229,8 +239,8 @@ export const IdeaDetailView: React.FC<IdeaDetailViewProps> = ({
 
         {/* Reference Links */}
         {idea.referenceUrls.length > 0 && (
-          <section className="pt-6 border-t border-slate-200">
-            <h2 className="text-sm font-semibold text-slate-900 mb-2.5">
+          <section className="pt-6 border-t border-slate-200 dark:border-slate-800">
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100 mb-2.5">
               Reference Links
             </h2>
             <ul className="space-y-1.5">
@@ -240,7 +250,7 @@ export const IdeaDetailView: React.FC<IdeaDetailViewProps> = ({
                     href={url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 text-sm text-indigo-600 font-medium hover:text-indigo-700 underline break-all"
+                    className="inline-flex items-center gap-1.5 text-sm text-indigo-600 dark:text-indigo-400 font-medium hover:text-indigo-700 dark:hover:text-indigo-300 underline break-all"
                   >
                     <Link2 className="w-4 h-4 shrink-0" />
                     <span>{url}</span>
@@ -254,8 +264,8 @@ export const IdeaDetailView: React.FC<IdeaDetailViewProps> = ({
 
         {/* Additional Notes */}
         {idea.notes && (
-          <section className="pt-6 border-t border-slate-200">
-            <h2 className="text-sm font-semibold text-slate-900 mb-2.5">
+          <section className="pt-6 border-t border-slate-200 dark:border-slate-800">
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100 mb-2.5">
               Additional Notes
             </h2>
             <RichNotesViewer content={idea.notes} />
@@ -263,13 +273,18 @@ export const IdeaDetailView: React.FC<IdeaDetailViewProps> = ({
         )}
 
         {/* Attachments */}
-        <section className="pt-6 border-t border-slate-200">
+        <section className="pt-6 border-t border-slate-200 dark:border-slate-800">
           <AttachmentsSection
             ownerId={ownerId}
             attachments={attachments}
             uploadProgress={uploadProgress}
             onUploadFiles={onUploadFiles}
             onDeleteAttachment={onDeleteAttachment}
+            onPauseUpload={onPauseUpload}
+            onResumeUpload={onResumeUpload}
+            onCancelUpload={onCancelUpload}
+            onRetryUpload={onRetryUpload}
+            onDismissUpload={onDismissUpload}
             onError={onError}
           />
         </section>

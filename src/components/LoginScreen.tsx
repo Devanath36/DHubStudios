@@ -260,7 +260,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         : 'Plan. Build. Innovate. Sign in with Google, Email, or social providers to open your workspace.';
 
   return (
-    <div className="min-h-[100dvh] w-full flex flex-col relative overflow-x-clip text-slate-900">
+    <div className="min-h-[100dvh] w-full flex flex-col relative overflow-x-clip text-slate-900 dark:text-slate-100">
       {withBackdrop && <FuturisticBackdrop variant="adaptive" />}
 
       {/* Top Minimal App Bar */}
@@ -268,7 +268,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         <button
           type="button"
           onClick={onBackToWelcome}
-          className="inline-flex items-center gap-1.5 px-3 min-h-[44px] text-sm font-medium text-slate-700 hover:text-slate-950 bg-white/85 backdrop-blur-md border border-slate-200/80 rounded-xl transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3 min-h-[44px] text-sm font-medium text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-slate-100 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border border-slate-200/80 dark:border-slate-800/80 rounded-xl transition-colors cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Welcome</span>
@@ -278,7 +278,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
 
       {/* Centered Glassmorphism Authentication Card */}
       <main className="relative z-10 flex-1 flex items-center justify-center px-4 sm:px-6 pb-8 pt-2">
-        <div className="relative w-full max-w-md bg-white/88 backdrop-blur-xl border border-slate-200/80 rounded-2xl p-5 sm:p-8 shadow-[0_24px_64px_rgba(15,23,42,0.10)] overflow-hidden motion-safe:animate-[dhubLoginScaleIn_380ms_cubic-bezier(0.16,1,0.3,1)_both]">
+        <div className="relative w-full max-w-md bg-white/88 dark:bg-slate-900/90 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 sm:p-8 shadow-[0_24px_64px_rgba(15,23,42,0.10)] dark:shadow-none overflow-hidden motion-safe:animate-[dhubLoginScaleIn_380ms_cubic-bezier(0.16,1,0.3,1)_both]">
           {/* Multi-spectrum top accent hairline */}
           <div
             aria-hidden="true"
@@ -289,21 +289,21 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             <div className="mb-3.5 p-1 rounded-2xl bg-gradient-to-br from-rose-500/15 via-purple-500/15 to-amber-400/20">
               <DHubLogo size="lg" />
             </div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
               {headerTitle}
             </h1>
             {mode !== 'forgot_password' && (
-              <p className="mt-1 text-xs italic font-medium text-slate-500">
+              <p className="mt-1 text-xs italic font-medium text-slate-500 dark:text-slate-400">
                 A Nexora Labs Creation
               </p>
             )}
-            <p className="mt-1.5 text-sm text-slate-600">{headerSubtitle}</p>
+            <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">{headerSubtitle}</p>
           </div>
 
           {displayedError && (
             <div
               role="alert"
-              className="mb-5 p-3.5 rounded-xl bg-red-50/90 border border-red-200 flex items-start gap-2.5 text-xs sm:text-sm text-red-700"
+              className="mb-5 p-3.5 rounded-xl bg-red-50/90 dark:bg-red-950/50 border border-red-200 dark:border-red-800/70 flex items-start gap-2.5 text-xs sm:text-sm text-red-700 dark:text-red-300"
             >
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{displayedError}</span>
@@ -313,7 +313,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
           {resetSuccessMessage && (
             <div
               role="status"
-              className="mb-5 p-3.5 rounded-xl bg-emerald-50/90 border border-emerald-200 flex items-start gap-2.5 text-xs sm:text-sm text-emerald-800"
+              className="mb-5 p-3.5 rounded-xl bg-emerald-50/90 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/70 flex items-start gap-2.5 text-xs sm:text-sm text-emerald-800 dark:text-emerald-200"
             >
               <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{resetSuccessMessage}</span>
@@ -330,12 +330,12 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 <div>
                   <label
                     htmlFor="dhub-login-id"
-                    className="block text-xs font-semibold text-slate-700 mb-1.5"
+                    className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
                   >
                     Email Address
                   </label>
                   <div className="relative">
-                    <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Mail className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       id="dhub-login-id"
                       type="text"
@@ -354,15 +354,15 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                         }
                       }}
                       placeholder="name@example.com or User ID"
-                      className={`w-full min-h-[44px] pl-10 pr-3.5 py-2.5 text-base sm:text-sm bg-white/95 border rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all ${
+                      className={`w-full min-h-[44px] pl-10 pr-3.5 py-2.5 text-base sm:text-sm bg-white/95 dark:bg-slate-900/95 border rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all ${
                         fieldErrors.identifier
                           ? 'border-red-400'
-                          : 'border-slate-300/90'
+                          : 'border-slate-300/90 dark:border-slate-700/90'
                       }`}
                     />
                   </div>
                   {fieldErrors.identifier && (
-                    <p className="mt-1.5 text-xs text-red-600">
+                    <p className="mt-1.5 text-xs text-red-600 dark:text-red-400">
                       {fieldErrors.identifier}
                     </p>
                   )}
@@ -371,7 +371,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 <div>
                   <label
                     htmlFor="dhub-login-password"
-                    className="block text-xs font-semibold text-slate-700 mb-1.5"
+                    className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
                   >
                     Password
                   </label>
@@ -393,10 +393,10 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                         }
                       }}
                       placeholder="Enter your password"
-                      className={`w-full min-h-[44px] pl-3.5 pr-11 py-2.5 text-base sm:text-sm bg-white/95 border rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all ${
+                      className={`w-full min-h-[44px] pl-3.5 pr-11 py-2.5 text-base sm:text-sm bg-white/95 dark:bg-slate-900/95 border rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all ${
                         fieldErrors.password
                           ? 'border-red-400'
-                          : 'border-slate-300/90'
+                          : 'border-slate-300/90 dark:border-slate-700/90'
                       }`}
                     />
                     <button
@@ -405,7 +405,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                       aria-label={
                         showPassword ? 'Hide password' : 'Show password'
                       }
-                      className="absolute right-1 top-1/2 -translate-y-1/2 w-10 h-10 inline-flex items-center justify-center text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer"
+                      className="absolute right-1 top-1/2 -translate-y-1/2 w-10 h-10 inline-flex items-center justify-center text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 rounded-lg cursor-pointer"
                     >
                       {showPassword ? (
                         <EyeOff className="w-4 h-4" />
@@ -415,20 +415,20 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                     </button>
                   </div>
                   {fieldErrors.password && (
-                    <p className="mt-1.5 text-xs text-red-600">
+                    <p className="mt-1.5 text-xs text-red-600 dark:text-red-400">
                       {fieldErrors.password}
                     </p>
                   )}
                 </div>
 
                 <div className="flex items-center justify-between gap-2 pt-0.5">
-                  <label className="inline-flex items-center gap-2 min-h-[38px] text-xs font-medium text-slate-700 cursor-pointer select-none">
+                  <label className="inline-flex items-center gap-2 min-h-[38px] text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer select-none">
                     <input
                       type="checkbox"
                       checked={rememberMe}
                       disabled={isBusy}
                       onChange={(e) => handleRememberMeChange(e.target.checked)}
-                      className="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500/30 cursor-pointer"
+                      className="w-4 h-4 rounded border-slate-300 dark:border-slate-700 text-indigo-600 dark:text-indigo-400 focus:ring-indigo-500/30 cursor-pointer"
                     />
                     <span>Keep me signed in</span>
                   </label>
@@ -437,7 +437,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                     type="button"
                     disabled={isBusy}
                     onClick={() => switchMode('forgot_password')}
-                    className="min-h-[38px] px-1 text-xs font-semibold text-indigo-600 hover:text-indigo-700 cursor-pointer disabled:opacity-50"
+                    className="min-h-[38px] px-1 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 cursor-pointer disabled:opacity-50"
                   >
                     Forgot Password?
                   </button>
@@ -460,13 +460,13 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               </form>
 
               <div className="mt-4 text-center">
-                <p className="text-xs sm:text-sm text-slate-600">
+                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
                   New to D Hub Studios?{' '}
                   <button
                     type="button"
                     disabled={isBusy}
                     onClick={() => switchMode('signup')}
-                    className="inline-flex items-center gap-1 font-semibold text-indigo-600 hover:text-indigo-700 cursor-pointer disabled:opacity-50"
+                    className="inline-flex items-center gap-1 font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 cursor-pointer disabled:opacity-50"
                   >
                     <UserPlus className="w-3.5 h-3.5" />
                     <span>Create a New Account</span>
@@ -476,11 +476,11 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
 
               {/* OR Divider */}
               <div className="relative my-5 flex items-center">
-                <div className="flex-1 border-t border-slate-200/90" />
-                <span className="px-3 text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                <div className="flex-1 border-t border-slate-200/90 dark:border-slate-800/90" />
+                <span className="px-3 text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
                   OR
                 </span>
-                <div className="flex-1 border-t border-slate-200/90" />
+                <div className="flex-1 border-t border-slate-200/90 dark:border-slate-800/90" />
               </div>
 
               {/* Social OAuth Providers */}
@@ -490,11 +490,11 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                   type="button"
                   disabled={isBusy}
                   onClick={() => handleSocialSignIn('google')}
-                  className="w-full min-h-[46px] inline-flex items-center justify-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-slate-800 bg-white border border-slate-300/90 hover:bg-slate-50 shadow-[0_1px_2px_rgba(15,23,42,0.04)] rounded-xl transition-colors cursor-pointer disabled:opacity-60"
+                  className="w-full min-h-[46px] inline-flex items-center justify-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-800 border border-slate-300/90 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.04)] rounded-xl transition-colors cursor-pointer disabled:opacity-60"
                 >
                   {signingInProvider === 'google' ? (
                     <>
-                      <Loader2 className="w-4 h-4 animate-spin text-indigo-600" />
+                      <Loader2 className="w-4 h-4 animate-spin text-indigo-600 dark:text-indigo-400" />
                       <span>Connecting with Google...</span>
                     </>
                   ) : (
@@ -531,17 +531,17 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                   type="button"
                   disabled={isBusy}
                   onClick={() => handleSocialSignIn('github')}
-                  className="w-full min-h-[46px] inline-flex items-center justify-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-slate-800 bg-white border border-slate-300/90 hover:bg-slate-50 shadow-[0_1px_2px_rgba(15,23,42,0.04)] rounded-xl transition-colors cursor-pointer disabled:opacity-60"
+                  className="w-full min-h-[46px] inline-flex items-center justify-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-800 border border-slate-300/90 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.04)] rounded-xl transition-colors cursor-pointer disabled:opacity-60"
                 >
                   {signingInProvider === 'github' ? (
                     <>
-                      <Loader2 className="w-4 h-4 animate-spin text-indigo-600" />
+                      <Loader2 className="w-4 h-4 animate-spin text-indigo-600 dark:text-indigo-400" />
                       <span>Connecting with GitHub...</span>
                     </>
                   ) : (
                     <>
                       <svg
-                        className="w-4 h-4 shrink-0 text-[#181717]"
+                        className="w-4 h-4 shrink-0 text-[#181717] dark:text-slate-100"
                         viewBox="0 0 24 24"
                         fill="currentColor"
                         aria-hidden="true"
@@ -562,11 +562,11 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                   type="button"
                   disabled={isBusy}
                   onClick={() => handleSocialSignIn('linkedin')}
-                  className="w-full min-h-[46px] inline-flex items-center justify-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-slate-800 bg-white border border-slate-300/90 hover:bg-slate-50 shadow-[0_1px_2px_rgba(15,23,42,0.04)] rounded-xl transition-colors cursor-pointer disabled:opacity-60"
+                  className="w-full min-h-[46px] inline-flex items-center justify-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-800 border border-slate-300/90 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.04)] rounded-xl transition-colors cursor-pointer disabled:opacity-60"
                 >
                   {signingInProvider === 'linkedin' ? (
                     <>
-                      <Loader2 className="w-4 h-4 animate-spin text-indigo-600" />
+                      <Loader2 className="w-4 h-4 animate-spin text-indigo-600 dark:text-indigo-400" />
                       <span>Connecting with LinkedIn...</span>
                     </>
                   ) : (
@@ -597,12 +597,12 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 <div>
                   <label
                     htmlFor="dhub-signup-name"
-                    className="block text-xs font-semibold text-slate-700 mb-1.5"
+                    className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
                   >
                     Full Name
                   </label>
                   <div className="relative">
-                    <UserIcon className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <UserIcon className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       id="dhub-signup-name"
                       type="text"
@@ -621,15 +621,15 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                         }
                       }}
                       placeholder="Enter your full name"
-                      className={`w-full min-h-[44px] pl-10 pr-3.5 py-2.5 text-base sm:text-sm bg-white/95 border rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all ${
+                      className={`w-full min-h-[44px] pl-10 pr-3.5 py-2.5 text-base sm:text-sm bg-white/95 dark:bg-slate-900/95 border rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all ${
                         fieldErrors.fullName
                           ? 'border-red-400'
-                          : 'border-slate-300/90'
+                          : 'border-slate-300/90 dark:border-slate-700/90'
                       }`}
                     />
                   </div>
                   {fieldErrors.fullName && (
-                    <p className="mt-1.5 text-xs text-red-600">
+                    <p className="mt-1.5 text-xs text-red-600 dark:text-red-400">
                       {fieldErrors.fullName}
                     </p>
                   )}
@@ -638,12 +638,12 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 <div>
                   <label
                     htmlFor="dhub-signup-email"
-                    className="block text-xs font-semibold text-slate-700 mb-1.5"
+                    className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
                   >
                     Email Address
                   </label>
                   <div className="relative">
-                    <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Mail className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       id="dhub-signup-email"
                       type="email"
@@ -662,15 +662,15 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                         }
                       }}
                       placeholder="name@example.com"
-                      className={`w-full min-h-[44px] pl-10 pr-3.5 py-2.5 text-base sm:text-sm bg-white/95 border rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all ${
+                      className={`w-full min-h-[44px] pl-10 pr-3.5 py-2.5 text-base sm:text-sm bg-white/95 dark:bg-slate-900/95 border rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all ${
                         fieldErrors.signUpEmail
                           ? 'border-red-400'
-                          : 'border-slate-300/90'
+                          : 'border-slate-300/90 dark:border-slate-700/90'
                       }`}
                     />
                   </div>
                   {fieldErrors.signUpEmail && (
-                    <p className="mt-1.5 text-xs text-red-600">
+                    <p className="mt-1.5 text-xs text-red-600 dark:text-red-400">
                       {fieldErrors.signUpEmail}
                     </p>
                   )}
@@ -679,7 +679,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 <div>
                   <label
                     htmlFor="dhub-signup-password"
-                    className="block text-xs font-semibold text-slate-700 mb-1.5"
+                    className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
                   >
                     Password
                   </label>
@@ -701,10 +701,10 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                         }
                       }}
                       placeholder="At least 6 characters"
-                      className={`w-full min-h-[44px] pl-3.5 pr-11 py-2.5 text-base sm:text-sm bg-white/95 border rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all ${
+                      className={`w-full min-h-[44px] pl-3.5 pr-11 py-2.5 text-base sm:text-sm bg-white/95 dark:bg-slate-900/95 border rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all ${
                         fieldErrors.signUpPassword
                           ? 'border-red-400'
-                          : 'border-slate-300/90'
+                          : 'border-slate-300/90 dark:border-slate-700/90'
                       }`}
                     />
                     <button
@@ -713,7 +713,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                       aria-label={
                         showSignUpPassword ? 'Hide password' : 'Show password'
                       }
-                      className="absolute right-1 top-1/2 -translate-y-1/2 w-10 h-10 inline-flex items-center justify-center text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer"
+                      className="absolute right-1 top-1/2 -translate-y-1/2 w-10 h-10 inline-flex items-center justify-center text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 rounded-lg cursor-pointer"
                     >
                       {showSignUpPassword ? (
                         <EyeOff className="w-4 h-4" />
@@ -723,7 +723,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                     </button>
                   </div>
                   {fieldErrors.signUpPassword && (
-                    <p className="mt-1.5 text-xs text-red-600">
+                    <p className="mt-1.5 text-xs text-red-600 dark:text-red-400">
                       {fieldErrors.signUpPassword}
                     </p>
                   )}
@@ -732,7 +732,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 <div>
                   <label
                     htmlFor="dhub-signup-confirm-password"
-                    className="block text-xs font-semibold text-slate-700 mb-1.5"
+                    className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
                   >
                     Confirm Password
                   </label>
@@ -754,10 +754,10 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                         }
                       }}
                       placeholder="Re-enter your password"
-                      className={`w-full min-h-[44px] pl-3.5 pr-11 py-2.5 text-base sm:text-sm bg-white/95 border rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all ${
+                      className={`w-full min-h-[44px] pl-3.5 pr-11 py-2.5 text-base sm:text-sm bg-white/95 dark:bg-slate-900/95 border rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all ${
                         fieldErrors.confirmPassword
                           ? 'border-red-400'
-                          : 'border-slate-300/90'
+                          : 'border-slate-300/90 dark:border-slate-700/90'
                       }`}
                     />
                     <button
@@ -766,7 +766,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                       aria-label={
                         showConfirmPassword ? 'Hide password' : 'Show password'
                       }
-                      className="absolute right-1 top-1/2 -translate-y-1/2 w-10 h-10 inline-flex items-center justify-center text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer"
+                      className="absolute right-1 top-1/2 -translate-y-1/2 w-10 h-10 inline-flex items-center justify-center text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 rounded-lg cursor-pointer"
                     >
                       {showConfirmPassword ? (
                         <EyeOff className="w-4 h-4" />
@@ -776,19 +776,19 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                     </button>
                   </div>
                   {fieldErrors.confirmPassword && (
-                    <p className="mt-1.5 text-xs text-red-600">
+                    <p className="mt-1.5 text-xs text-red-600 dark:text-red-400">
                       {fieldErrors.confirmPassword}
                     </p>
                   )}
                 </div>
 
-                <label className="inline-flex items-center gap-2 min-h-[36px] text-xs font-medium text-slate-700 cursor-pointer select-none">
+                <label className="inline-flex items-center gap-2 min-h-[36px] text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer select-none">
                   <input
                     type="checkbox"
                     checked={rememberMe}
                     disabled={isBusy}
                     onChange={(e) => handleRememberMeChange(e.target.checked)}
-                    className="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500/30 cursor-pointer"
+                    className="w-4 h-4 rounded border-slate-300 dark:border-slate-700 text-indigo-600 dark:text-indigo-400 focus:ring-indigo-500/30 cursor-pointer"
                   />
                   <span>Keep me signed in on this device</span>
                 </label>
@@ -813,13 +813,13 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               </form>
 
               <div className="mt-4 text-center">
-                <p className="text-xs sm:text-sm text-slate-600">
+                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
                   Already have an account?{' '}
                   <button
                     type="button"
                     disabled={isBusy}
                     onClick={() => switchMode('signin')}
-                    className="font-semibold text-indigo-600 hover:text-indigo-700 cursor-pointer disabled:opacity-50"
+                    className="font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 cursor-pointer disabled:opacity-50"
                   >
                     Login with Email
                   </button>
@@ -827,22 +827,22 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               </div>
 
               <div className="relative my-4 flex items-center">
-                <div className="flex-1 border-t border-slate-200/90" />
-                <span className="px-3 text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                <div className="flex-1 border-t border-slate-200/90 dark:border-slate-800/90" />
+                <span className="px-3 text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
                   OR
                 </span>
-                <div className="flex-1 border-t border-slate-200/90" />
+                <div className="flex-1 border-t border-slate-200/90 dark:border-slate-800/90" />
               </div>
 
               <button
                 type="button"
                 disabled={isBusy}
                 onClick={() => handleSocialSignIn('google')}
-                className="w-full min-h-[46px] inline-flex items-center justify-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-slate-800 bg-white border border-slate-300/90 hover:bg-slate-50 shadow-[0_1px_2px_rgba(15,23,42,0.04)] rounded-xl transition-colors cursor-pointer disabled:opacity-60"
+                className="w-full min-h-[46px] inline-flex items-center justify-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-800 border border-slate-300/90 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.04)] rounded-xl transition-colors cursor-pointer disabled:opacity-60"
               >
                 {signingInProvider === 'google' ? (
                   <>
-                    <Loader2 className="w-4 h-4 animate-spin text-indigo-600" />
+                    <Loader2 className="w-4 h-4 animate-spin text-indigo-600 dark:text-indigo-400" />
                     <span>Connecting with Google...</span>
                   </>
                 ) : (
@@ -883,12 +883,12 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               <div>
                 <label
                   htmlFor="dhub-reset-id"
-                  className="block text-xs font-semibold text-slate-700 mb-1.5"
+                  className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
                 >
                   Email Address or User ID
                 </label>
                 <div className="relative">
-                  <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Mail className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     id="dhub-reset-id"
                     type="text"
@@ -901,11 +901,11 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                       }
                     }}
                     placeholder="name@example.com or User ID"
-                    className="w-full min-h-[44px] pl-10 pr-3.5 py-2.5 text-base sm:text-sm bg-white/95 border border-slate-300/90 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                    className="w-full min-h-[44px] pl-10 pr-3.5 py-2.5 text-base sm:text-sm bg-white/95 dark:bg-slate-900/95 border border-slate-300/90 dark:border-slate-700/90 rounded-xl text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
                   />
                 </div>
                 {fieldErrors.identifier && (
-                  <p className="mt-1.5 text-xs text-red-600">
+                  <p className="mt-1.5 text-xs text-red-600 dark:text-red-400">
                     {fieldErrors.identifier}
                   </p>
                 )}
@@ -930,7 +930,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 type="button"
                 disabled={sendingReset}
                 onClick={() => switchMode('signin')}
-                className="w-full min-h-[44px] inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 rounded-xl hover:bg-slate-100/80 transition-colors cursor-pointer"
+                className="w-full min-h-[44px] inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 rounded-xl hover:bg-slate-100/80 dark:hover:bg-slate-800/80 transition-colors cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Back to Login</span>
@@ -939,8 +939,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
           )}
 
           {/* Privacy & Security Footer */}
-          <div className="mt-5 pt-4 border-t border-slate-200/80 flex items-start gap-2 text-xs text-slate-500">
-            <Lock className="w-3.5 h-3.5 mt-0.5 shrink-0 text-slate-400" />
+          <div className="mt-5 pt-4 border-t border-slate-200/80 dark:border-slate-800/80 flex items-start gap-2 text-xs text-slate-500 dark:text-slate-400">
+            <Lock className="w-3.5 h-3.5 mt-0.5 shrink-0 text-slate-400 dark:text-slate-500" />
             <p>
               Secured with Firebase Authentication. Passwords are never stored in Firestore.
             </p>

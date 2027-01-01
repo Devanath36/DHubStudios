@@ -66,9 +66,13 @@ import {
 } from './services/ideaService';
 import {
   buildFileKey,
+  cancelUpload,
   deleteAttachmentRecord,
+  pauseUpload,
+  resumeUpload,
   subscribeAttachments,
   uploadAttachment,
+  uploadAttachmentsWithConcurrency,
 } from './services/storageService';
 import { subscribeActivities } from './services/activityService';
 import {
@@ -82,10 +86,11 @@ import {
 import {
   clampProgress,
   getDisplayProgress,
+  getFileExtension,
   getFriendlyErrorMessage,
   validateFileForUpload,
 } from './utils/validation';
-import { applyTheme } from './utils/theme';
+import { ThemeToggle } from './components/ThemeToggle';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { DHubLogo } from './components/DHubLogo';
 import { FooterCopyright } from './components/FooterCopyright';
@@ -292,17 +297,19 @@ function DevTrackWorkspace() {
 
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [uploadProgress, setUploadProgress] = useState<UploadProgressItem[]>([]);
+  const uploadFilesRef = useRef<
+    Map<string, { file: File; parentType: 'project' | 'idea'; parentId: string }>
+  >(new Map());
   const [confettiBurstKey, setConfettiBurstKey] = useState(0);
 
   const triggerMilestoneConfetti = useCallback(() => {
     setConfettiBurstKey((k) => k + 1);
   }, []);
 
-  useEffect(() => {
-    applyTheme('light');
-  }, []);
-
   const handleUploadProgressUpdate = useCallback((item: UploadProgressItem) => {
+    if (item.status === 'done') {
+      uploadFilesRef.current.delete(item.fileKey);
+    }
     setUploadProgress((prev) => {
       const idx = prev.findIndex((p) => p.fileKey === item.fileKey);
       if (idx === -1) return [...prev, item];
@@ -310,6 +317,27 @@ function DevTrackWorkspace() {
       next[idx] = item;
       return next;
     });
+  }, []);
+
+  const clearCompletedUploads = useCallback(() => {
+    setUploadProgress((prev) => prev.filter((p) => p.status !== 'done'));
+  }, []);
+
+  const handlePauseUpload = useCallback((fileKey: string) => {
+    pauseUpload(fileKey);
+  }, []);
+
+  const handleResumeUpload = useCallback((fileKey: string) => {
+    resumeUpload(fileKey);
+  }, []);
+
+  const handleCancelUpload = useCallback((fileKey: string) => {
+    cancelUpload(fileKey);
+  }, []);
+
+  const handleDismissUpload = useCallback((fileKey: string) => {
+    uploadFilesRef.current.delete(fileKey);
+    setUploadProgress((prev) => prev.filter((p) => p.fileKey !== fileKey));
   }, []);
 
   const pushToast = useCallback(
@@ -1246,7 +1274,7 @@ function DevTrackWorkspace() {
     selectedCarriedAttachments: Attachment[]
   ) => {
     if (!user) return;
-    setUploadProgress([]);
+    clearCompletedUploads();
     const nextProgress =
       input.status === 'completed' ? 100 : clampProgress(input.progressPercentage);
     const prevProgress =
@@ -1254,6 +1282,27 @@ function DevTrackWorkspace() {
         ? getDisplayProgress(projectModal.project)
         : 0;
     const reached100Now = nextProgress >= 100 && prevProgress < 100;
+    let uploadFailuresCount = 0;
+
+    const handleProjectUploadFailures = (
+      failed: Array<{ file: File; error: string }>,
+      parentId: string
+    ) => {
+      uploadFailuresCount = failed.length;
+      for (const entry of failed) {
+        uploadFilesRef.current.set(buildFileKey(entry.file), {
+          file: entry.file,
+          parentType: 'project',
+          parentId,
+        });
+      }
+      pushToast(
+        'error',
+        failed.length === 1
+          ? `Project saved, but "${failed[0].file.name}" failed to upload: ${failed[0].error}`
+          : `Project saved, but ${failed.length} attachments failed to upload. Use Retry to resume.`
+      );
+    };
 
     try {
       if (projectModal.mode === 'edit' && projectModal.project) {
@@ -1264,13 +1313,16 @@ function DevTrackWorkspace() {
           newFiles,
           attachments,
           handleUploadProgressUpdate,
-          projectModal.project
+          projectModal.project,
+          handleProjectUploadFailures
         );
-        if (reached100Now) {
-          triggerMilestoneConfetti();
-          pushToast('success', `Milestone reached 100% on "${input.title}"!`);
-        } else {
-          pushToast('success', 'Project updated successfully.');
+        if (uploadFailuresCount === 0) {
+          if (reached100Now) {
+            triggerMilestoneConfetti();
+            pushToast('success', `Milestone reached 100% on "${input.title}"!`);
+          } else {
+            pushToast('success', 'Project updated successfully.');
+          }
         }
         setProjectModal({ open: false, mode: 'create' });
       } else if (projectModal.mode === 'convert' && projectModal.sourceIdea) {
@@ -1281,13 +1333,16 @@ function DevTrackWorkspace() {
           selectedCarriedAttachments,
           projectModal.sourceIdea.id,
           handleUploadProgressUpdate,
-          projectModal.sourceIdea.title
+          projectModal.sourceIdea.title,
+          handleProjectUploadFailures
         );
-        if (reached100Now) {
-          triggerMilestoneConfetti();
-          pushToast('success', `Idea converted & reached 100% on "${input.title}"!`);
-        } else {
-          pushToast('success', 'Idea converted to project successfully.');
+        if (uploadFailuresCount === 0) {
+          if (reached100Now) {
+            triggerMilestoneConfetti();
+            pushToast('success', `Idea converted & reached 100% on "${input.title}"!`);
+          } else {
+            pushToast('success', 'Idea converted to project successfully.');
+          }
         }
         setProjectModal({ open: false, mode: 'create' });
         setActiveNav('projects_all');
@@ -1300,19 +1355,25 @@ function DevTrackWorkspace() {
           newFiles,
           [],
           undefined,
-          handleUploadProgressUpdate
+          handleUploadProgressUpdate,
+          undefined,
+          handleProjectUploadFailures
         );
-        if (reached100Now) {
-          triggerMilestoneConfetti();
-          pushToast('success', `Project "${input.title}" created at 100% completion!`);
-        } else {
-          pushToast('success', 'Project created successfully.');
+        if (uploadFailuresCount === 0) {
+          if (reached100Now) {
+            triggerMilestoneConfetti();
+            pushToast('success', `Project "${input.title}" created at 100% completion!`);
+          } else {
+            pushToast('success', 'Project created successfully.');
+          }
         }
         setProjectModal({ open: false, mode: 'create' });
         setActiveNav('projects_all');
         setSelectedProjectId(newId);
       }
-      setUploadProgress([]);
+      if (uploadFailuresCount === 0) {
+        clearCompletedUploads();
+      }
     } catch (err) {
       const msg = getFriendlyErrorMessage(err);
       pushToast('error', msg);
@@ -1398,7 +1459,29 @@ function DevTrackWorkspace() {
   // Handlers for Idea CRUD
   const handleIdeaSubmit = async (input: IdeaFormInput, newFiles: File[]) => {
     if (!user) return;
-    setUploadProgress([]);
+    clearCompletedUploads();
+    let uploadFailuresCount = 0;
+
+    const handleIdeaUploadFailures = (
+      failed: Array<{ file: File; error: string }>,
+      parentId: string
+    ) => {
+      uploadFailuresCount = failed.length;
+      for (const entry of failed) {
+        uploadFilesRef.current.set(buildFileKey(entry.file), {
+          file: entry.file,
+          parentType: 'idea',
+          parentId,
+        });
+      }
+      pushToast(
+        'error',
+        failed.length === 1
+          ? `Idea saved, but "${failed[0].file.name}" failed to upload: ${failed[0].error}`
+          : `Idea saved, but ${failed.length} attachments failed to upload. Use Retry to resume.`
+      );
+    };
+
     try {
       if (ideaModal.mode === 'edit' && ideaModal.idea) {
         await updateIdea(
@@ -1407,23 +1490,31 @@ function DevTrackWorkspace() {
           input,
           newFiles,
           attachments,
-          handleUploadProgressUpdate
+          handleUploadProgressUpdate,
+          handleIdeaUploadFailures
         );
-        pushToast('success', 'Idea updated successfully.');
+        if (uploadFailuresCount === 0) {
+          pushToast('success', 'Idea updated successfully.');
+        }
         setIdeaModal({ open: false, mode: 'create' });
       } else {
         const newId = await createIdea(
           user.uid,
           input,
           newFiles,
-          handleUploadProgressUpdate
+          handleUploadProgressUpdate,
+          handleIdeaUploadFailures
         );
-        pushToast('success', 'Project idea saved.');
+        if (uploadFailuresCount === 0) {
+          pushToast('success', 'Project idea saved.');
+        }
         setIdeaModal({ open: false, mode: 'create' });
         setActiveNav('ideas');
         setSelectedIdeaId(newId);
       }
-      setUploadProgress([]);
+      if (uploadFailuresCount === 0) {
+        clearCompletedUploads();
+      }
     } catch (err) {
       const msg = getFriendlyErrorMessage(err);
       pushToast('error', msg);
@@ -1481,73 +1572,101 @@ function DevTrackWorkspace() {
     }
   };
 
-  // Direct Attachment Upload & Delete inside Detail Views
+  // Direct Attachment Upload, Retry & Delete inside Detail Views
   const handleUploadAttachmentsToParent = async (
     parentType: 'project' | 'idea',
     parentId: string,
     files: File[]
   ) => {
     if (!user) return;
+    const validFiles: File[] = [];
     for (const file of files) {
       const err = validateFileForUpload(file);
       if (err) {
+        handleUploadProgressUpdate({
+          fileKey: buildFileKey(file),
+          fileName: file.name,
+          percent: 0,
+          bytesTransferred: 0,
+          totalBytes: file.size,
+          extension: getFileExtension(file.name),
+          status: 'error',
+          error: err,
+        });
         pushToast('error', err);
-        return;
+      } else {
+        validFiles.push(file);
       }
     }
+    if (validFiles.length === 0) return;
+
     const parentAttachments = attachments.filter(
       (a) => a.parentType === parentType && a.parentId === parentId
     );
-    setUploadProgress([]);
-    try {
-      for (const file of files) {
-        const fileKey = buildFileKey(file);
-        handleUploadProgressUpdate({
-          fileKey,
-          fileName: file.name,
-          percent: 0,
-          status: 'uploading',
-        });
-        try {
-          await uploadAttachment(
-            user.uid,
-            parentType,
-            parentId,
-            file,
-            parentAttachments,
-            (pct) =>
-              handleUploadProgressUpdate({
-                fileKey,
-                fileName: file.name,
-                percent: pct,
-                status: 'uploading',
-              })
-          );
-          handleUploadProgressUpdate({
-            fileKey,
-            fileName: file.name,
-            percent: 100,
-            status: 'done',
-          });
-        } catch (fileErr) {
-          const msg = getFriendlyErrorMessage(fileErr);
-          handleUploadProgressUpdate({
-            fileKey,
-            fileName: file.name,
-            percent: 0,
-            status: 'error',
-            error: msg,
-          });
-          throw fileErr;
-        }
-      }
+    clearCompletedUploads();
+
+    for (const file of validFiles) {
+      uploadFilesRef.current.set(buildFileKey(file), {
+        file,
+        parentType,
+        parentId,
+      });
+    }
+
+    const { succeeded, failed } = await uploadAttachmentsWithConcurrency(
+      user.uid,
+      parentType,
+      parentId,
+      validFiles,
+      parentAttachments,
+      handleUploadProgressUpdate
+    );
+
+    if (succeeded.length > 0) {
       pushToast(
         'success',
-        files.length === 1
-          ? `"${files[0].name}" uploaded.`
-          : `${files.length} files uploaded.`
+        succeeded.length === 1 && validFiles.length === 1
+          ? `"${validFiles[0].name}" uploaded.`
+          : `${succeeded.length} of ${validFiles.length} files uploaded.`
       );
-      setTimeout(() => setUploadProgress([]), 1500);
+      setTimeout(() => {
+        setUploadProgress((prev) => prev.filter((p) => p.status !== 'done'));
+      }, 2000);
+    }
+
+    if (failed.length > 0) {
+      pushToast(
+        'error',
+        failed.length === 1
+          ? failed[0].error
+          : `${failed.length} uploads failed or were canceled. Click Retry on any failed file.`
+      );
+    }
+  };
+
+  const handleRetryUpload = async (fileKey: string) => {
+    if (!user) return;
+    const cached = uploadFilesRef.current.get(fileKey);
+    if (!cached) {
+      pushToast('error', 'Please re-select this file to retry uploading.');
+      return;
+    }
+    const parentAttachments = attachments.filter(
+      (a) => a.parentType === cached.parentType && a.parentId === cached.parentId
+    );
+    try {
+      await uploadAttachment(
+        user.uid,
+        cached.parentType,
+        cached.parentId,
+        cached.file,
+        parentAttachments,
+        handleUploadProgressUpdate
+      );
+      pushToast('success', `"${cached.file.name}" uploaded.`);
+      setTimeout(() => {
+        setUploadProgress((prev) => prev.filter((p) => p.fileKey !== fileKey || p.status !== 'done'));
+      }, 2000);
     } catch (err) {
       pushToast('error', getFriendlyErrorMessage(err));
     }
@@ -1629,19 +1748,19 @@ function DevTrackWorkspace() {
       <div
         role="status"
         aria-live="polite"
-        className="min-h-[100dvh] w-full flex flex-col relative overflow-hidden text-slate-900"
+        className="min-h-[100dvh] w-full flex flex-col relative overflow-hidden text-slate-900 dark:text-slate-100"
       >
         <FuturisticBackdrop variant="adaptive" />
         <div className="relative z-10 flex-1 flex flex-col items-center justify-center p-6">
-          <div className="w-full max-w-sm bg-white/95 backdrop-blur-md border border-slate-200 rounded-2xl p-7 text-center space-y-4 shadow-[0_20px_50px_rgba(15,23,42,0.12)] motion-safe:animate-[dhubLoginScaleIn_320ms_cubic-bezier(0.16,1,0.3,1)_both]">
+          <div className="w-full max-w-sm bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-200 dark:border-slate-800 rounded-2xl p-7 text-center space-y-4 shadow-[0_20px_50px_rgba(15,23,42,0.12)] dark:shadow-none motion-safe:animate-[dhubLoginScaleIn_320ms_cubic-bezier(0.16,1,0.3,1)_both]">
             <div className="mx-auto w-fit">
               <DHubLogo size="lg" />
             </div>
-            <div className="inline-flex items-center justify-center gap-2 text-sm font-semibold text-emerald-700">
+            <div className="inline-flex items-center justify-center gap-2 text-sm font-semibold text-emerald-700 dark:text-emerald-300">
               <CheckCircle2 className="w-4 h-4" />
               <span>Authentication confirmed</span>
             </div>
-            <p className="text-xs text-slate-600">
+            <p className="text-xs text-slate-600 dark:text-slate-400">
               Entering your D Hub Studios workspace...
             </p>
           </div>
@@ -1652,10 +1771,10 @@ function DevTrackWorkspace() {
   }
 
   const sidebarContent = (
-    <div className="flex flex-col h-full bg-white border-r border-slate-200">
+    <div className="flex flex-col h-full bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800">
       {/* Brand + Collapse Toggle */}
       <div
-        className={`h-14 border-b border-slate-200 flex items-center shrink-0 ${
+        className={`h-14 border-b border-slate-200 dark:border-slate-800 flex items-center shrink-0 ${
           sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-4'
         }`}
       >
@@ -1673,7 +1792,7 @@ function DevTrackWorkspace() {
           onClick={() => setSidebarCollapsed((c) => !c)}
           title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-slate-400 hover:text-slate-800 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
+          className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-slate-400 dark:text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer shrink-0"
         >
           {sidebarCollapsed ? (
             <ChevronRight className="w-4 h-4" />
@@ -1691,7 +1810,7 @@ function DevTrackWorkspace() {
         {navGroups.map((group) => (
           <div key={group.title} className="space-y-1">
             {!sidebarCollapsed && (
-              <p className="px-3 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+              <p className="px-3 text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
                 {group.title}
               </p>
             )}
@@ -1714,14 +1833,14 @@ function DevTrackWorkspace() {
                       sidebarCollapsed ? 'justify-center' : 'justify-between'
                     } ${
                       isActive
-                        ? 'bg-indigo-50 text-indigo-700 font-semibold'
-                        : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900 font-medium'
+                        ? 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 font-semibold'
+                        : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-100 font-medium'
                     }`}
                   >
                     <span className="flex items-center gap-2.5 min-w-0">
                       <Icon
                         className={`w-4 h-4 shrink-0 ${
-                          isActive ? 'text-indigo-600' : 'text-slate-400'
+                          isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-400 dark:text-slate-500'
                         }`}
                       />
                       {!sidebarCollapsed && (
@@ -1731,7 +1850,7 @@ function DevTrackWorkspace() {
                     {!sidebarCollapsed && typeof item.count === 'number' && (
                       <span
                         className={`text-xs font-mono tabular-nums shrink-0 ${
-                          isActive ? 'text-indigo-600' : 'text-slate-400'
+                          isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-400 dark:text-slate-500'
                         }`}
                       >
                         {item.count}
@@ -1745,34 +1864,34 @@ function DevTrackWorkspace() {
         ))}
 
         {/* Logout */}
-        <div className="pt-2 border-t border-slate-200 space-y-1">
+        <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-1">
           <button
             type="button"
             title="Logout"
             onClick={handleSignOut}
-            className={`w-full flex items-center gap-2.5 px-3 py-2 text-sm rounded-lg text-slate-700 hover:text-red-700 hover:bg-red-50 font-medium transition-colors cursor-pointer ${
+            className={`w-full flex items-center gap-2.5 px-3 py-2 text-sm rounded-lg text-slate-700 dark:text-slate-300 hover:text-red-700 dark:hover:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/60 font-medium transition-colors cursor-pointer ${
               sidebarCollapsed ? 'justify-center' : ''
             }`}
           >
-            <LogOut className="w-4 h-4 shrink-0 text-slate-400" />
+            <LogOut className="w-4 h-4 shrink-0 text-slate-400 dark:text-slate-500" />
             {!sidebarCollapsed && <span className="truncate">Logout</span>}
           </button>
         </div>
       </nav>
 
       {/* Account Footer */}
-      <div className="p-3 border-t border-slate-200 flex items-center justify-between gap-2 shrink-0">
+      <div className="p-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 shrink-0">
         {!sidebarCollapsed && (
           <button
             type="button"
             onClick={() => handleNavigate('settings_profile')}
             title="Open My Profile"
-            className="flex-1 min-w-0 text-left px-2 py-1.5 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
+            className="flex-1 min-w-0 text-left px-2 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
           >
-            <p className="text-xs font-semibold text-slate-900 truncate">
+            <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
               {user.displayName || 'D Hub Workspace'}
             </p>
-            <p className="text-xs text-slate-500 truncate">
+            <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
               {accountPermissions.isAdmin ? 'Administrator' : user.email}
             </p>
           </button>
@@ -1782,7 +1901,7 @@ function DevTrackWorkspace() {
           onClick={handleSignOut}
           title="Sign out"
           aria-label="Sign out"
-          className={`p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer shrink-0 ${
+          className={`p-2 text-slate-400 dark:text-slate-500 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/60 rounded-lg transition-colors cursor-pointer shrink-0 ${
             sidebarCollapsed ? 'mx-auto' : ''
           }`}
         >
@@ -1826,6 +1945,11 @@ function DevTrackWorkspace() {
             handleUploadAttachmentsToParent('project', selectedProject.id, files)
           }
           onDeleteAttachment={handleDeleteSingleAttachment}
+          onPauseUpload={handlePauseUpload}
+          onResumeUpload={handleResumeUpload}
+          onCancelUpload={handleCancelUpload}
+          onRetryUpload={(key) => void handleRetryUpload(key)}
+          onDismissUpload={handleDismissUpload}
           onOpenIdea={openIdeaDetail}
           onCelebrateMilestone={triggerMilestoneConfetti}
           onError={(msg) => pushToast('error', msg)}
@@ -1864,6 +1988,11 @@ function DevTrackWorkspace() {
             handleUploadAttachmentsToParent('idea', selectedIdea.id, files)
           }
           onDeleteAttachment={handleDeleteSingleAttachment}
+          onPauseUpload={handlePauseUpload}
+          onResumeUpload={handleResumeUpload}
+          onCancelUpload={handleCancelUpload}
+          onRetryUpload={(key) => void handleRetryUpload(key)}
+          onDismissUpload={handleDismissUpload}
           onError={(msg) => pushToast('error', msg)}
         />
       );
@@ -2209,7 +2338,7 @@ function DevTrackWorkspace() {
     !mobilePrimaryTabs.some((tab) => tab.id === activeNav);
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex">
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex">
       {/* Desktop Fixed Collapsible Sidebar */}
       <aside
         className={`hidden lg:block shrink-0 sticky top-0 h-screen transition-[width] duration-200 ${
@@ -2222,31 +2351,32 @@ function DevTrackWorkspace() {
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Desktop Sticky Header */}
-        <header className="hidden lg:flex sticky top-0 z-30 h-14 bg-white border-b border-slate-200 px-6 items-center justify-between gap-4">
+        <header className="hidden lg:flex sticky top-0 z-30 h-14 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-6 items-center justify-between gap-4">
           <button
             type="button"
             onClick={() => setGlobalSearchOpen(true)}
-            className="flex-1 max-w-md flex items-center justify-between gap-3 px-3.5 h-9 text-sm text-slate-500 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors cursor-pointer"
+            className="flex-1 max-w-md flex items-center justify-between gap-3 px-3.5 h-9 text-sm text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/60 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 rounded-lg transition-colors cursor-pointer"
           >
             <span className="inline-flex items-center gap-2 truncate">
-              <Search className="w-4 h-4 text-slate-400 shrink-0" />
+              <Search className="w-4 h-4 text-slate-400 dark:text-slate-500 shrink-0" />
               <span className="truncate">
                 Search projects and ideas...
               </span>
             </span>
-            <kbd className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-500 shrink-0">
+            <kbd className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 shrink-0">
               Ctrl K
             </kbd>
           </button>
 
           <div className="flex items-center gap-2.5 shrink-0">
             <PWAInstallButton variant="header" />
+            <ThemeToggle variant="header" />
             <button
               type="button"
               onClick={() => setNotificationsOpen(true)}
               aria-label="Open notifications and reminders"
               title="Notifications & Reminders"
-              className="relative inline-flex items-center justify-center w-9 h-9 text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer"
+              className="relative inline-flex items-center justify-center w-9 h-9 text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-colors cursor-pointer"
             >
               <Bell className="w-4 h-4" />
               {deadlineAlerts.length > 0 && (
@@ -2258,7 +2388,7 @@ function DevTrackWorkspace() {
             <button
               type="button"
               onClick={() => setIdeaModal({ open: true, mode: 'create' })}
-              className="inline-flex items-center gap-1.5 px-3.5 h-9 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3.5 h-9 text-xs font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-colors cursor-pointer whitespace-nowrap"
             >
               <Plus className="w-3.5 h-3.5" />
               Add Idea
@@ -2281,7 +2411,7 @@ function DevTrackWorkspace() {
         </header>
 
         {/* Mobile Sticky Top Bar */}
-        <header className="lg:hidden sticky top-0 z-30 min-h-14 bg-white border-b border-slate-200 px-3.5 sm:px-5 py-2 flex items-center justify-between gap-2.5 sm:gap-3">
+        <header className="lg:hidden sticky top-0 z-30 min-h-14 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-3.5 sm:px-5 py-2 flex items-center justify-between gap-2.5 sm:gap-3">
           <button
             type="button"
             onClick={() => handleNavigate('dashboard')}
@@ -2296,11 +2426,12 @@ function DevTrackWorkspace() {
 
           <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
             <PWAInstallButton variant="compact" />
+            <ThemeToggle variant="compact" />
             <button
               type="button"
               onClick={() => setNotificationsOpen(true)}
               aria-label="Open notifications and reminders"
-              className="relative min-w-[40px] min-h-[40px] sm:min-w-[44px] sm:min-h-[44px] inline-flex items-center justify-center text-slate-700 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+              className="relative min-w-[40px] min-h-[40px] sm:min-w-[44px] sm:min-h-[44px] inline-flex items-center justify-center text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
             >
               <Bell className="w-5 h-5" />
               {deadlineAlerts.length > 0 && (
@@ -2313,7 +2444,7 @@ function DevTrackWorkspace() {
               type="button"
               onClick={() => setGlobalSearchOpen(true)}
               aria-label="Open global search"
-              className="min-w-[40px] min-h-[40px] sm:min-w-[44px] sm:min-h-[44px] inline-flex items-center justify-center text-slate-700 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+              className="min-w-[40px] min-h-[40px] sm:min-w-[44px] sm:min-h-[44px] inline-flex items-center justify-center text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
             >
               <Search className="w-5 h-5" />
             </button>
@@ -2336,7 +2467,7 @@ function DevTrackWorkspace() {
 
         <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 pb-6 lg:pb-10 max-w-6xl w-full mx-auto">
           {dataError && (
-            <div className="mb-6 p-4 rounded-xl bg-red-50 border border-red-200 flex items-start gap-3 text-sm text-red-700">
+            <div className="mb-6 p-4 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800/70 flex items-start gap-3 text-sm text-red-700 dark:text-red-300">
               <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
               <span>{dataError}</span>
             </div>
@@ -2351,7 +2482,7 @@ function DevTrackWorkspace() {
       {/* Mobile Sticky Bottom Navigation Bar */}
       <nav
         aria-label="Mobile bottom navigation"
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 h-16 bg-white border-t border-slate-200 grid grid-cols-6"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 h-16 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 grid grid-cols-6"
       >
         {mobilePrimaryTabs.map((tab) => {
           const Icon = tab.icon;
@@ -2367,8 +2498,8 @@ function DevTrackWorkspace() {
               onClick={() => handleNavigate(tab.id)}
               className={`flex flex-col items-center justify-center gap-0.5 text-[10px] cursor-pointer transition-colors ${
                 isActive
-                  ? 'text-indigo-600 font-semibold'
-                  : 'text-slate-500 hover:text-slate-900 font-medium'
+                  ? 'text-indigo-600 dark:text-indigo-400 font-semibold'
+                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 font-medium'
               }`}
             >
               <Icon className="w-5 h-5" />
@@ -2381,8 +2512,8 @@ function DevTrackWorkspace() {
           onClick={() => setMoreMenuOpen(true)}
           className={`flex flex-col items-center justify-center gap-0.5 text-[10px] cursor-pointer transition-colors ${
             moreMenuOpen || isSecondaryNavActive
-              ? 'text-indigo-600 font-semibold'
-              : 'text-slate-500 hover:text-slate-900 font-medium'
+              ? 'text-indigo-600 dark:text-indigo-400 font-semibold'
+              : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 font-medium'
           }`}
         >
           <MoreHorizontal className="w-5 h-5" />
@@ -2401,17 +2532,17 @@ function DevTrackWorkspace() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full bg-white rounded-t-2xl border-t border-slate-200 max-h-[85dvh] flex flex-col"
+            className="w-full bg-white dark:bg-slate-900 rounded-t-2xl border-t border-slate-200 dark:border-slate-800 max-h-[85dvh] flex flex-col"
           >
-            <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
-              <span className="text-sm font-bold text-slate-900">
+            <div className="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+              <span className="text-sm font-bold text-slate-900 dark:text-slate-100">
                 Workspace Menu
               </span>
               <button
                 type="button"
                 onClick={() => setMoreMenuOpen(false)}
                 aria-label="Close workspace menu"
-                className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-slate-500 hover:text-slate-900 rounded-lg cursor-pointer"
+                className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 rounded-lg cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -2441,7 +2572,7 @@ function DevTrackWorkspace() {
                     setMoreMenuOpen(false);
                     setIdeaModal({ open: true, mode: 'create' });
                   }}
-                  className="inline-flex items-center justify-center gap-1.5 px-3 min-h-[44px] text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1.5 px-3 min-h-[44px] text-xs font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/80 rounded-lg cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
                   Add Idea
@@ -2450,7 +2581,7 @@ function DevTrackWorkspace() {
 
               {navGroups.map((group) => (
                 <div key={group.title} className="space-y-1.5">
-                  <p className="px-2 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                  <p className="px-2 text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
                     {group.title}
                   </p>
                   <div className="grid grid-cols-1 gap-1">
@@ -2467,14 +2598,14 @@ function DevTrackWorkspace() {
                           onClick={() => handleNavigate(item.id)}
                           className={`w-full flex items-center justify-between gap-2 px-3 min-h-[44px] text-sm rounded-xl transition-colors cursor-pointer ${
                             isActive
-                              ? 'bg-indigo-50 text-indigo-700 font-semibold'
-                              : 'text-slate-700 hover:bg-slate-100'
+                              ? 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 font-semibold'
+                              : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                           }`}
                         >
                           <span className="flex items-center gap-3 min-w-0">
                             <Icon
                               className={`w-4 h-4 shrink-0 ${
-                                isActive ? 'text-indigo-600' : 'text-slate-400'
+                                isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-400 dark:text-slate-500'
                               }`}
                             />
                             <span className="truncate">{item.label}</span>
@@ -2482,7 +2613,7 @@ function DevTrackWorkspace() {
                           {typeof item.count === 'number' && (
                             <span
                               className={`text-xs font-mono tabular-nums ${
-                                isActive ? 'text-indigo-600' : 'text-slate-400'
+                                isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-400 dark:text-slate-500'
                               }`}
                             >
                               {item.count}
@@ -2496,23 +2627,23 @@ function DevTrackWorkspace() {
               ))}
 
               {/* Account */}
-              <div className="pt-3 border-t border-slate-200 flex items-center justify-between gap-3">
+              <div className="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
                   <button
                     type="button"
                     onClick={() => handleNavigate('settings_profile')}
-                    className="min-w-0 text-left px-2 py-1.5 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
+                    className="min-w-0 text-left px-2 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                   >
-                    <p className="text-xs font-semibold text-slate-900 truncate">
+                    <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
                       {user.displayName || 'D Hub Workspace'}
                     </p>
-                    <p className="text-xs text-slate-500 truncate">
+                    <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
                       {accountPermissions.isAdmin ? 'Administrator' : user.email}
                     </p>
                   </button>
                 <button
                   type="button"
                   onClick={handleSignOut}
-                  className="inline-flex items-center gap-1.5 px-3 min-h-[44px] text-xs font-medium text-red-700 bg-red-50 border border-red-200 hover:bg-red-100 rounded-lg cursor-pointer shrink-0"
+                  className="inline-flex items-center gap-1.5 px-3 min-h-[44px] text-xs font-medium text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800/70 hover:bg-red-100 dark:hover:bg-red-900/60 rounded-lg cursor-pointer shrink-0"
                 >
                   <LogOut className="w-4 h-4" />
                   Sign Out
@@ -2562,8 +2693,13 @@ function DevTrackWorkspace() {
         carriedAttachments={carriedIdeaAttachments}
         techSuggestions={projectTechSuggestions}
         uploadProgress={uploadProgress}
+        onPauseUpload={handlePauseUpload}
+        onResumeUpload={handleResumeUpload}
+        onCancelUpload={handleCancelUpload}
+        onRetryUpload={(key) => void handleRetryUpload(key)}
+        onDismissUpload={handleDismissUpload}
         onClose={() => {
-          setUploadProgress([]);
+          clearCompletedUploads();
           setProjectModal({ open: false, mode: 'create' });
         }}
         onSubmit={handleProjectSubmit}
@@ -2576,8 +2712,13 @@ function DevTrackWorkspace() {
         initialIdea={ideaModal.idea}
         techSuggestions={techSuggestions}
         uploadProgress={uploadProgress}
+        onPauseUpload={handlePauseUpload}
+        onResumeUpload={handleResumeUpload}
+        onCancelUpload={handleCancelUpload}
+        onRetryUpload={(key) => void handleRetryUpload(key)}
+        onDismissUpload={handleDismissUpload}
         onClose={() => {
-          setUploadProgress([]);
+          clearCompletedUploads();
           setIdeaModal({ open: false, mode: 'create' });
         }}
         onSubmit={handleIdeaSubmit}
@@ -2594,8 +2735,8 @@ function DevTrackWorkspace() {
               key={t.id}
               className={`pointer-events-auto flex items-center justify-between gap-3 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium ${
                 t.type === 'error'
-                  ? 'bg-red-50 border-red-200 text-red-800'
-                  : 'bg-slate-900 border-slate-800 text-white'
+                  ? 'bg-red-50 dark:bg-red-950/50 border-red-200 dark:border-red-800/70 text-red-800 dark:text-red-200'
+                  : 'bg-slate-900 dark:bg-slate-800 border-slate-800 dark:border-slate-700 text-white'
               }`}
             >
               <span>{t.message}</span>

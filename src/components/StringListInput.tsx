@@ -211,7 +211,7 @@ export const StringListInput: React.FC<StringListInputProps> = ({
     return (
       <span>
         {before}
-        <span className="font-semibold text-indigo-700">{match}</span>
+        <span className="font-semibold text-indigo-700 dark:text-indigo-300">{match}</span>
         {after}
       </span>
     );
@@ -221,7 +221,7 @@ export const StringListInput: React.FC<StringListInputProps> = ({
     <div ref={containerRef}>
       <label
         htmlFor={inputId}
-        className="block text-sm font-medium text-slate-700 mb-1.5"
+        className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5"
       >
         {label}
       </label>
@@ -268,13 +268,13 @@ export const StringListInput: React.FC<StringListInputProps> = ({
             placeholder={placeholder}
             maxLength={maxItemLen}
             autoComplete="off"
-            className="flex-1 min-w-0 min-h-[44px] sm:min-h-0 px-3 py-2 text-base sm:text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+            className="flex-1 min-w-0 min-h-[44px] sm:min-h-0 px-3 py-2 text-base sm:text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
           />
           <button
             type="button"
             onClick={handleAdd}
             disabled={!draft.trim() || items.length >= maxItems}
-            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-0 px-3.5 py-2 text-sm font-medium text-slate-700 bg-slate-50 border border-slate-300 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
+            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-0 px-3.5 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/60 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
           >
             <Plus className="w-4 h-4" />
             Add
@@ -286,7 +286,7 @@ export const StringListInput: React.FC<StringListInputProps> = ({
             id={listboxId}
             role="listbox"
             aria-label={`${label} suggestions`}
-            className="absolute left-0 right-0 z-30 mt-1.5 max-h-56 overflow-y-auto bg-white border border-slate-200 rounded-lg shadow-lg divide-y divide-slate-100 py-1"
+            className="absolute left-0 right-0 z-30 mt-1.5 max-h-56 overflow-y-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-lg divide-y divide-slate-100 dark:divide-slate-800 py-1"
           >
             {availableSuggestions.map((suggestion, idx) => {
               const isHighlighted = idx === activeIndex;
@@ -307,14 +307,14 @@ export const StringListInput: React.FC<StringListInputProps> = ({
                     }}
                     className={`w-full min-h-[44px] sm:min-h-[38px] px-3 py-2 text-left text-sm flex items-center justify-between gap-3 transition-colors cursor-pointer ${
                       isHighlighted
-                        ? 'bg-indigo-50 text-indigo-950'
-                        : 'text-slate-800 hover:bg-slate-50'
+                        ? 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-950'
+                        : 'text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/80'
                     }`}
                   >
                     <span className="truncate flex items-center gap-2 min-w-0">
                       <Plus
                         className={`w-3.5 h-3.5 shrink-0 ${
-                          isHighlighted ? 'text-indigo-600' : 'text-slate-400'
+                          isHighlighted ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-400 dark:text-slate-500'
                         }`}
                       />
                       <span className="truncate">
@@ -322,7 +322,7 @@ export const StringListInput: React.FC<StringListInputProps> = ({
                       </span>
                     </span>
                     {typeof suggestion.count === 'number' && (
-                      <span className="text-xs font-mono tabular-nums text-slate-500 shrink-0">
+                      <span className="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400 shrink-0">
                         {suggestion.count}{' '}
                         {suggestion.count === 1 ? 'project' : 'projects'}
                       </span>
@@ -335,9 +335,9 @@ export const StringListInput: React.FC<StringListInputProps> = ({
         )}
       </div>
 
-      {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
+      {error && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{error}</p>}
       {helperText && !error && (
-        <p className="mt-1 text-xs text-slate-500">{helperText}</p>
+        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{helperText}</p>
       )}
 
       {items.length > 0 && (
@@ -345,14 +345,14 @@ export const StringListInput: React.FC<StringListInputProps> = ({
           {items.map((item, index) => (
             <li
               key={`${item}-${index}`}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium bg-slate-100 text-slate-800 border border-slate-200 rounded-md max-w-full"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-800 rounded-md max-w-full"
             >
               <span className="truncate">{item}</span>
               <button
                 type="button"
                 onClick={() => handleRemove(index)}
                 aria-label={`Remove ${item}`}
-                className="text-slate-400 hover:text-red-600 transition-colors cursor-pointer shrink-0 p-0.5"
+                className="text-slate-400 dark:text-slate-500 hover:text-red-600 dark:hover:text-red-400 transition-colors cursor-pointer shrink-0 p-0.5"
               >
                 <X className="w-3.5 h-3.5" />
               </button>

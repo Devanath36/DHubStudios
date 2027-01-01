@@ -16,12 +16,12 @@ import {
   formatBytes,
   getTodayIsoDate,
   validateFileForUpload,
-  validateOptionalHttpUrl,
-  validateOptionalIsoDate,
+  validateProjectFormInput,
 } from '../utils/validation';
 import { StringListInput, StringListSuggestion } from './StringListInput';
 import { RichNotesEditor } from './RichNotesEditor';
 import { MediaUploadControls } from './MediaUploadControls';
+import { UploadProgressList } from './UploadProgressList';
 
 interface ProjectFormModalProps {
   open: boolean;
@@ -32,6 +32,11 @@ interface ProjectFormModalProps {
   carriedAttachments?: Attachment[];
   techSuggestions?: StringListSuggestion[];
   uploadProgress?: UploadProgressItem[];
+  onPauseUpload?: (fileKey: string) => void;
+  onResumeUpload?: (fileKey: string) => void;
+  onCancelUpload?: (fileKey: string) => void;
+  onRetryUpload?: (fileKey: string) => void;
+  onDismissUpload?: (fileKey: string) => void;
   onClose: () => void;
   onSubmit: (
     input: ProjectFormInput,
@@ -49,6 +54,11 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
   carriedAttachments = [],
   techSuggestions = [],
   uploadProgress = [],
+  onPauseUpload,
+  onResumeUpload,
+  onCancelUpload,
+  onRetryUpload,
+  onDismissUpload,
   onClose,
   onSubmit,
 }) => {
@@ -80,29 +90,39 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
     if (!open) return;
 
     if (mode === 'edit' && initialProject) {
-      setTitle(initialProject.title);
-      setDescription(initialProject.description);
-      setProblemStatement(initialProject.problemStatement);
-      setStatus(initialProject.status);
+      setTitle(initialProject.title ?? '');
+      setDescription(initialProject.description ?? '');
+      setProblemStatement(initialProject.problemStatement ?? '');
+      setStatus(initialProject.status ?? defaultStatus);
       setProgressPercentage(clampProgress(initialProject.progressPercentage));
       setCurrentMilestone(initialProject.currentMilestone ?? '');
       setProgressDescription(initialProject.progressDescription ?? '');
-      setGithubUrl(initialProject.githubUrl);
-      setDeploymentUrl(initialProject.deploymentUrl);
-      setDriveUrl(initialProject.driveUrl);
-      setTechnologies(initialProject.technologies);
-      setReferenceUrls(initialProject.referenceUrls);
-      setWorkingFlow(initialProject.workingFlow);
-      setImplementationMethodology(initialProject.implementationMethodology);
-      setNotes(initialProject.notes);
+      setGithubUrl(initialProject.githubUrl ?? '');
+      setDeploymentUrl(initialProject.deploymentUrl ?? '');
+      setDriveUrl(initialProject.driveUrl ?? '');
+      setTechnologies(
+        Array.isArray(initialProject.technologies)
+          ? initialProject.technologies
+          : []
+      );
+      setReferenceUrls(
+        Array.isArray(initialProject.referenceUrls)
+          ? initialProject.referenceUrls
+          : []
+      );
+      setWorkingFlow(initialProject.workingFlow ?? '');
+      setImplementationMethodology(
+        initialProject.implementationMethodology ?? ''
+      );
+      setNotes(initialProject.notes ?? '');
       setStartDate(initialProject.startDate ?? '');
       setExpectedCompletionDate(initialProject.expectedCompletionDate ?? '');
       setActualCompletionDate(initialProject.actualCompletionDate ?? '');
       setKeptCarriedIds(new Set());
     } else if (mode === 'convert' && sourceIdea) {
-      setTitle(sourceIdea.title);
-      setDescription(sourceIdea.description);
-      setProblemStatement(sourceIdea.problemStatement);
+      setTitle(sourceIdea.title ?? '');
+      setDescription(sourceIdea.description ?? '');
+      setProblemStatement(sourceIdea.problemStatement ?? '');
       setStatus('upcoming');
       setProgressPercentage(0);
       setCurrentMilestone('');
@@ -110,11 +130,17 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
       setGithubUrl('');
       setDeploymentUrl('');
       setDriveUrl('');
-      setTechnologies(sourceIdea.technologiesRequired);
-      setReferenceUrls(sourceIdea.referenceUrls);
-      setWorkingFlow(sourceIdea.workingFlow);
-      setImplementationMethodology(sourceIdea.implementationMethodology);
-      setNotes(sourceIdea.notes);
+      setTechnologies(
+        Array.isArray(sourceIdea.technologiesRequired)
+          ? sourceIdea.technologiesRequired
+          : []
+      );
+      setReferenceUrls(
+        Array.isArray(sourceIdea.referenceUrls) ? sourceIdea.referenceUrls : []
+      );
+      setWorkingFlow(sourceIdea.workingFlow ?? '');
+      setImplementationMethodology(sourceIdea.implementationMethodology ?? '');
+      setNotes(sourceIdea.notes ?? '');
       setStartDate('');
       setExpectedCompletionDate('');
       setActualCompletionDate('');
@@ -137,9 +163,7 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
       setNotes('');
       setStartDate('');
       setExpectedCompletionDate('');
-      setActualCompletionDate(
-        defaultStatus === 'completed' ? getTodayIsoDate() : ''
-      );
+      setActualCompletionDate('');
       setKeptCarriedIds(new Set());
     }
     setNewFiles([]);
@@ -193,49 +217,17 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
   };
 
   const validate = (): boolean => {
-    const nextErrors: Record<string, string> = {};
-    if (!title.trim()) {
-      nextErrors.title = 'Project Title is required.';
-    } else if (title.trim().length > LIMITS.TITLE_MAX) {
-      nextErrors.title = `Title must be ${LIMITS.TITLE_MAX} characters or fewer.`;
-    }
-
-    if (!description.trim()) {
-      nextErrors.description = 'Project Description is required.';
-    } else if (description.trim().length > LIMITS.DESCRIPTION_MAX) {
-      nextErrors.description = `Description must be ${LIMITS.DESCRIPTION_MAX} characters or fewer.`;
-    }
-
-    if (!problemStatement.trim()) {
-      nextErrors.problemStatement = 'Problem Statement is required.';
-    } else if (problemStatement.trim().length > LIMITS.PROBLEM_MAX) {
-      nextErrors.problemStatement = `Problem Statement must be ${LIMITS.PROBLEM_MAX} characters or fewer.`;
-    }
-
-    const ghErr = validateOptionalHttpUrl(githubUrl, 'GitHub Repository URL');
-    if (ghErr) nextErrors.githubUrl = ghErr;
-
-    const depErr = validateOptionalHttpUrl(deploymentUrl, 'Deployment URL');
-    if (depErr) nextErrors.deploymentUrl = depErr;
-
-    const drvErr = validateOptionalHttpUrl(driveUrl, 'Google Drive URL');
-    if (drvErr) nextErrors.driveUrl = drvErr;
-
-    const startErr = validateOptionalIsoDate(startDate, 'Start Date');
-    if (startErr) nextErrors.startDate = startErr;
-
-    const expectedErr = validateOptionalIsoDate(
+    const nextErrors = validateProjectFormInput({
+      title,
+      description,
+      problemStatement,
+      githubUrl,
+      deploymentUrl,
+      driveUrl,
+      startDate,
       expectedCompletionDate,
-      'Expected Completion Date'
-    );
-    if (expectedErr) nextErrors.expectedCompletionDate = expectedErr;
-
-    const actualErr = validateOptionalIsoDate(
       actualCompletionDate,
-      'Actual Completion Date'
-    );
-    if (actualErr) nextErrors.actualCompletionDate = actualErr;
-
+    });
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
   };
@@ -300,18 +292,18 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
       aria-modal="true"
       aria-labelledby="project-form-title"
     >
-      <div className="bg-white border border-slate-200 rounded-t-2xl sm:rounded-xl shadow-xl w-full max-w-3xl max-h-[94dvh] sm:max-h-[90vh] flex flex-col overflow-hidden">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-t-2xl sm:rounded-xl shadow-xl w-full max-w-3xl max-h-[94dvh] sm:max-h-[90vh] flex flex-col overflow-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-200 shrink-0">
+        <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-200 dark:border-slate-800 shrink-0">
           <div className="min-w-0 pr-2">
             <h2
               id="project-form-title"
-              className="text-base sm:text-lg font-semibold text-slate-900 truncate"
+              className="text-base sm:text-lg font-semibold text-slate-900 dark:text-slate-100 truncate"
             >
               {modalHeading}
             </h2>
             {mode === 'convert' && sourceIdea && (
-              <p className="text-xs text-slate-500 mt-0.5 truncate">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
                 Pre-filled from &ldquo;{sourceIdea.title}&rdquo;. Original idea stays in Ideas.
               </p>
             )}
@@ -321,7 +313,7 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
             disabled={submitting}
             onClick={onClose}
             aria-label="Close modal"
-            className="p-2 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer disabled:opacity-50 min-h-[44px] min-w-[44px] flex items-center justify-center"
+            className="p-2 text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer disabled:opacity-50 min-h-[44px] min-w-[44px] flex items-center justify-center"
           >
             <X className="w-5 h-5" />
           </button>
@@ -329,11 +321,12 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
 
         {/* Form Body */}
         <form
+          noValidate
           onSubmit={handleSubmit}
           className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5"
         >
           {errors.form && (
-            <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700">
+            <div className="p-3 rounded-lg bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800/70 text-xs text-red-700 dark:text-red-300">
               {errors.form}
             </div>
           )}
@@ -343,9 +336,9 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
             <div className="sm:col-span-2">
               <label
                 htmlFor="proj-title"
-                className="block text-sm font-medium text-slate-700 mb-1.5"
+                className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5"
               >
-                Project Title <span className="text-red-600">*</span>
+                Project Title <span className="text-red-600 dark:text-red-400">*</span>
               </label>
               <input
                 id="proj-title"
@@ -357,19 +350,19 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
                 }}
                 maxLength={LIMITS.TITLE_MAX}
                 placeholder="e.g., Distributed Log Collector"
-                className="w-full min-h-[44px] sm:min-h-0 px-3 py-2 text-base sm:text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                className="w-full min-h-[44px] sm:min-h-0 px-3 py-2 text-base sm:text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
               />
               {errors.title && (
-                <p className="mt-1 text-xs text-red-600">{errors.title}</p>
+                <p className="mt-1 text-xs text-red-600 dark:text-red-400">{errors.title}</p>
               )}
             </div>
 
             <div>
               <label
                 htmlFor="proj-status"
-                className="block text-sm font-medium text-slate-700 mb-1.5"
+                className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5"
               >
-                Status
+                Status (Optional)
               </label>
               <select
                 id="proj-status"
@@ -381,7 +374,7 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
                     setActualCompletionDate(getTodayIsoDate());
                   }
                 }}
-                className="w-full min-h-[44px] sm:min-h-0 px-3 py-2 text-base sm:text-sm bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 cursor-pointer"
+                className="w-full min-h-[44px] sm:min-h-0 px-3 py-2 text-base sm:text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 cursor-pointer"
               >
                 {PROJECT_STATUS_OPTIONS.map((st) => (
                   <option key={st} value={st}>
@@ -393,15 +386,15 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
           </div>
 
           {/* Progress Tracker (Optional, independent of status) */}
-          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <label
                 htmlFor="proj-progress-range"
-                className="text-sm font-medium text-slate-800"
+                className="text-sm font-medium text-slate-800 dark:text-slate-200"
               >
                 Progress Tracker (Optional)
               </label>
-              <span className="text-xs font-mono font-semibold tabular-nums text-indigo-600">
+              <span className="text-xs font-mono font-semibold tabular-nums text-indigo-600 dark:text-indigo-400">
                 {status === 'completed' ? 100 : clampProgress(progressPercentage)}%
               </span>
             </div>
@@ -428,7 +421,7 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
                 onChange={(e) =>
                   setProgressPercentage(clampProgress(Number(e.target.value)))
                 }
-                className="w-20 min-h-[40px] px-2.5 py-1.5 text-sm font-mono tabular-nums text-center bg-white border border-slate-300 rounded-lg text-slate-900 disabled:bg-slate-100"
+                className="w-20 min-h-[40px] px-2.5 py-1.5 text-sm font-mono tabular-nums text-center bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 disabled:bg-slate-100 dark:disabled:bg-slate-800"
               />
             </div>
 
@@ -436,9 +429,9 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
               <div>
                 <label
                   htmlFor="proj-milestone"
-                  className="block text-xs font-medium text-slate-600 mb-1"
+                  className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1"
                 >
-                  Current Milestone
+                  Current Milestone (Optional)
                 </label>
                 <input
                   id="proj-milestone"
@@ -447,15 +440,15 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
                   onChange={(e) => setCurrentMilestone(e.target.value)}
                   maxLength={LIMITS.MILESTONE_MAX}
                   placeholder="e.g., Auth & Firestore sync complete"
-                  className="w-full min-h-[42px] sm:min-h-0 px-3 py-2 text-base sm:text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                  className="w-full min-h-[42px] sm:min-h-0 px-3 py-2 text-base sm:text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
                 />
               </div>
               <div>
                 <label
                   htmlFor="proj-progress-desc"
-                  className="block text-xs font-medium text-slate-600 mb-1"
+                  className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1"
                 >
-                  Progress Update Notes
+                  Progress Update Notes (Optional)
                 </label>
                 <input
                   id="proj-progress-desc"
@@ -464,11 +457,11 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
                   onChange={(e) => setProgressDescription(e.target.value)}
                   maxLength={LIMITS.PROGRESS_DESC_MAX}
                   placeholder="What was achieved or what's next..."
-                  className="w-full min-h-[42px] sm:min-h-0 px-3 py-2 text-base sm:text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                  className="w-full min-h-[42px] sm:min-h-0 px-3 py-2 text-base sm:text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
                 />
               </div>
             </div>
-            <p className="text-[11px] text-slate-500">
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
               Setting 100% progress does not auto-complete the project; change Status explicitly when shipped.
             </p>
           </div>
@@ -478,7 +471,7 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
             <div>
               <label
                 htmlFor="proj-start-date"
-                className="block text-sm font-medium text-slate-700 mb-1.5"
+                className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5"
               >
                 Start Date (Optional)
               </label>
@@ -491,19 +484,19 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
                   if (errors.startDate)
                     setErrors((p) => ({ ...p, startDate: '' }));
                 }}
-                className="w-full min-h-[44px] sm:min-h-0 px-3 py-2 text-base sm:text-sm bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                className="w-full min-h-[44px] sm:min-h-0 px-3 py-2 text-base sm:text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
               />
               {errors.startDate && (
-                <p className="mt-1 text-xs text-red-600">{errors.startDate}</p>
+                <p className="mt-1 text-xs text-red-600 dark:text-red-400">{errors.startDate}</p>
               )}
             </div>
 
             <div>
               <label
                 htmlFor="proj-expected-date"
-                className="block text-sm font-medium text-slate-700 mb-1.5"
+                className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5"
               >
-                Expected Completion (Optional)
+                Expected Completion Date (Optional)
               </label>
               <input
                 id="proj-expected-date"
@@ -514,10 +507,10 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
                   if (errors.expectedCompletionDate)
                     setErrors((p) => ({ ...p, expectedCompletionDate: '' }));
                 }}
-                className="w-full min-h-[44px] sm:min-h-0 px-3 py-2 text-base sm:text-sm bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                className="w-full min-h-[44px] sm:min-h-0 px-3 py-2 text-base sm:text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
               />
               {errors.expectedCompletionDate && (
-                <p className="mt-1 text-xs text-red-600">
+                <p className="mt-1 text-xs text-red-600 dark:text-red-400">
                   {errors.expectedCompletionDate}
                 </p>
               )}
@@ -526,9 +519,9 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
             <div>
               <label
                 htmlFor="proj-actual-date"
-                className="block text-sm font-medium text-slate-700 mb-1.5"
+                className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5"
               >
-                Actual Completion (Optional)
+                Actual Completion Date (Optional)
               </label>
               <input
                 id="proj-actual-date"
@@ -539,10 +532,10 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
                   if (errors.actualCompletionDate)
                     setErrors((p) => ({ ...p, actualCompletionDate: '' }));
                 }}
-                className="w-full min-h-[44px] sm:min-h-0 px-3 py-2 text-base sm:text-sm bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                className="w-full min-h-[44px] sm:min-h-0 px-3 py-2 text-base sm:text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
               />
               {errors.actualCompletionDate && (
-                <p className="mt-1 text-xs text-red-600">
+                <p className="mt-1 text-xs text-red-600 dark:text-red-400">
                   {errors.actualCompletionDate}
                 </p>
               )}
@@ -553,9 +546,9 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
           <div>
             <label
               htmlFor="proj-desc"
-              className="block text-sm font-medium text-slate-700 mb-1.5"
+              className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5"
             >
-              Project Description <span className="text-red-600">*</span>
+              Project Description <span className="text-red-600 dark:text-red-400">*</span>
             </label>
             <textarea
               id="proj-desc"
@@ -568,10 +561,10 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
               }}
               maxLength={LIMITS.DESCRIPTION_MAX}
               placeholder="Summarize what the software does, its core scope, and intended outcome..."
-              className="w-full px-3 py-2 text-base sm:text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+              className="w-full px-3 py-2 text-base sm:text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
             />
             {errors.description && (
-              <p className="mt-1 text-xs text-red-600">{errors.description}</p>
+              <p className="mt-1 text-xs text-red-600 dark:text-red-400">{errors.description}</p>
             )}
           </div>
 
@@ -579,9 +572,9 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
           <div>
             <label
               htmlFor="proj-problem"
-              className="block text-sm font-medium text-slate-700 mb-1.5"
+              className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5"
             >
-              Problem Statement <span className="text-red-600">*</span>
+              Problem Statement <span className="text-red-600 dark:text-red-400">*</span>
             </label>
             <textarea
               id="proj-problem"
@@ -594,10 +587,10 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
               }}
               maxLength={LIMITS.PROBLEM_MAX}
               placeholder="Describe the concrete problem or bottleneck this project addresses..."
-              className="w-full px-3 py-2 text-base sm:text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+              className="w-full px-3 py-2 text-base sm:text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
             />
             {errors.problemStatement && (
-              <p className="mt-1 text-xs text-red-600">
+              <p className="mt-1 text-xs text-red-600 dark:text-red-400">
                 {errors.problemStatement}
               </p>
             )}
@@ -608,9 +601,9 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
             <div>
               <label
                 htmlFor="proj-github"
-                className="block text-sm font-medium text-slate-700 mb-1.5"
+                className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5"
               >
-                GitHub Repository URL
+                GitHub Repository URL (Optional)
               </label>
               <input
                 id="proj-github"
@@ -623,19 +616,19 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
                 }}
                 maxLength={LIMITS.URL_MAX}
                 placeholder="https://github.com/user/repo"
-                className="w-full min-h-[44px] sm:min-h-0 px-3 py-2 text-base sm:text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                className="w-full min-h-[44px] sm:min-h-0 px-3 py-2 text-base sm:text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
               />
               {errors.githubUrl && (
-                <p className="mt-1 text-xs text-red-600">{errors.githubUrl}</p>
+                <p className="mt-1 text-xs text-red-600 dark:text-red-400">{errors.githubUrl}</p>
               )}
             </div>
 
             <div>
               <label
                 htmlFor="proj-deploy"
-                className="block text-sm font-medium text-slate-700 mb-1.5"
+                className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5"
               >
-                Deployment / Live Demo URL
+                Deployment / Live Demo URL (Optional)
               </label>
               <input
                 id="proj-deploy"
@@ -648,10 +641,10 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
                 }}
                 maxLength={LIMITS.URL_MAX}
                 placeholder="https://myapp.example.com"
-                className="w-full min-h-[44px] sm:min-h-0 px-3 py-2 text-base sm:text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                className="w-full min-h-[44px] sm:min-h-0 px-3 py-2 text-base sm:text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
               />
               {errors.deploymentUrl && (
-                <p className="mt-1 text-xs text-red-600">
+                <p className="mt-1 text-xs text-red-600 dark:text-red-400">
                   {errors.deploymentUrl}
                 </p>
               )}
@@ -660,9 +653,9 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
             <div>
               <label
                 htmlFor="proj-drive"
-                className="block text-sm font-medium text-slate-700 mb-1.5"
+                className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5"
               >
-                Google Drive URL
+                Google Drive URL (Optional)
               </label>
               <input
                 id="proj-drive"
@@ -675,17 +668,17 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
                 }}
                 maxLength={LIMITS.URL_MAX}
                 placeholder="https://drive.google.com/..."
-                className="w-full min-h-[44px] sm:min-h-0 px-3 py-2 text-base sm:text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                className="w-full min-h-[44px] sm:min-h-0 px-3 py-2 text-base sm:text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
               />
               {errors.driveUrl && (
-                <p className="mt-1 text-xs text-red-600">{errors.driveUrl}</p>
+                <p className="mt-1 text-xs text-red-600 dark:text-red-400">{errors.driveUrl}</p>
               )}
             </div>
           </div>
 
           {/* Technologies */}
           <StringListInput
-            label="Technologies Used"
+            label="Technologies Used (Optional)"
             items={technologies}
             onChange={setTechnologies}
             placeholder="Enter technology name"
@@ -699,7 +692,7 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
             <div>
               <label
                 htmlFor="proj-flow"
-                className="block text-sm font-medium text-slate-700 mb-1.5"
+                className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5"
               >
                 Working Flow (Optional)
               </label>
@@ -710,13 +703,13 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
                 onChange={(e) => setWorkingFlow(e.target.value)}
                 maxLength={LIMITS.FLOW_MAX}
                 placeholder="End-to-end user or system flow..."
-                className="w-full px-3 py-2 text-base sm:text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                className="w-full px-3 py-2 text-base sm:text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
               />
             </div>
             <div>
               <label
                 htmlFor="proj-method"
-                className="block text-sm font-medium text-slate-700 mb-1.5"
+                className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5"
               >
                 Implementation Methodology (Optional)
               </label>
@@ -727,7 +720,7 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
                 onChange={(e) => setImplementationMethodology(e.target.value)}
                 maxLength={LIMITS.METHODOLOGY_MAX}
                 placeholder="Architecture, milestones, or engineering approach..."
-                className="w-full px-3 py-2 text-base sm:text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                className="w-full px-3 py-2 text-base sm:text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
               />
             </div>
           </div>
@@ -745,9 +738,9 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
 
           {/* Carried-over attachments during Idea -> Project conversion */}
           {mode === 'convert' && carriedAttachments.length > 0 && (
-            <div className="p-4 rounded-lg bg-slate-50 border border-slate-200 space-y-2.5">
-              <div className="flex items-center gap-2 text-xs font-semibold text-slate-800">
-                <Paperclip className="w-3.5 h-3.5 text-indigo-600" />
+            <div className="p-4 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 space-y-2.5">
+              <div className="flex items-center gap-2 text-xs font-semibold text-slate-800 dark:text-slate-200">
+                <Paperclip className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
                 Carried-Over Attachments from Idea ({keptCarriedIds.size} selected)
               </div>
               <ul className="space-y-1.5">
@@ -758,14 +751,14 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
                       type="checkbox"
                       checked={keptCarriedIds.has(att.id)}
                       onChange={() => toggleCarried(att.id)}
-                      className="rounded border-slate-300 accent-indigo-600 cursor-pointer"
+                      className="rounded border-slate-300 dark:border-slate-700 accent-indigo-600 cursor-pointer"
                     />
                     <label
                       htmlFor={`carry-${att.id}`}
-                      className="text-xs text-slate-700 cursor-pointer flex-1 truncate"
+                      className="text-xs text-slate-700 dark:text-slate-300 cursor-pointer flex-1 truncate"
                     >
                       {att.fileName}{' '}
-                      <span className="text-slate-400 tabular-nums">
+                      <span className="text-slate-400 dark:text-slate-500 tabular-nums">
                         ({formatBytes(att.fileSize)})
                       </span>
                     </label>
@@ -778,7 +771,7 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
           {/* New Attachment Uploads */}
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-              <label className="block text-sm font-medium text-slate-700">
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">
                 Upload Attachment Documents &amp; Photos (Optional)
               </label>
               <MediaUploadControls
@@ -786,22 +779,22 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
                 onFilesSelected={handleFilesSelected}
               />
             </div>
-            <p className="text-xs text-slate-500 mb-2">
-              Supports PDF, DOC, DOCX, images, Markdown, JSON, CSV, and ZIP (max 4 MB per file).
+            <p className="text-xs text-slate-500 dark:text-slate-400 mb-2">
+              Supports ZIP archives, source code, PDF, Office docs, images, videos, JSON, CSV, and Markdown. Maximum file size: 100 GB per file.
             </p>
             {errors.files && (
-              <p className="mb-2 text-xs text-red-600">{errors.files}</p>
+              <p className="mb-2 text-xs text-red-600 dark:text-red-400">{errors.files}</p>
             )}
             {newFiles.length > 0 && (
-              <ul className="divide-y divide-slate-200 border border-slate-200 rounded-lg">
+              <ul className="divide-y divide-slate-200 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-lg">
                 {newFiles.map((file, idx) => (
                   <li
                     key={`${file.name}-${idx}`}
                     className="flex items-center justify-between px-3 py-2 text-xs"
                   >
-                    <span className="text-slate-800 truncate">
+                    <span className="text-slate-800 dark:text-slate-200 truncate">
                       {file.name}{' '}
-                      <span className="text-slate-400 tabular-nums">
+                      <span className="text-slate-400 dark:text-slate-500 tabular-nums">
                         ({formatBytes(file.size)})
                       </span>
                     </span>
@@ -811,7 +804,7 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
                         setNewFiles((prev) => prev.filter((_, i) => i !== idx))
                       }
                       aria-label={`Remove ${file.name}`}
-                      className="text-slate-400 hover:text-red-600 cursor-pointer p-1.5"
+                      className="text-slate-400 dark:text-slate-500 hover:text-red-600 dark:hover:text-red-400 cursor-pointer p-1.5"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -819,39 +812,15 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
                 ))}
               </ul>
             )}
-            {uploadProgress.length > 0 && (
-              <div className="mt-3 space-y-2">
-                {uploadProgress.map((item) => (
-                  <div
-                    key={item.fileKey}
-                    className="border border-slate-200 rounded-lg px-3 py-2 bg-slate-50"
-                  >
-                    <div className="flex items-center justify-between text-xs mb-1">
-                      <span className="font-medium text-slate-800 truncate">
-                        {item.fileName}
-                      </span>
-                      <span className="font-mono tabular-nums text-slate-500">
-                        {item.status === 'error'
-                          ? 'Failed'
-                          : `${item.percent}%`}
-                      </span>
-                    </div>
-                    <div className="h-1.5 w-full bg-slate-200 rounded-full overflow-hidden">
-                      <div
-                        style={{ width: `${item.percent}%` }}
-                        className={`h-full transition-all duration-150 ${
-                          item.status === 'error'
-                            ? 'bg-red-500'
-                            : item.status === 'done'
-                              ? 'bg-emerald-600'
-                              : 'bg-indigo-600'
-                        }`}
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
+            <UploadProgressList
+              items={uploadProgress}
+              onPause={onPauseUpload}
+              onResume={onResumeUpload}
+              onCancel={onCancelUpload}
+              onRetry={onRetryUpload}
+              onDismiss={onDismissUpload}
+              className="mt-3"
+            />
           </div>
 
           {/* Additional Notes */}
@@ -865,12 +834,12 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
           />
 
           {/* Footer Buttons */}
-          <div className="pt-4 border-t border-slate-200 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 sm:gap-3">
+          <div className="pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 sm:gap-3">
             <button
               type="button"
               disabled={submitting}
               onClick={onClose}
-              className="w-full sm:w-auto min-h-[44px] sm:min-h-0 px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer disabled:opacity-50"
+              className="w-full sm:w-auto min-h-[44px] sm:min-h-0 px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-colors cursor-pointer disabled:opacity-50"
             >
               Cancel
             </button>

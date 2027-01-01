@@ -169,9 +169,9 @@ export const MediaUploadControls: React.FC<MediaUploadControlsProps> = ({
           type="button"
           disabled={disabled || busy}
           onClick={() => void handlePhotosClick()}
-          className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
+          className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
         >
-          <ImageIcon className="w-3.5 h-3.5 text-indigo-600" />
+          <ImageIcon className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
           <span>Photos</span>
         </button>
 
@@ -179,9 +179,9 @@ export const MediaUploadControls: React.FC<MediaUploadControlsProps> = ({
           type="button"
           disabled={disabled || busy}
           onClick={() => void handleCameraClick()}
-          className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
+          className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
         >
-          <Camera className="w-3.5 h-3.5 text-indigo-600" />
+          <Camera className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
           <span>Camera</span>
         </button>
       </div>

@@ -157,19 +157,19 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
             {title}
           </h1>
-          <p className="text-sm text-slate-600 mt-1">{subtitle}</p>
+          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">{subtitle}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
           {filteredProjects.length > 0 && (
             <button
               type="button"
               onClick={() => exportProjectsCsv(filteredProjects)}
-              className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-0 px-3.5 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-0 px-3.5 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-colors cursor-pointer whitespace-nowrap"
             >
-              <Download className="w-4 h-4 text-slate-500" />
+              <Download className="w-4 h-4 text-slate-500 dark:text-slate-400" />
               Export CSV
             </button>
           )}
@@ -177,9 +177,9 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
             <button
               type="button"
               onClick={onViewTimeline}
-              className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-0 px-3.5 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-0 px-3.5 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-colors cursor-pointer whitespace-nowrap"
             >
-              <CalendarRange className="w-4 h-4 text-slate-500" />
+              <CalendarRange className="w-4 h-4 text-slate-500 dark:text-slate-400" />
               Timeline
             </button>
           )}
@@ -195,16 +195,16 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
       </div>
 
       {/* Search, Filter & Sort Toolbar */}
-      <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-4 space-y-3">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 sm:p-4 space-y-3">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="relative flex-1 max-w-md">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search projects by title, problem, or tech..."
-              className="w-full min-h-[44px] sm:min-h-0 pl-9 pr-3 py-2 text-base sm:text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+              className="w-full min-h-[44px] sm:min-h-0 pl-9 pr-3 py-2 text-base sm:text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
             />
           </div>
 
@@ -216,7 +216,7 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
                 setTechFilter(e.target.value);
                 if (!e.target.value) onClearInitialTechFilter?.();
               }}
-              className="min-h-[44px] sm:min-h-0 px-3 py-2 text-xs font-medium bg-white border border-slate-300 rounded-lg text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 cursor-pointer"
+              className="min-h-[44px] sm:min-h-0 px-3 py-2 text-xs font-medium bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 cursor-pointer"
             >
               <option value="">All Technologies</option>
               {availableTechOptions.map((tech) => (
@@ -226,8 +226,8 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
               ))}
             </select>
 
-            <div className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-0 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg">
-              <ArrowUpDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+            <div className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-0 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg">
+              <ArrowUpDown className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 shrink-0" />
               <select
                 aria-label="Sort projects"
                 value={sortMode}
@@ -244,14 +244,14 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
 
         <div className="flex flex-wrap items-center justify-between gap-2">
           {!fixedStatusFilter && (
-            <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg overflow-x-auto max-w-full">
+            <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg overflow-x-auto max-w-full">
               <button
                 type="button"
                 onClick={() => setStatusFilter('all')}
                 className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap ${
                   statusFilter === 'all'
-                    ? 'bg-white text-slate-900 shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-sm'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
                 }`}
               >
                 All
@@ -263,8 +263,8 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
                   onClick={() => setStatusFilter(status)}
                   className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap ${
                     statusFilter === status
-                      ? 'bg-white text-slate-900 shadow-sm'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-sm'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
                   }`}
                 >
                   {STATUS_META[status].label}
@@ -280,7 +280,7 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
                 setTechFilter('');
                 onClearInitialTechFilter?.();
               }}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-md hover:bg-indigo-100 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800/70 rounded-md hover:bg-indigo-100 dark:hover:bg-indigo-900/60 cursor-pointer"
             >
               Technology: {techFilter}
               <X className="w-3.5 h-3.5" />
@@ -291,28 +291,28 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
 
       {/* Content */}
       {loading ? (
-        <div className="bg-white border border-slate-200 rounded-xl divide-y divide-slate-200">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl divide-y divide-slate-200 dark:divide-slate-800">
           {Array.from({ length: 4 }).map((_, i) => (
             <div key={i} className="p-5 animate-pulse flex justify-between gap-4">
               <div className="space-y-2 flex-1">
-                <div className="h-4 w-48 bg-slate-200 rounded" />
-                <div className="h-3 w-80 max-w-full bg-slate-200 rounded" />
+                <div className="h-4 w-48 bg-slate-200 dark:bg-slate-700 rounded" />
+                <div className="h-3 w-80 max-w-full bg-slate-200 dark:bg-slate-700 rounded" />
               </div>
-              <div className="h-8 w-24 bg-slate-200 rounded" />
+              <div className="h-8 w-24 bg-slate-200 dark:bg-slate-700 rounded" />
             </div>
           ))}
         </div>
       ) : filteredProjects.length === 0 ? (
-        <div className="bg-white border border-slate-200 rounded-xl p-8 sm:p-12 text-center">
-          <div className="w-11 h-11 rounded-xl bg-slate-100 text-slate-500 flex items-center justify-center mx-auto mb-3">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-8 sm:p-12 text-center">
+          <div className="w-11 h-11 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 flex items-center justify-center mx-auto mb-3">
             <FolderKanban className="w-5 h-5" />
           </div>
-          <h2 className="text-base font-semibold text-slate-900">
+          <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
             {searchQuery || effectiveStatus !== 'all' || techFilter
               ? 'No matching projects found'
               : 'No projects in this view yet'}
           </h2>
-          <p className="text-sm text-slate-500 mt-1 max-w-md mx-auto">
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-md mx-auto">
             {searchQuery || techFilter
               ? 'Try adjusting your search query or filters.'
               : 'Add a new project or convert a saved idea to start tracking progress here.'}
@@ -347,13 +347,13 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
                       onSelectProject(proj.id);
                     }
                   }}
-                  className="bg-white border border-slate-200 rounded-xl p-4 space-y-3 hover:border-slate-300 transition-colors cursor-pointer"
+                  className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3 hover:border-slate-300 dark:hover:border-slate-700 transition-colors cursor-pointer"
                 >
                   <div className="min-w-0">
-                    <h2 className="text-sm font-semibold text-slate-900 break-words">
+                    <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100 break-words">
                       {proj.title}
                     </h2>
-                    <p className="text-xs text-slate-500 mt-0.5 line-clamp-2">
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-2">
                       {proj.description}
                     </p>
                   </div>
@@ -371,7 +371,7 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
                   </div>
 
                   {proj.technologies.length > 0 && (
-                    <p className="text-xs font-mono text-slate-500 truncate">
+                    <p className="text-xs font-mono text-slate-500 dark:text-slate-400 truncate">
                       {proj.technologies.slice(0, 4).join(' · ')}
                       {proj.technologies.length > 4
                         ? ` +${proj.technologies.length - 4}`
@@ -380,7 +380,7 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
                   )}
 
                   <div
-                    className="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2"
+                    className="pt-2.5 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2"
                     onClick={(e) => e.stopPropagation()}
                   >
                     <select
@@ -388,7 +388,7 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
                       disabled={updatingId === proj.id}
                       value={proj.status}
                       onChange={(e) => handleStatusSelect(e, proj.id)}
-                      className="min-h-[40px] text-xs font-medium bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-800 cursor-pointer disabled:opacity-50"
+                      className="min-h-[40px] text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 text-slate-800 dark:text-slate-200 cursor-pointer disabled:opacity-50"
                     >
                       {PROJECT_STATUS_OPTIONS.map((st) => (
                         <option key={st} value={st}>
@@ -397,7 +397,7 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
                       ))}
                     </select>
 
-                    <div className="flex items-center gap-3 text-xs text-slate-500 font-mono tabular-nums">
+                    <div className="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
                       {attCount > 0 && (
                         <span className="inline-flex items-center gap-1">
                           <Paperclip className="w-3 h-3" />
@@ -413,11 +413,11 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
           </div>
 
           {/* Desktop Table (>= md) */}
-          <div className="hidden md:block bg-white border border-slate-200 rounded-xl overflow-hidden">
+          <div className="hidden md:block bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-semibold text-slate-600">
+                  <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/60 text-xs font-semibold text-slate-600 dark:text-slate-400">
                     <th className="py-3 px-5">Project</th>
                     <th className="py-3 px-4 whitespace-nowrap">Progress</th>
                     <th className="py-3 px-4 whitespace-nowrap">Status</th>
@@ -429,7 +429,7 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200">
+                <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
                   {filteredProjects.map((proj) => {
                     const attCount = attachmentCounts.get(proj.id) ?? 0;
                     const progress = getDisplayProgress(proj);
@@ -437,17 +437,17 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
                       <tr
                         key={proj.id}
                         onClick={() => onSelectProject(proj.id)}
-                        className="hover:bg-slate-50/90 transition-colors cursor-pointer"
+                        className="hover:bg-slate-50/90 dark:hover:bg-slate-800/80 transition-colors cursor-pointer"
                       >
                         <td className="py-4 px-5 max-w-sm">
-                          <p className="text-sm font-semibold text-slate-900 truncate">
+                          <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
                             {proj.title}
                           </p>
-                          <p className="text-xs text-slate-500 mt-0.5 line-clamp-1">
+                          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-1">
                             {proj.description}
                           </p>
                           {proj.technologies.length > 0 && (
-                            <p className="mt-1.5 text-xs font-mono text-slate-500 truncate">
+                            <p className="mt-1.5 text-xs font-mono text-slate-500 dark:text-slate-400 truncate">
                               {proj.technologies.slice(0, 4).join(' · ')}
                               {proj.technologies.length > 4
                                 ? ` +${proj.technologies.length - 4}`
@@ -478,7 +478,7 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
                               disabled={updatingId === proj.id}
                               value={proj.status}
                               onChange={(e) => handleStatusSelect(e, proj.id)}
-                              className="text-xs bg-white border border-slate-200 rounded-md px-2 py-1 text-slate-700 hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 cursor-pointer disabled:opacity-50"
+                              className="text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-md px-2 py-1 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 cursor-pointer disabled:opacity-50"
                             >
                               {PROJECT_STATUS_OPTIONS.map((st) => (
                                 <option key={st} value={st}>
@@ -493,13 +493,13 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
                           className="py-4 px-4 hidden lg:table-cell whitespace-nowrap"
                           onClick={(e) => e.stopPropagation()}
                         >
-                          <div className="flex items-center gap-3 text-xs text-slate-600">
+                          <div className="flex items-center gap-3 text-xs text-slate-600 dark:text-slate-400">
                             {proj.githubUrl && (
                               <a
                                 href={proj.githubUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 hover:text-indigo-600 transition-colors"
+                                className="inline-flex items-center gap-1 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
                               >
                                 GitHub
                                 <ExternalLink className="w-3 h-3" />
@@ -510,7 +510,7 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
                                 href={proj.deploymentUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 hover:text-indigo-600 transition-colors"
+                                className="inline-flex items-center gap-1 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
                               >
                                 Live
                                 <ExternalLink className="w-3 h-3" />
@@ -521,14 +521,14 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
                                 href={proj.driveUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 hover:text-indigo-600 transition-colors"
+                                className="inline-flex items-center gap-1 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
                               >
                                 Drive
                                 <ExternalLink className="w-3 h-3" />
                               </a>
                             )}
                             {attCount > 0 && (
-                              <span className="inline-flex items-center gap-1 text-slate-500 tabular-nums">
+                              <span className="inline-flex items-center gap-1 text-slate-500 dark:text-slate-400 tabular-nums">
                                 <Paperclip className="w-3 h-3" />
                                 {attCount}
                               </span>
@@ -537,12 +537,12 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
                               !proj.deploymentUrl &&
                               !proj.driveUrl &&
                               attCount === 0 && (
-                                <span className="text-slate-400">—</span>
+                                <span className="text-slate-400 dark:text-slate-500">—</span>
                               )}
                           </div>
                         </td>
 
-                        <td className="py-4 px-4 text-right text-xs text-slate-500 font-mono tabular-nums whitespace-nowrap">
+                        <td className="py-4 px-4 text-right text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums whitespace-nowrap">
                           {formatDate(proj.createdAt)}
                         </td>
                       </tr>

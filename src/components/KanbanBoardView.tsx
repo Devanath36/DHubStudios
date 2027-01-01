@@ -92,16 +92,16 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
           setDraggedProjectId(null);
           setDropTarget(null);
         }}
-        className={`bg-white border border-slate-200 rounded-xl p-3.5 space-y-3 shadow-xs transition-all ${
+        className={`bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 space-y-3 shadow-xs transition-all ${
           draggedProjectId === project.id
             ? 'opacity-50 ring-2 ring-indigo-500'
-            : 'hover:border-slate-300'
+            : 'hover:border-slate-300 dark:hover:border-slate-700'
         }`}
       >
         <button
           type="button"
           onClick={() => onSelectProject(project.id)}
-          className="text-left text-sm font-semibold text-slate-900 hover:text-indigo-600 transition-colors cursor-pointer line-clamp-2 w-full"
+          className="text-left text-sm font-semibold text-slate-900 dark:text-slate-100 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer line-clamp-2 w-full"
         >
           {project.title}
         </button>
@@ -122,13 +122,13 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
             {project.technologies.slice(0, 3).map((tech) => (
               <span
                 key={tech}
-                className="px-2 py-0.5 text-[11px] font-medium bg-slate-100 text-slate-700 rounded"
+                className="px-2 py-0.5 text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded"
               >
                 {tech}
               </span>
             ))}
             {project.technologies.length > 3 && (
-              <span className="px-1.5 py-0.5 text-[11px] font-mono text-slate-500">
+              <span className="px-1.5 py-0.5 text-[11px] font-mono text-slate-500 dark:text-slate-400">
                 +{project.technologies.length - 3}
               </span>
             )}
@@ -136,7 +136,7 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
         )}
 
         {/* Accessible Status Dropdown */}
-        <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+        <div className="pt-2 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2">
           <label className="sr-only" htmlFor={`kanban-status-${project.id}`}>
             Move {project.title} to column
           </label>
@@ -147,7 +147,7 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
             onChange={(e) =>
               handleMoveStatus(project.id, e.target.value as KanbanStatus)
             }
-            className="flex-1 min-h-[36px] px-2 text-xs font-medium text-slate-700 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 cursor-pointer disabled:opacity-50"
+            className="flex-1 min-h-[36px] px-2 text-xs font-medium text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 cursor-pointer disabled:opacity-50"
           >
             {KANBAN_COLUMNS.map((col) => (
               <option key={col.status} value={col.status}>
@@ -158,7 +158,7 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
           <button
             type="button"
             onClick={() => onSelectProject(project.id)}
-            className="px-2.5 min-h-[36px] text-xs font-semibold text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+            className="px-2.5 min-h-[36px] text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
           >
             Open
           </button>
@@ -172,10 +172,10 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
             Workflow Board
           </h1>
-          <p className="text-sm text-slate-600 mt-1">
+          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
             Organize projects across development stages. Drag cards or use the stage selector to update status.
           </p>
         </div>
@@ -184,9 +184,9 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
             <button
               type="button"
               onClick={onOpenArchived}
-              className="inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[44px] text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[44px] text-xs font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/80 cursor-pointer whitespace-nowrap"
             >
-              <Archive className="w-4 h-4 text-violet-600" />
+              <Archive className="w-4 h-4 text-violet-600 dark:text-violet-400" />
               {archivedCount} Archived
             </button>
           )}
@@ -206,7 +206,7 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
           {Array.from({ length: 4 }).map((_, idx) => (
             <div
               key={idx}
-              className="h-72 bg-white border border-slate-200 rounded-xl p-4 animate-pulse"
+              className="h-72 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 animate-pulse"
             />
           ))}
         </div>
@@ -214,7 +214,7 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
         <>
           {/* Mobile Column Tabs */}
           <div className="md:hidden space-y-4">
-            <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl overflow-x-auto max-w-full">
+            <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl overflow-x-auto max-w-full">
               {KANBAN_COLUMNS.map((col) => {
                 const count = grouped[col.status].length;
                 const active = mobileColumn === col.status;
@@ -225,12 +225,12 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
                     onClick={() => setMobileColumn(col.status)}
                     className={`flex-1 min-w-fit px-3 min-h-[40px] text-xs font-medium rounded-lg transition-colors cursor-pointer whitespace-nowrap flex items-center justify-center gap-1.5 ${
                       active
-                        ? 'bg-white text-slate-900 shadow-sm'
-                        : 'text-slate-600 hover:text-slate-900'
+                        ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-sm'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
                     }`}
                   >
                     <span>{col.label}</span>
-                    <span className="font-mono tabular-nums text-[11px] text-slate-400">
+                    <span className="font-mono tabular-nums text-[11px] text-slate-400 dark:text-slate-500">
                       {count}
                     </span>
                   </button>
@@ -238,22 +238,22 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
               })}
             </div>
 
-            <div className="bg-slate-100/70 border border-slate-200 rounded-xl p-3 space-y-3">
+            <div className="bg-slate-100/70 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-xl p-3 space-y-3">
               <div className="flex items-center justify-between px-1">
                 <StatusIndicator status={mobileColumn} />
                 <button
                   type="button"
                   onClick={() => onAddProject(mobileColumn)}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:underline min-h-[36px] px-2 cursor-pointer"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline min-h-[36px] px-2 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   Add
                 </button>
               </div>
               {grouped[mobileColumn].length === 0 ? (
-                <div className="bg-white border border-dashed border-slate-300 rounded-xl p-8 text-center">
-                  <Kanban className="w-5 h-5 text-slate-400 mx-auto mb-2" />
-                  <p className="text-xs text-slate-500">
+                <div className="bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700 rounded-xl p-8 text-center">
+                  <Kanban className="w-5 h-5 text-slate-400 dark:text-slate-500 mx-auto mb-2" />
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
                     No {STATUS_META[mobileColumn].label.toLowerCase()} projects yet.
                   </p>
                 </div>
@@ -298,14 +298,14 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
                   }}
                   className={`rounded-xl border p-3.5 space-y-3 min-h-[340px] transition-colors ${
                     isDropActive
-                      ? 'bg-indigo-50/70 border-indigo-400'
-                      : 'bg-slate-100/70 border-slate-200'
+                      ? 'bg-indigo-50/70 dark:bg-indigo-950/50 border-indigo-400'
+                      : 'bg-slate-100/70 dark:bg-slate-800/70 border-slate-200 dark:border-slate-800'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2 px-0.5">
                     <div className="flex items-center gap-2">
                       <StatusIndicator status={col.status} />
-                      <span className="text-xs font-mono tabular-nums px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-600">
+                      <span className="text-xs font-mono tabular-nums px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400">
                         {list.length}
                       </span>
                     </div>
@@ -313,14 +313,14 @@ export const KanbanBoardView: React.FC<KanbanBoardViewProps> = ({
                       type="button"
                       onClick={() => onAddProject(col.status)}
                       aria-label={`Add project to ${col.label}`}
-                      className="p-1.5 text-slate-500 hover:text-indigo-600 hover:bg-white rounded-lg transition-colors cursor-pointer"
+                      className="p-1.5 text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-white dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
                     >
                       <Plus className="w-4 h-4" />
                     </button>
                   </div>
 
                   {list.length === 0 ? (
-                    <div className="bg-white/70 border border-dashed border-slate-300 rounded-xl p-6 text-center text-xs text-slate-500">
+                    <div className="bg-white/70 dark:bg-slate-900/70 border border-dashed border-slate-300 dark:border-slate-700 rounded-xl p-6 text-center text-xs text-slate-500 dark:text-slate-400">
                       Drop projects here or click + to add to {col.label}.
                     </div>
                   ) : (

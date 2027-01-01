@@ -79,10 +79,10 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
   if (loading) {
     return (
       <div className="space-y-6">
-        <div className="h-36 bg-white border border-slate-200 rounded-xl animate-pulse shadow-xs" />
+        <div className="h-36 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl animate-pulse shadow-xs" />
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="h-64 bg-white border border-slate-200 rounded-xl animate-pulse shadow-xs" />
-          <div className="h-64 bg-white border border-slate-200 rounded-xl animate-pulse shadow-xs" />
+          <div className="h-64 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl animate-pulse shadow-xs" />
+          <div className="h-64 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl animate-pulse shadow-xs" />
         </div>
       </div>
     );
@@ -100,42 +100,42 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
       count: stats.active.length,
       section: 'projects_in_progress',
       icon: Clock,
-      toneClass: 'text-blue-700',
+      toneClass: 'text-blue-700 dark:text-blue-300',
     },
     {
       label: 'Pending / Queued',
       count: stats.pending.length,
       section: 'projects_upcoming',
       icon: CalendarClock,
-      toneClass: 'text-amber-700',
+      toneClass: 'text-amber-700 dark:text-amber-300',
     },
     {
       label: 'Completed',
       count: stats.completed.length,
       section: 'projects_completed',
       icon: CheckCircle2,
-      toneClass: 'text-emerald-700',
+      toneClass: 'text-emerald-700 dark:text-emerald-300',
     },
     {
       label: 'Dropped',
       count: stats.dropped.length,
       section: 'projects_dropped',
       icon: XCircle,
-      toneClass: 'text-rose-700',
+      toneClass: 'text-rose-700 dark:text-rose-300',
     },
     {
       label: 'Archived',
       count: stats.archived.length,
       section: 'projects_archived',
       icon: Archive,
-      toneClass: 'text-violet-700',
+      toneClass: 'text-violet-700 dark:text-violet-300',
     },
     {
       label: 'Project Ideas',
       count: ideas.length,
       section: 'ideas',
       icon: Lightbulb,
-      toneClass: 'text-indigo-700',
+      toneClass: 'text-indigo-700 dark:text-indigo-300',
     },
   ];
 
@@ -143,10 +143,10 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
             Project Overview
           </h1>
-          <p className="text-sm text-slate-600 mt-1">
+          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
             Portfolio-wide status breakdown, active build progress, and deadline risk from live workspace records.
           </p>
         </div>
@@ -154,7 +154,7 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
           <button
             type="button"
             onClick={() => onNavigate('projects_all')}
-            className="inline-flex items-center gap-1.5 px-3.5 min-h-[40px] text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 min-h-[40px] text-xs font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-colors cursor-pointer"
           >
             <FolderKanban className="w-3.5 h-3.5" />
             Directory ({projects.length})
@@ -186,10 +186,10 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
                 key={tile.label}
                 type="button"
                 onClick={() => onNavigate(tile.section)}
-                className="text-left bg-white border border-slate-200 rounded-xl p-4 shadow-xs hover:border-indigo-300 hover:bg-slate-50/70 transition-colors cursor-pointer"
+                className="text-left bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-xs hover:border-indigo-300 dark:hover:border-indigo-700/80 hover:bg-slate-50/70 dark:hover:bg-slate-800/80 transition-colors cursor-pointer"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-medium text-slate-500 truncate">
+                  <span className="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">
                     {tile.label}
                   </span>
                   <Icon className={`w-3.5 h-3.5 shrink-0 ${tile.toneClass}`} />
@@ -207,13 +207,13 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Active Milestones */}
-        <section className="bg-white border border-slate-200 rounded-xl shadow-xs flex flex-col">
-          <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-2">
+        <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xs flex flex-col">
+          <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
             <div>
-              <h2 className="text-base font-semibold text-slate-900">
+              <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
                 Active Builds &amp; Milestones
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 Live progress across {stats.active.length} active{' '}
                 {stats.active.length === 1 ? 'project' : 'projects'}
               </p>
@@ -221,7 +221,7 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('projects_in_progress')}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:underline cursor-pointer"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
             >
               View All
               <ArrowRight className="w-3.5 h-3.5" />
@@ -229,11 +229,11 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
           </div>
 
           {stats.active.length === 0 ? (
-            <div className="p-8 text-center text-sm text-slate-500">
+            <div className="p-8 text-center text-sm text-slate-500 dark:text-slate-400">
               No active builds right now. Move a queued project to In Progress or create a new project.
             </div>
           ) : (
-            <ul className="divide-y divide-slate-200">
+            <ul className="divide-y divide-slate-200 dark:divide-slate-800">
               {stats.active.map((proj) => {
                 const pct = getDisplayProgress(proj);
                 const attCount = attachments.filter(
@@ -244,7 +244,7 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
                     <button
                       type="button"
                       onClick={() => onSelectProject(proj.id)}
-                      className="w-full text-left px-5 py-3.5 hover:bg-slate-50 transition-colors cursor-pointer flex items-center justify-between gap-3"
+                      className="w-full text-left px-5 py-3.5 hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-colors cursor-pointer flex items-center justify-between gap-3"
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <CircularMilestoneProgress
@@ -254,10 +254,10 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
                           size="sm"
                         />
                         <div className="min-w-0">
-                          <p className="text-sm font-semibold text-slate-900 truncate">
+                          <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
                             {proj.title}
                           </p>
-                          <p className="text-xs text-slate-500 truncate mt-0.5">
+                          <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
                             {proj.currentMilestone || 'No milestone set'}
                             {proj.expectedCompletionDate
                               ? ` · Target ${formatIsoDate(proj.expectedCompletionDate)}`
@@ -265,14 +265,14 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
                           </p>
                         </div>
                       </div>
-                      <div className="flex items-center gap-2 shrink-0 text-xs text-slate-500 font-mono tabular-nums">
+                      <div className="flex items-center gap-2 shrink-0 text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
                         {attCount > 0 && (
                           <span className="inline-flex items-center gap-1">
                             <Paperclip className="w-3 h-3" />
                             {attCount}
                           </span>
                         )}
-                        <ArrowRight className="w-3.5 h-3.5 text-slate-400" />
+                        <ArrowRight className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
                       </div>
                     </button>
                   </li>
@@ -283,20 +283,20 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
         </section>
 
         {/* Deadline Watch & Pending Queue */}
-        <section className="bg-white border border-slate-200 rounded-xl shadow-xs flex flex-col">
-          <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-2">
+        <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xs flex flex-col">
+          <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
             <div>
-              <h2 className="text-base font-semibold text-slate-900">
+              <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
                 Deadline Watch (14 Days &amp; Overdue)
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 Target completion dates requiring attention
               </p>
             </div>
             <button
               type="button"
               onClick={() => onNavigate('projects_timeline')}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:underline cursor-pointer"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
             >
               Timeline
               <ArrowRight className="w-3.5 h-3.5" />
@@ -304,26 +304,26 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
           </div>
 
           {stats.atRisk.length === 0 ? (
-            <div className="p-8 text-center text-sm text-slate-500">
+            <div className="p-8 text-center text-sm text-slate-500 dark:text-slate-400">
               No overdue projects or target deadlines in the next 14 days.
             </div>
           ) : (
-            <ul className="divide-y divide-slate-200">
+            <ul className="divide-y divide-slate-200 dark:divide-slate-800">
               {stats.atRisk.map(({ project, daysLeft, overdue }) => (
                 <li key={project.id}>
                   <button
                     type="button"
                     onClick={() => onSelectProject(project.id)}
-                    className="w-full text-left px-5 py-3.5 hover:bg-slate-50 transition-colors cursor-pointer flex items-center justify-between gap-3"
+                    className="w-full text-left px-5 py-3.5 hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-colors cursor-pointer flex items-center justify-between gap-3"
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 min-w-0">
-                        <p className="text-sm font-semibold text-slate-900 truncate">
+                        <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
                           {project.title}
                         </p>
                         <StatusIndicator status={project.status} compact />
                       </div>
-                      <p className="text-xs text-slate-500 mt-0.5 font-mono tabular-nums">
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-mono tabular-nums">
                         Target {formatIsoDate(project.expectedCompletionDate)} ·{' '}
                         {STATUS_META[project.status].shortLabel}
                       </p>
@@ -331,10 +331,10 @@ export const ProjectOverviewView: React.FC<ProjectOverviewViewProps> = ({
                     <span
                       className={`text-xs font-semibold font-mono tabular-nums shrink-0 ${
                         overdue
-                          ? 'text-red-600 inline-flex items-center gap-1'
+                          ? 'text-red-600 dark:text-red-400 inline-flex items-center gap-1'
                           : daysLeft <= 3
-                            ? 'text-amber-700'
-                            : 'text-slate-700'
+                            ? 'text-amber-700 dark:text-amber-300'
+                            : 'text-slate-700 dark:text-slate-300'
                       }`}
                     >
                       {overdue && <AlertTriangle className="w-3.5 h-3.5" />}

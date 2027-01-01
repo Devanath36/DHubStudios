@@ -61,7 +61,7 @@ export const ProjectsTimelineView: React.FC<ProjectsTimelineViewProps> = ({
       case 'archived':
         return 'bg-violet-500 ring-violet-100';
       case 'dropped':
-        return 'bg-slate-400 ring-slate-200';
+        return 'bg-slate-400 ring-slate-200 dark:ring-slate-700';
     }
   };
 
@@ -70,10 +70,10 @@ export const ProjectsTimelineView: React.FC<ProjectsTimelineViewProps> = ({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
             Project Timeline
           </h1>
-          <p className="text-sm text-slate-600 mt-1">
+          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
             Horizontal chronological view of your software projects by creation date.
           </p>
         </div>
@@ -88,15 +88,15 @@ export const ProjectsTimelineView: React.FC<ProjectsTimelineViewProps> = ({
       </div>
 
       {/* Filter & Direction Bar */}
-      <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg overflow-x-auto max-w-full">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg overflow-x-auto max-w-full">
           <button
             type="button"
             onClick={() => setStatusFilter('all')}
             className={`px-3 min-h-[36px] text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap ${
               statusFilter === 'all'
-                ? 'bg-white text-slate-900 shadow-sm'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-sm'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
             }`}
           >
             All ({projects.length})
@@ -110,8 +110,8 @@ export const ProjectsTimelineView: React.FC<ProjectsTimelineViewProps> = ({
                 onClick={() => setStatusFilter(status)}
                 className={`px-3 min-h-[36px] text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap ${
                   statusFilter === status
-                    ? 'bg-white text-slate-900 shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-sm'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
                 }`}
               >
                 {STATUS_META[status].label} ({count})
@@ -122,18 +122,18 @@ export const ProjectsTimelineView: React.FC<ProjectsTimelineViewProps> = ({
 
         <div className="flex flex-wrap items-center gap-2">
           {dateSpan && (
-            <span className="text-xs text-slate-500 font-mono tabular-nums mr-2 hidden sm:inline">
+            <span className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums mr-2 hidden sm:inline">
               {dateSpan.startLabel} → {dateSpan.endLabel}
             </span>
           )}
-          <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg max-w-full overflow-x-auto">
+          <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg max-w-full overflow-x-auto">
             <button
               type="button"
               onClick={() => setDirection('chronological')}
               className={`px-3 min-h-[36px] text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap ${
                 direction === 'chronological'
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-sm'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
               }`}
             >
               Oldest → Newest
@@ -143,8 +143,8 @@ export const ProjectsTimelineView: React.FC<ProjectsTimelineViewProps> = ({
               onClick={() => setDirection('reverse')}
               className={`px-3 min-h-[36px] text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap ${
                 direction === 'reverse'
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-sm'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
               }`}
             >
               Newest → Oldest
@@ -155,18 +155,18 @@ export const ProjectsTimelineView: React.FC<ProjectsTimelineViewProps> = ({
 
       {/* Timeline Track */}
       {loading ? (
-        <div className="bg-white border border-slate-200 rounded-xl p-8 animate-pulse">
-          <div className="h-44 bg-slate-100 rounded-lg" />
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-8 animate-pulse">
+          <div className="h-44 bg-slate-100 dark:bg-slate-800 rounded-lg" />
         </div>
       ) : orderedProjects.length === 0 ? (
-        <div className="bg-white border border-slate-200 rounded-xl p-12 text-center">
-          <div className="w-11 h-11 rounded-xl bg-slate-100 text-slate-500 flex items-center justify-center mx-auto mb-3">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-12 text-center">
+          <div className="w-11 h-11 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 flex items-center justify-center mx-auto mb-3">
             <CalendarRange className="w-5 h-5" />
           </div>
-          <h2 className="text-base font-semibold text-slate-900">
+          <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
             No projects to display on the timeline
           </h2>
-          <p className="text-sm text-slate-500 mt-1 max-w-md mx-auto">
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-md mx-auto">
             {statusFilter === 'all'
               ? 'Create your first project to visualize your development history chronologically.'
               : `No projects currently have the "${STATUS_META[statusFilter].label}" status.`}
@@ -183,7 +183,7 @@ export const ProjectsTimelineView: React.FC<ProjectsTimelineViewProps> = ({
           )}
         </div>
       ) : (
-        <div className="bg-white border border-slate-200 rounded-xl p-6">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6">
           <div className="overflow-x-auto pb-4">
             <div
               className="relative flex items-stretch min-w-max px-6 py-4"
@@ -194,7 +194,7 @@ export const ProjectsTimelineView: React.FC<ProjectsTimelineViewProps> = ({
               {/* Continuous horizontal timeline axis line */}
               <div
                 aria-hidden="true"
-                className="absolute left-6 right-6 top-1/2 -translate-y-1/2 h-0.5 bg-slate-200"
+                className="absolute left-6 right-6 top-1/2 -translate-y-1/2 h-0.5 bg-slate-200 dark:bg-slate-700"
               />
 
               {orderedProjects.map((proj, index) => {
@@ -211,20 +211,20 @@ export const ProjectsTimelineView: React.FC<ProjectsTimelineViewProps> = ({
                         <button
                           type="button"
                           onClick={() => onSelectProject(proj.id)}
-                          className="w-full text-left bg-white border border-slate-200 rounded-xl p-3.5 hover:border-indigo-300 hover:bg-slate-50/80 transition-colors cursor-pointer shadow-xs"
+                          className="w-full text-left bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 hover:border-indigo-300 dark:hover:border-indigo-700/80 hover:bg-slate-50/80 dark:hover:bg-slate-800/80 transition-colors cursor-pointer shadow-xs"
                         >
                           <div className="flex items-center justify-between gap-2 mb-1">
                             <StatusIndicator status={proj.status} compact />
-                            <span className="text-[11px] font-mono tabular-nums text-slate-500">
+                            <span className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400">
                               {formatDate(proj.createdAt)}
                             </span>
                           </div>
                           <div className="flex items-start justify-between gap-2.5">
                             <div className="min-w-0 flex-1">
-                              <p className="text-sm font-semibold text-slate-900 truncate">
+                              <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
                                 {proj.title}
                               </p>
-                              <p className="text-xs text-slate-500 mt-1 line-clamp-2">
+                              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-2">
                                 {proj.description}
                               </p>
                             </div>
@@ -236,12 +236,12 @@ export const ProjectsTimelineView: React.FC<ProjectsTimelineViewProps> = ({
                             />
                           </div>
                           {(proj.technologies.length > 0 || proj.githubUrl) && (
-                            <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-slate-500">
+                            <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
                               <span className="font-mono truncate">
                                 {proj.technologies.slice(0, 2).join(' · ') || '—'}
                               </span>
                               {proj.githubUrl && (
-                                <ExternalLink className="w-3 h-3 text-slate-400 shrink-0" />
+                                <ExternalLink className="w-3 h-3 text-slate-400 dark:text-slate-500 shrink-0" />
                               )}
                             </div>
                           )}
@@ -252,7 +252,7 @@ export const ProjectsTimelineView: React.FC<ProjectsTimelineViewProps> = ({
                     {/* Top Stem */}
                     <div className="h-[30px] flex items-center justify-center">
                       {isTop && (
-                        <div className="w-px h-full bg-slate-300" aria-hidden="true" />
+                        <div className="w-px h-full bg-slate-300 dark:bg-slate-600" aria-hidden="true" />
                       )}
                     </div>
 
@@ -271,7 +271,7 @@ export const ProjectsTimelineView: React.FC<ProjectsTimelineViewProps> = ({
                     {/* Bottom Stem */}
                     <div className="h-[30px] flex items-center justify-center">
                       {!isTop && (
-                        <div className="w-px h-full bg-slate-300" aria-hidden="true" />
+                        <div className="w-px h-full bg-slate-300 dark:bg-slate-600" aria-hidden="true" />
                       )}
                     </div>
 
@@ -281,20 +281,20 @@ export const ProjectsTimelineView: React.FC<ProjectsTimelineViewProps> = ({
                         <button
                           type="button"
                           onClick={() => onSelectProject(proj.id)}
-                          className="w-full text-left bg-white border border-slate-200 rounded-xl p-3.5 hover:border-indigo-300 hover:bg-slate-50/80 transition-colors cursor-pointer shadow-xs"
+                          className="w-full text-left bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 hover:border-indigo-300 dark:hover:border-indigo-700/80 hover:bg-slate-50/80 dark:hover:bg-slate-800/80 transition-colors cursor-pointer shadow-xs"
                         >
                           <div className="flex items-center justify-between gap-2 mb-1">
                             <StatusIndicator status={proj.status} compact />
-                            <span className="text-[11px] font-mono tabular-nums text-slate-500">
+                            <span className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400">
                               {formatDate(proj.createdAt)}
                             </span>
                           </div>
                           <div className="flex items-start justify-between gap-2.5">
                             <div className="min-w-0 flex-1">
-                              <p className="text-sm font-semibold text-slate-900 truncate">
+                              <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
                                 {proj.title}
                               </p>
-                              <p className="text-xs text-slate-500 mt-1 line-clamp-2">
+                              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-2">
                                 {proj.description}
                               </p>
                             </div>
@@ -306,12 +306,12 @@ export const ProjectsTimelineView: React.FC<ProjectsTimelineViewProps> = ({
                             />
                           </div>
                           {(proj.technologies.length > 0 || proj.githubUrl) && (
-                            <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-slate-500">
+                            <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
                               <span className="font-mono truncate">
                                 {proj.technologies.slice(0, 2).join(' · ') || '—'}
                               </span>
                               {proj.githubUrl && (
-                                <ExternalLink className="w-3 h-3 text-slate-400 shrink-0" />
+                                <ExternalLink className="w-3 h-3 text-slate-400 dark:text-slate-500 shrink-0" />
                               )}
                             </div>
                           )}
@@ -324,7 +324,7 @@ export const ProjectsTimelineView: React.FC<ProjectsTimelineViewProps> = ({
             </div>
           </div>
 
-          <p className="mt-2 text-xs text-slate-400 text-center">
+          <p className="mt-2 text-xs text-slate-400 dark:text-slate-500 text-center">
             Scroll horizontally to explore all {orderedProjects.length} projects on the timeline. Click any project card to view full details.
           </p>
         </div>

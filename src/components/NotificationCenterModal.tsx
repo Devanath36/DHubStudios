@@ -133,19 +133,19 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full sm:max-w-xl bg-white rounded-t-2xl sm:rounded-2xl border border-slate-200 shadow-xl max-h-[88dvh] flex flex-col overflow-hidden"
+        className="w-full sm:max-w-xl bg-white dark:bg-slate-900 rounded-t-2xl sm:rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl max-h-[88dvh] flex flex-col overflow-hidden"
       >
         {/* Header */}
-        <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3 bg-slate-50/70">
+        <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 bg-slate-50/70 dark:bg-slate-800/60">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-9 h-9 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
               <Bell className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <h2 className="text-base font-bold text-slate-900 truncate">
+              <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 truncate">
                 Workspace Notifications &amp; FCM
               </h2>
-              <p className="text-xs text-slate-500 truncate">
+              <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
                 Deadline alerts and daily activity summaries
               </p>
             </div>
@@ -154,7 +154,7 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
             type="button"
             onClick={onClose}
             aria-label="Close notifications"
-            className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 rounded-lg cursor-pointer"
+            className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-700/60 rounded-lg cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -162,15 +162,15 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
 
         <div className="flex-1 overflow-y-auto p-5 space-y-5">
           {/* FCM / Permission Status Banner */}
-          <div className="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-3">
+          <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 {isGranted ? (
-                  <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                 ) : (
-                  <BellOff className="w-4 h-4 text-amber-600 shrink-0" />
+                  <BellOff className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
                 )}
-                <span className="text-xs font-semibold text-slate-900">
+                <span className="text-xs font-semibold text-slate-900 dark:text-slate-100">
                   {isUnsupported
                     ? 'Browser notifications unavailable in this context'
                     : isGranted
@@ -201,7 +201,7 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
                 <button
                   type="button"
                   onClick={() => void handleOpenBlockedHelp()}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 hover:bg-amber-100 rounded-lg cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-amber-800 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/70 hover:bg-amber-100 dark:hover:bg-amber-900/60 rounded-lg cursor-pointer"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
                   How to Enable &amp; Retry
@@ -210,7 +210,7 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
             </div>
 
             {isDenied && (
-              <p className="text-xs text-slate-600 leading-relaxed">
+              <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
                 Permission was previously blocked in your browser or OS settings. Use &ldquo;How to Enable &amp; Retry&rdquo; above for platform-specific steps.
               </p>
             )}
@@ -220,17 +220,17 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
                 <button
                   type="button"
                   onClick={onSendDeadlineAlertNow}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/80 cursor-pointer"
                 >
-                  <Send className="w-3.5 h-3.5 text-emerald-600" />
+                  <Send className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                   Send Deadline Alert
                 </button>
                 <button
                   type="button"
                   onClick={onSendDailySummaryNow}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/80 cursor-pointer"
                 >
-                  <Send className="w-3.5 h-3.5 text-indigo-600" />
+                  <Send className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
                   Send Daily Summary
                 </button>
               </div>
@@ -239,16 +239,16 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
 
           {/* Notification Preferences */}
           <div className="space-y-2.5">
-            <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            <h3 className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
               Alert Preferences
             </h3>
 
-            <label className="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 hover:bg-slate-50/70 cursor-pointer">
+            <label className="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50/70 dark:hover:bg-slate-800/80 cursor-pointer">
               <div className="min-w-0">
-                <p className="text-sm font-medium text-slate-900">
+                <p className="text-sm font-medium text-slate-900 dark:text-slate-100">
                   Upcoming Project Deadlines
                 </p>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
                   Notify once daily for overdue, due-today, and approaching target dates.
                 </p>
               </div>
@@ -266,8 +266,8 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
             </label>
 
             {settings.deadlinesEnabled && (
-              <div className="flex items-center justify-between gap-3 px-3 py-2 rounded-lg bg-slate-50 border border-slate-200">
-                <span className="text-xs font-medium text-slate-600">
+              <div className="flex items-center justify-between gap-3 px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800">
+                <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
                   Deadline Lead Window
                 </span>
                 <select
@@ -280,7 +280,7 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
                       ) as DeadlineWindowDays,
                     })
                   }
-                  className="text-xs font-semibold text-slate-900 bg-white border border-slate-300 rounded-md px-2.5 py-1 focus:outline-none cursor-pointer"
+                  className="text-xs font-semibold text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-md px-2.5 py-1 focus:outline-none cursor-pointer"
                 >
                   <option value={0}>Due today &amp; overdue</option>
                   <option value={3}>Within 3 days</option>
@@ -289,12 +289,12 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
               </div>
             )}
 
-            <label className="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 hover:bg-slate-50/70 cursor-pointer">
+            <label className="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50/70 dark:hover:bg-slate-800/80 cursor-pointer">
               <div className="min-w-0">
-                <p className="text-sm font-medium text-slate-900">
+                <p className="text-sm font-medium text-slate-900 dark:text-slate-100">
                   Daily Activity Summary
                 </p>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
                   Daily workspace digest of updates, active builds, and completed projects.
                 </p>
               </div>
@@ -315,8 +315,8 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
           {/* Live Upcoming Deadlines */}
           <div className="space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
-                <CalendarClock className="w-3.5 h-3.5 text-indigo-600" />
+              <h3 className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                <CalendarClock className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
                 Upcoming &amp; Overdue Deadlines ({deadlineAlerts.length})
               </h3>
               <button
@@ -325,15 +325,15 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
                   onClose();
                   onOpenCalendar();
                 }}
-                className="text-xs font-medium text-indigo-600 hover:text-indigo-700 underline cursor-pointer"
+                className="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 underline cursor-pointer"
               >
                 Open Calendar
               </button>
             </div>
 
             {deadlineAlerts.length === 0 ? (
-              <div className="p-3.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-500 flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs text-slate-500 dark:text-slate-400 flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                 No active project deadlines due within this window.
               </div>
             ) : (
@@ -346,23 +346,23 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
                       onClose();
                       onOpenProject(item.project.id);
                     }}
-                    className="w-full text-left p-3 rounded-xl border border-slate-200 hover:border-indigo-300 hover:bg-slate-50 transition-colors flex items-center justify-between gap-3 cursor-pointer"
+                    className="w-full text-left p-3 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-indigo-700/80 hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-colors flex items-center justify-between gap-3 cursor-pointer"
                   >
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-slate-900 truncate">
+                      <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
                         {item.project.title}
                       </p>
-                      <p className="text-xs text-slate-500 font-mono tabular-nums mt-0.5">
+                      <p className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums mt-0.5">
                         Target: {formatIsoDate(item.project.expectedCompletionDate)}
                       </p>
                     </div>
                     <span
                       className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold shrink-0 ${
                         item.kind === 'overdue'
-                          ? 'bg-red-50 text-red-700 border border-red-200'
+                          ? 'bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800/70'
                           : item.kind === 'due_today'
-                            ? 'bg-amber-50 text-amber-800 border border-amber-200'
-                            : 'bg-indigo-50 text-indigo-700 border border-indigo-200'
+                            ? 'bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800/70'
+                            : 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/70'
                       }`}
                     >
                       {item.kind === 'overdue' && (
@@ -380,8 +380,8 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
           {/* Today's Summary */}
           <div className="space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
-                <Activity className="w-3.5 h-3.5 text-blue-600" />
+              <h3 className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
+                <Activity className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
                 Daily Project Summary
               </h3>
               <button
@@ -390,22 +390,22 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
                   onClose();
                   onOpenDashboard();
                 }}
-                className="text-xs font-medium text-indigo-600 hover:text-indigo-700 underline cursor-pointer"
+                className="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 underline cursor-pointer"
               >
                 Open Overview
               </button>
             </div>
 
-            <div className="p-3.5 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
-              <p className="text-xs text-slate-700 leading-relaxed">
+            <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 space-y-2">
+              <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
                 {dailySummary.body}
               </p>
               {dailySummary.recentHighlights.length > 0 && (
-                <ul className="space-y-1 pt-1 border-t border-slate-200">
+                <ul className="space-y-1 pt-1 border-t border-slate-200 dark:border-slate-800">
                   {dailySummary.recentHighlights.map((h, idx) => (
                     <li
                       key={idx}
-                      className="text-xs text-slate-600 truncate"
+                      className="text-xs text-slate-600 dark:text-slate-400 truncate"
                     >
                       • {h}
                     </li>
@@ -418,17 +418,17 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
           {/* Recent Dispatched Alerts */}
           {recentFeed.length > 0 && (
             <div className="space-y-2">
-              <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              <h3 className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                 Recent Notifications ({recentFeed.length})
               </h3>
               <div className="space-y-1.5">
                 {recentFeed.slice(0, 5).map((item) => (
                   <div
                     key={item.id}
-                    className="p-3 rounded-xl border border-slate-200 bg-white text-xs space-y-0.5"
+                    className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs space-y-0.5"
                   >
-                    <p className="font-semibold text-slate-900">{item.title}</p>
-                    <p className="text-slate-600">{item.body}</p>
+                    <p className="font-semibold text-slate-900 dark:text-slate-100">{item.title}</p>
+                    <p className="text-slate-600 dark:text-slate-400">{item.body}</p>
                   </div>
                 ))}
               </div>

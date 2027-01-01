@@ -3,6 +3,7 @@ import {
   BookmarkCategory,
   LIMITS,
   Project,
+  ProjectFormInput,
   ProjectStatus,
   TechCategory,
 } from '../types';
@@ -21,42 +22,42 @@ export const STATUS_META: Record<
   completed: {
     label: 'Completed',
     shortLabel: 'Completed',
-    textClass: 'text-emerald-700',
-    bgClass: 'bg-emerald-50',
-    borderClass: 'border-emerald-200',
-    barClass: 'bg-emerald-600',
+    textClass: 'text-emerald-700 dark:text-emerald-300',
+    bgClass: 'bg-emerald-50 dark:bg-emerald-950/50',
+    borderClass: 'border-emerald-200 dark:border-emerald-800/70',
+    barClass: 'bg-emerald-600 dark:bg-emerald-500',
   },
   in_progress: {
     label: 'In Progress',
     shortLabel: 'In Progress',
-    textClass: 'text-blue-700',
-    bgClass: 'bg-blue-50',
-    borderClass: 'border-blue-200',
-    barClass: 'bg-blue-600',
+    textClass: 'text-blue-700 dark:text-blue-300',
+    bgClass: 'bg-blue-50 dark:bg-blue-950/50',
+    borderClass: 'border-blue-200 dark:border-blue-800/70',
+    barClass: 'bg-blue-600 dark:bg-blue-500',
   },
   upcoming: {
     label: 'Upcoming',
     shortLabel: 'Upcoming',
-    textClass: 'text-amber-700',
-    bgClass: 'bg-amber-50',
-    borderClass: 'border-amber-200',
-    barClass: 'bg-amber-500',
+    textClass: 'text-amber-700 dark:text-amber-300',
+    bgClass: 'bg-amber-50 dark:bg-amber-950/50',
+    borderClass: 'border-amber-200 dark:border-amber-800/70',
+    barClass: 'bg-amber-500 dark:bg-amber-400',
   },
   archived: {
     label: 'Archived',
     shortLabel: 'Archived',
-    textClass: 'text-violet-700',
-    bgClass: 'bg-violet-50',
-    borderClass: 'border-violet-200',
-    barClass: 'bg-violet-500',
+    textClass: 'text-violet-700 dark:text-violet-300',
+    bgClass: 'bg-violet-50 dark:bg-violet-950/50',
+    borderClass: 'border-violet-200 dark:border-violet-800/70',
+    barClass: 'bg-violet-500 dark:bg-violet-400',
   },
   dropped: {
     label: 'Dropped',
     shortLabel: 'Dropped',
-    textClass: 'text-slate-600',
-    bgClass: 'bg-slate-100',
-    borderClass: 'border-slate-300',
-    barClass: 'bg-slate-400',
+    textClass: 'text-slate-600 dark:text-slate-300',
+    bgClass: 'bg-slate-100 dark:bg-slate-800/70',
+    borderClass: 'border-slate-300 dark:border-slate-700',
+    barClass: 'bg-slate-400 dark:bg-slate-500',
   },
 };
 
@@ -111,10 +112,21 @@ export function getDisplayProgress(
 }
 
 export const ACCEPTED_FILE_EXTENSIONS =
-  '.pdf,.doc,.docx,.png,.jpg,.jpeg,.webp,.gif,.svg,.txt,.md,.json,.csv,.ppt,.pptx,.xls,.xlsx,.zip';
+  '.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.md,.json,.csv,.xml,.yaml,.yml,.sql,.png,.jpg,.jpeg,.webp,.gif,.svg,.mp4,.mov,.webm,.mkv,.avi,.mp3,.wav,.zip,.tar,.gz,.tgz,.7z,.rar,.ts,.tsx,.js,.jsx,.py,.java,.c,.cpp,.h,.cs,.go,.rs,.html,.css';
 
-export function sanitizeUrlInput(raw: string): string {
-  const trimmed = raw.trim();
+const ACCEPTED_EXTENSION_SET = new Set(
+  ACCEPTED_FILE_EXTENSIONS.split(',').map((ext) => ext.trim().toLowerCase())
+);
+
+export function getFileExtension(fileName: string): string {
+  const trimmed = fileName.trim();
+  const lastDot = trimmed.lastIndexOf('.');
+  if (lastDot <= 0 || lastDot === trimmed.length - 1) return 'FILE';
+  return trimmed.slice(lastDot + 1).toUpperCase().slice(0, 10);
+}
+
+export function sanitizeUrlInput(raw: string | undefined): string {
+  const trimmed = (raw ?? '').trim();
   if (!trimmed) return '';
   if (/^https?:\/\//i.test(trimmed)) {
     return trimmed;
@@ -127,11 +139,11 @@ export function sanitizeUrlInput(raw: string): string {
 }
 
 export function validateOptionalHttpUrl(
-  raw: string,
+  raw: string | undefined,
   label: string,
   maxLen: number = LIMITS.URL_MAX
 ): string | null {
-  const trimmed = raw.trim();
+  const trimmed = (raw ?? '').trim();
   if (!trimmed) return null;
   if (trimmed.length > maxLen) {
     return `${label} must be ${maxLen} characters or fewer.`;
@@ -187,22 +199,37 @@ export function sanitizeStringList(
 }
 
 export function validateFileForUpload(file: File): string | null {
-  if (!file.name.trim()) {
+  const trimmedName = file.name.trim();
+  if (!trimmedName) {
     return 'Selected file is missing a filename.';
+  }
+  const lastDot = trimmedName.lastIndexOf('.');
+  if (lastDot > 0 && lastDot < trimmedName.length - 1) {
+    const ext = trimmedName.slice(lastDot).toLowerCase();
+    if (!ACCEPTED_EXTENSION_SET.has(ext)) {
+      return `"${file.name}" (${ext}) is not a supported file type. Supported formats include archives, documents, source code, images, audio, and video.`;
+    }
   }
   if (file.size <= 0) {
     return `"${file.name}" is empty (0 bytes) and cannot be uploaded.`;
   }
   if (file.size > LIMITS.MAX_FILE_BYTES) {
-    return `"${file.name}" exceeds the 4 MB per-file limit (${formatBytes(file.size)}).`;
+    return `"${file.name}" exceeds the ${LIMITS.MAX_FILE_SIZE_LABEL} per-file limit (${formatBytes(file.size)}).`;
   }
   return null;
 }
 
 export function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
+  const kb = 1024;
+  const mb = kb * 1024;
+  const gb = mb * 1024;
+  const tb = gb * 1024;
+  if (bytes < kb) return `${Math.round(bytes)} B`;
+  if (bytes < mb) return `${(bytes / kb).toFixed(1)} KB`;
+  if (bytes < gb) return `${(bytes / mb).toFixed(2)} MB`;
+  if (bytes < tb) return `${(bytes / gb).toFixed(2)} GB`;
+  return `${(bytes / tb).toFixed(2)} TB`;
 }
 
 export function formatDate(ts: Timestamp | null | undefined): string {
@@ -259,10 +286,10 @@ export function normalizeOptionalDateInput(raw: string | undefined): string {
 }
 
 export function validateOptionalIsoDate(
-  raw: string,
+  raw: string | undefined,
   label: string
 ): string | null {
-  const trimmed = raw.trim();
+  const trimmed = (raw ?? '').trim();
   if (!trimmed) return null;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
     return `${label} must be a valid YYYY-MM-DD date.`;
@@ -277,6 +304,79 @@ export function validateOptionalIsoDate(
     return `${label} is not a valid calendar date.`;
   }
   return null;
+}
+
+export function isValidProjectStatusValue(
+  value: unknown
+): value is ProjectStatus {
+  return (
+    typeof value === 'string' &&
+    PROJECT_STATUS_OPTIONS.includes(value as ProjectStatus)
+  );
+}
+
+/**
+ * Validates project creation/edit input.
+ * Only Project Title, Project Description, and Problem Statement are mandatory.
+ * All other fields are optional and produce no errors when empty or omitted.
+ */
+export function validateProjectFormInput(
+  input: ProjectFormInput
+): Record<string, string> {
+  const nextErrors: Record<string, string> = {};
+  const title = (input.title ?? '').trim();
+  const description = (input.description ?? '').trim();
+  const problemStatement = (input.problemStatement ?? '').trim();
+
+  if (!title) {
+    nextErrors.title = 'Project Title is required.';
+  } else if (title.length > LIMITS.TITLE_MAX) {
+    nextErrors.title = `Title must be ${LIMITS.TITLE_MAX} characters or fewer.`;
+  }
+
+  if (!description) {
+    nextErrors.description = 'Project Description is required.';
+  } else if (description.length > LIMITS.DESCRIPTION_MAX) {
+    nextErrors.description = `Description must be ${LIMITS.DESCRIPTION_MAX} characters or fewer.`;
+  }
+
+  if (!problemStatement) {
+    nextErrors.problemStatement = 'Problem Statement is required.';
+  } else if (problemStatement.length > LIMITS.PROBLEM_MAX) {
+    nextErrors.problemStatement = `Problem Statement must be ${LIMITS.PROBLEM_MAX} characters or fewer.`;
+  }
+
+  const ghErr = validateOptionalHttpUrl(
+    input.githubUrl,
+    'GitHub Repository URL'
+  );
+  if (ghErr) nextErrors.githubUrl = ghErr;
+
+  const depErr = validateOptionalHttpUrl(
+    input.deploymentUrl,
+    'Deployment / Live Demo URL'
+  );
+  if (depErr) nextErrors.deploymentUrl = depErr;
+
+  const drvErr = validateOptionalHttpUrl(input.driveUrl, 'Google Drive URL');
+  if (drvErr) nextErrors.driveUrl = drvErr;
+
+  const startErr = validateOptionalIsoDate(input.startDate, 'Start Date');
+  if (startErr) nextErrors.startDate = startErr;
+
+  const expectedErr = validateOptionalIsoDate(
+    input.expectedCompletionDate,
+    'Expected Completion Date'
+  );
+  if (expectedErr) nextErrors.expectedCompletionDate = expectedErr;
+
+  const actualErr = validateOptionalIsoDate(
+    input.actualCompletionDate,
+    'Actual Completion Date'
+  );
+  if (actualErr) nextErrors.actualCompletionDate = actualErr;
+
+  return nextErrors;
 }
 
 export function parseIsoDateLocal(iso: string): Date | null {

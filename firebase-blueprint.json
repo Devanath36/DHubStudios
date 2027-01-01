@@ -241,7 +241,7 @@
     },
     "Attachment": {
       "title": "Attachment",
-      "description": "Metadata linking a stored document or image (Firebase Storage or Firestore chunks) to a project or idea.",
+      "description": "Metadata linking a Firebase Cloud Storage object (up to 100 GB via direct resumable upload) or legacy Firestore chunk blob (<= 4 MB, read-only compatibility) to a project or idea.",
       "type": "object",
       "properties": {
         "ownerId": {

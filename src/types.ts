@@ -202,8 +202,11 @@ export const LIMITS = {
   TAG_ITEM_MAX: 40,
   BOOKMARK_URL_MAX: 1000,
   BOOKMARK_DESC_MAX: 1000,
-  MAX_FILE_BYTES: 4 * 1024 * 1024, // 4 MB
-  CHUNK_RAW_BYTES: 500 * 1024, // 500 KB raw -> ~667 KB base64 (< 750 KB limit)
+  MAX_FILE_BYTES: 100 * 1024 * 1024 * 1024, // 100 GB (direct resumable Firebase Cloud Storage)
+  MAX_FILE_SIZE_LABEL: '100 GB',
+  UPLOAD_CONCURRENCY: 2,
+  LEGACY_FIRESTORE_CHUNK_MAX_BYTES: 4 * 1024 * 1024, // 4 MB legacy read-only compatibility
+  CHUNK_RAW_BYTES: 500 * 1024, // Legacy chunk size (read compatibility only)
   MAX_CHUNKS: 10,
 } as const;
 
@@ -340,34 +343,46 @@ export interface Attachment {
   createdAt: Timestamp | null;
 }
 
+export type UploadItemStatus =
+  | 'queued'
+  | 'uploading'
+  | 'paused'
+  | 'done'
+  | 'error'
+  | 'canceled';
+
 export interface UploadProgressItem {
   fileKey: string;
   fileName: string;
   percent: number;
-  status: 'uploading' | 'done' | 'error';
+  status: UploadItemStatus;
+  bytesTransferred?: number;
+  totalBytes?: number;
+  extension?: string;
   error?: string;
+  storagePath?: string;
 }
 
 export interface ProjectFormInput {
   title: string;
   description: string;
   problemStatement: string;
-  status: ProjectStatus;
-  progressPercentage: number;
-  currentMilestone: string;
-  progressDescription: string;
-  githubUrl: string;
-  deploymentUrl: string;
-  driveUrl: string;
-  technologies: string[];
-  notes: string;
-  workingFlow: string;
-  implementationMethodology: string;
-  referenceUrls: string[];
-  sourceIdeaId: string;
-  startDate: string;
-  expectedCompletionDate: string;
-  actualCompletionDate: string;
+  status?: ProjectStatus;
+  progressPercentage?: number;
+  currentMilestone?: string;
+  progressDescription?: string;
+  githubUrl?: string;
+  deploymentUrl?: string;
+  driveUrl?: string;
+  technologies?: string[];
+  notes?: string;
+  workingFlow?: string;
+  implementationMethodology?: string;
+  referenceUrls?: string[];
+  sourceIdeaId?: string;
+  startDate?: string;
+  expectedCompletionDate?: string;
+  actualCompletionDate?: string;
 }
 
 export interface IdeaFormInput {

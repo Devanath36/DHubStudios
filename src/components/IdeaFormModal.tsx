@@ -5,6 +5,7 @@ import { formatBytes, validateFileForUpload } from '../utils/validation';
 import { StringListInput } from './StringListInput';
 import { RichNotesEditor } from './RichNotesEditor';
 import { MediaUploadControls } from './MediaUploadControls';
+import { UploadProgressList } from './UploadProgressList';
 
 interface IdeaFormModalProps {
   open: boolean;
@@ -12,6 +13,11 @@ interface IdeaFormModalProps {
   initialIdea?: Idea;
   techSuggestions?: string[];
   uploadProgress?: UploadProgressItem[];
+  onPauseUpload?: (fileKey: string) => void;
+  onResumeUpload?: (fileKey: string) => void;
+  onCancelUpload?: (fileKey: string) => void;
+  onRetryUpload?: (fileKey: string) => void;
+  onDismissUpload?: (fileKey: string) => void;
   onClose: () => void;
   onSubmit: (input: IdeaFormInput, newFiles: File[]) => Promise<void>;
 }
@@ -22,6 +28,11 @@ export const IdeaFormModal: React.FC<IdeaFormModalProps> = ({
   initialIdea,
   techSuggestions = [],
   uploadProgress = [],
+  onPauseUpload,
+  onResumeUpload,
+  onCancelUpload,
+  onRetryUpload,
+  onDismissUpload,
   onClose,
   onSubmit,
 }) => {
@@ -158,12 +169,12 @@ export const IdeaFormModal: React.FC<IdeaFormModalProps> = ({
       aria-modal="true"
       aria-labelledby="idea-form-title"
     >
-      <div className="bg-white border border-slate-200 rounded-t-2xl sm:rounded-xl shadow-xl w-full max-w-3xl max-h-[94dvh] sm:max-h-[90vh] flex flex-col overflow-hidden">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-t-2xl sm:rounded-xl shadow-xl w-full max-w-3xl max-h-[94dvh] sm:max-h-[90vh] flex flex-col overflow-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-200 shrink-0">
+        <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-200 dark:border-slate-800 shrink-0">
           <h2
             id="idea-form-title"
-            className="text-base sm:text-lg font-semibold text-slate-900"
+            className="text-base sm:text-lg font-semibold text-slate-900 dark:text-slate-100"
           >
             {mode === 'edit' ? 'Edit Idea' : 'Add New Project Idea'}
           </h2>
@@ -172,7 +183,7 @@ export const IdeaFormModal: React.FC<IdeaFormModalProps> = ({
             disabled={submitting}
             onClick={onClose}
             aria-label="Close modal"
-            className="p-2 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer disabled:opacity-50 min-h-[44px] min-w-[44px] flex items-center justify-center"
+            className="p-2 text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer disabled:opacity-50 min-h-[44px] min-w-[44px] flex items-center justify-center"
           >
             <X className="w-5 h-5" />
           </button>
@@ -181,7 +192,7 @@ export const IdeaFormModal: React.FC<IdeaFormModalProps> = ({
         {/* Form Body */}
         <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5">
           {errors.form && (
-            <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700">
+            <div className="p-3 rounded-lg bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800/70 text-xs text-red-700 dark:text-red-300">
               {errors.form}
             </div>
           )}
@@ -189,9 +200,9 @@ export const IdeaFormModal: React.FC<IdeaFormModalProps> = ({
           <div>
             <label
               htmlFor="idea-title"
-              className="block text-sm font-medium text-slate-700 mb-1.5"
+              className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5"
             >
-              Idea Title <span className="text-red-600">*</span>
+              Idea Title <span className="text-red-600 dark:text-red-400">*</span>
             </label>
             <input
               id="idea-title"
@@ -203,19 +214,19 @@ export const IdeaFormModal: React.FC<IdeaFormModalProps> = ({
               }}
               maxLength={LIMITS.TITLE_MAX}
               placeholder="e.g., Local-First API Mocking Proxy"
-              className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+              className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
             />
             {errors.title && (
-              <p className="mt-1 text-xs text-red-600">{errors.title}</p>
+              <p className="mt-1 text-xs text-red-600 dark:text-red-400">{errors.title}</p>
             )}
           </div>
 
           <div>
             <label
               htmlFor="idea-desc"
-              className="block text-sm font-medium text-slate-700 mb-1.5"
+              className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5"
             >
-              Description <span className="text-red-600">*</span>
+              Description <span className="text-red-600 dark:text-red-400">*</span>
             </label>
             <textarea
               id="idea-desc"
@@ -228,19 +239,19 @@ export const IdeaFormModal: React.FC<IdeaFormModalProps> = ({
               }}
               maxLength={LIMITS.DESCRIPTION_MAX}
               placeholder="Describe the core concept, target user, and value proposition..."
-              className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+              className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
             />
             {errors.description && (
-              <p className="mt-1 text-xs text-red-600">{errors.description}</p>
+              <p className="mt-1 text-xs text-red-600 dark:text-red-400">{errors.description}</p>
             )}
           </div>
 
           <div>
             <label
               htmlFor="idea-problem"
-              className="block text-sm font-medium text-slate-700 mb-1.5"
+              className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5"
             >
-              Problem Statement <span className="text-red-600">*</span>
+              Problem Statement <span className="text-red-600 dark:text-red-400">*</span>
             </label>
             <textarea
               id="idea-problem"
@@ -253,10 +264,10 @@ export const IdeaFormModal: React.FC<IdeaFormModalProps> = ({
               }}
               maxLength={LIMITS.PROBLEM_MAX}
               placeholder="What specific pain point or gap does this idea solve?"
-              className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+              className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
             />
             {errors.problemStatement && (
-              <p className="mt-1 text-xs text-red-600">
+              <p className="mt-1 text-xs text-red-600 dark:text-red-400">
                 {errors.problemStatement}
               </p>
             )}
@@ -266,7 +277,7 @@ export const IdeaFormModal: React.FC<IdeaFormModalProps> = ({
             <div>
               <label
                 htmlFor="idea-flow"
-                className="block text-sm font-medium text-slate-700 mb-1.5"
+                className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5"
               >
                 Proposed Working Flow
               </label>
@@ -277,14 +288,14 @@ export const IdeaFormModal: React.FC<IdeaFormModalProps> = ({
                 onChange={(e) => setWorkingFlow(e.target.value)}
                 maxLength={LIMITS.FLOW_MAX}
                 placeholder="Step-by-step user flow or data pipeline..."
-                className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
               />
             </div>
 
             <div>
               <label
                 htmlFor="idea-method"
-                className="block text-sm font-medium text-slate-700 mb-1.5"
+                className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5"
               >
                 Implementation Methodology
               </label>
@@ -295,7 +306,7 @@ export const IdeaFormModal: React.FC<IdeaFormModalProps> = ({
                 onChange={(e) => setImplementationMethodology(e.target.value)}
                 maxLength={LIMITS.METHODOLOGY_MAX}
                 placeholder="Architecture notes, algorithms, storage strategy..."
-                className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
               />
             </div>
           </div>
@@ -322,7 +333,7 @@ export const IdeaFormModal: React.FC<IdeaFormModalProps> = ({
 
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-              <label className="block text-sm font-medium text-slate-700">
+              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">
                 Upload Attachment Documents &amp; Photos (Optional)
               </label>
               <MediaUploadControls
@@ -330,22 +341,22 @@ export const IdeaFormModal: React.FC<IdeaFormModalProps> = ({
                 onFilesSelected={handleFilesSelected}
               />
             </div>
-            <p className="text-xs text-slate-500 mb-2">
-              Supports PDF, DOC, DOCX, images, Markdown, JSON, CSV, and ZIP (max 4 MB per file).
+            <p className="text-xs text-slate-500 dark:text-slate-400 mb-2">
+              Supports ZIP archives, source code, PDF, Office docs, images, videos, JSON, CSV, and Markdown. Maximum file size: 100 GB per file.
             </p>
             {errors.files && (
-              <p className="mb-2 text-xs text-red-600">{errors.files}</p>
+              <p className="mb-2 text-xs text-red-600 dark:text-red-400">{errors.files}</p>
             )}
             {newFiles.length > 0 && (
-              <ul className="divide-y divide-slate-200 border border-slate-200 rounded-lg">
+              <ul className="divide-y divide-slate-200 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-lg">
                 {newFiles.map((file, idx) => (
                   <li
                     key={`${file.name}-${idx}`}
                     className="flex items-center justify-between px-3 py-2 text-xs"
                   >
-                    <span className="text-slate-800 truncate">
+                    <span className="text-slate-800 dark:text-slate-200 truncate">
                       {file.name}{' '}
-                      <span className="text-slate-400 tabular-nums">
+                      <span className="text-slate-400 dark:text-slate-500 tabular-nums">
                         ({formatBytes(file.size)})
                       </span>
                     </span>
@@ -355,7 +366,7 @@ export const IdeaFormModal: React.FC<IdeaFormModalProps> = ({
                         setNewFiles((prev) => prev.filter((_, i) => i !== idx))
                       }
                       aria-label={`Remove ${file.name}`}
-                      className="text-slate-400 hover:text-red-600 cursor-pointer p-1"
+                      className="text-slate-400 dark:text-slate-500 hover:text-red-600 dark:hover:text-red-400 cursor-pointer p-1"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -363,39 +374,15 @@ export const IdeaFormModal: React.FC<IdeaFormModalProps> = ({
                 ))}
               </ul>
             )}
-            {uploadProgress.length > 0 && (
-              <div className="mt-3 space-y-2">
-                {uploadProgress.map((item) => (
-                  <div
-                    key={item.fileKey}
-                    className="border border-slate-200 rounded-lg px-3 py-2 bg-slate-50"
-                  >
-                    <div className="flex items-center justify-between text-xs mb-1">
-                      <span className="font-medium text-slate-800 truncate">
-                        {item.fileName}
-                      </span>
-                      <span className="font-mono tabular-nums text-slate-500">
-                        {item.status === 'error'
-                          ? 'Failed'
-                          : `${item.percent}%`}
-                      </span>
-                    </div>
-                    <div className="h-1.5 w-full bg-slate-200 rounded-full overflow-hidden">
-                      <div
-                        style={{ width: `${item.percent}%` }}
-                        className={`h-full transition-all duration-150 ${
-                          item.status === 'error'
-                            ? 'bg-red-500'
-                            : item.status === 'done'
-                              ? 'bg-emerald-600'
-                              : 'bg-indigo-600'
-                        }`}
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
+            <UploadProgressList
+              items={uploadProgress}
+              onPause={onPauseUpload}
+              onResume={onResumeUpload}
+              onCancel={onCancelUpload}
+              onRetry={onRetryUpload}
+              onDismiss={onDismissUpload}
+              className="mt-3"
+            />
           </div>
 
           <RichNotesEditor
@@ -407,12 +394,12 @@ export const IdeaFormModal: React.FC<IdeaFormModalProps> = ({
             placeholder="Open questions, formatted checklists, monetization thoughts, or links..."
           />
 
-          <div className="pt-4 border-t border-slate-200 flex items-center justify-end gap-3">
+          <div className="pt-4 border-t border-slate-200 dark:border-slate-800 flex items-center justify-end gap-3">
             <button
               type="button"
               disabled={submitting}
               onClick={onClose}
-              className="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer disabled:opacity-50"
+              className="px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-colors cursor-pointer disabled:opacity-50"
             >
               Cancel
             </button>

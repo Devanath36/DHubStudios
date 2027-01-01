@@ -11,14 +11,25 @@ import {
   Unsubscribe,
 } from 'firebase/firestore';
 import {
+  UploadTask,
   deleteObject,
   getDownloadURL,
   ref,
   uploadBytesResumable,
 } from 'firebase/storage';
 import { db, handleFirestoreError, OperationType, storage } from '../firebase';
-import { Attachment, LIMITS, ParentType } from '../types';
-import { getTimestampMs } from '../utils/validation';
+import {
+  Attachment,
+  LIMITS,
+  ParentType,
+  UploadProgressItem,
+} from '../types';
+import {
+  formatBytes,
+  getFileExtension,
+  getTimestampMs,
+  validateFileForUpload,
+} from '../utils/validation';
 
 function generateId(prefix: string): string {
   const rand = crypto.randomUUID().replace(/-/g, '').slice(0, 16);
@@ -32,17 +43,6 @@ export function buildFileKey(file: File): string {
 
 function sanitizeStorageFileName(name: string): string {
   return name.trim().replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 120) || 'file';
-}
-
-function arrayBufferToBase64(buffer: ArrayBuffer): string {
-  const bytes = new Uint8Array(buffer);
-  let binary = '';
-  const chunkSize = 0x8000;
-  for (let i = 0; i < bytes.length; i += chunkSize) {
-    const slice = bytes.subarray(i, i + chunkSize);
-    binary += String.fromCharCode(...slice);
-  }
-  return btoa(binary);
 }
 
 function base64ToUint8Array(base64: string): Uint8Array {
@@ -63,23 +63,160 @@ function inferMimeType(file: File): string {
     pdf: 'application/pdf',
     doc: 'application/msword',
     docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    ppt: 'application/vnd.ms-powerpoint',
+    pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    xls: 'application/vnd.ms-excel',
+    xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     md: 'text/markdown',
     txt: 'text/plain',
     json: 'application/json',
     csv: 'text/csv',
+    xml: 'application/xml',
+    yaml: 'application/yaml',
+    yml: 'application/yaml',
+    sql: 'application/sql',
+    html: 'text/html',
+    css: 'text/css',
+    js: 'text/javascript',
+    jsx: 'text/javascript',
+    ts: 'text/typescript',
+    tsx: 'text/typescript',
+    py: 'text/x-python',
+    java: 'text/x-java-source',
+    c: 'text/x-c',
+    cpp: 'text/x-c++src',
+    h: 'text/x-c',
+    cs: 'text/plain',
+    go: 'text/x-go',
+    rs: 'text/x-rustsrc',
     png: 'image/png',
     jpg: 'image/jpeg',
     jpeg: 'image/jpeg',
     webp: 'image/webp',
     gif: 'image/gif',
     svg: 'image/svg+xml',
+    mp4: 'video/mp4',
+    mov: 'video/quicktime',
+    webm: 'video/webm',
+    mkv: 'video/x-matroska',
+    avi: 'video/x-msvideo',
+    mp3: 'audio/mpeg',
+    wav: 'audio/wav',
     zip: 'application/zip',
+    tar: 'application/x-tar',
+    gz: 'application/gzip',
+    tgz: 'application/gzip',
+    '7z': 'application/x-7z-compressed',
+    rar: 'application/vnd.rar',
   };
   return map[ext] || 'application/octet-stream';
 }
 
-// Track in-flight uploads to prevent duplicate uploads on retry/double-click
+function formatStorageUploadError(err: unknown, fileName: string): string {
+  const code = (err as { code?: string })?.code?.toLowerCase() ?? '';
+  const rawMessage = err instanceof Error ? err.message : String(err);
+  const lower = rawMessage.toLowerCase();
+
+  if (code === 'storage/canceled') {
+    return `Upload canceled for "${fileName}". No incomplete attachment was saved.`;
+  }
+  if (code === 'storage/quota-exceeded' || lower.includes('quota')) {
+    return 'Firebase Cloud Storage quota exceeded. Verify your Firebase Blaze billing plan and bucket quota in Firebase Console.';
+  }
+  if (code === 'storage/bucket-not-found' || lower.includes('bucket')) {
+    return 'Firebase Cloud Storage bucket is not provisioned yet. Enable Storage in Firebase Console and deploy storage.rules.';
+  }
+  if (code === 'storage/unauthenticated') {
+    return 'Your session expired before uploading. Please sign in again and retry.';
+  }
+  if (code === 'storage/unauthorized') {
+    return 'Storage permission denied. Ensure your email is verified and storage.rules is deployed for large uploads.';
+  }
+  if (code === 'storage/retry-limit-exceeded') {
+    return `Network interruption exceeded retry limits while uploading "${fileName}". Check your connection and click Retry.`;
+  }
+  if (lower.includes('cors') || lower.includes('network')) {
+    return `Network or CORS error uploading "${fileName}". Confirm Firebase Storage CORS and bucket provisioning.`;
+  }
+  if (rawMessage.includes('exceeds') || rawMessage.includes('already attached') || rawMessage.includes('already uploading') || rawMessage.includes('not a supported')) {
+    return rawMessage;
+  }
+  return `Failed to upload "${fileName}": ${rawMessage}`;
+}
+
+// Active resumable upload tasks keyed by fileKey so pause/resume/cancel work across UI views
+interface ActiveUploadEntry {
+  task: UploadTask;
+  storagePath: string;
+  fileKey: string;
+  fileName: string;
+  totalBytes: number;
+  extension: string;
+  onProgress?: (item: UploadProgressItem) => void;
+  canceledByUser: boolean;
+}
+
+const activeUploads = new Map<string, ActiveUploadEntry>();
 const inFlightKeys = new Set<string>();
+
+export function pauseUpload(fileKey: string): boolean {
+  const entry = activeUploads.get(fileKey);
+  if (!entry) return false;
+  const paused = entry.task.pause();
+  if (paused) {
+    const snap = entry.task.snapshot;
+    const pct =
+      snap.totalBytes > 0
+        ? Math.min(99, Math.round((snap.bytesTransferred / snap.totalBytes) * 100))
+        : 0;
+    entry.onProgress?.({
+      fileKey: entry.fileKey,
+      fileName: entry.fileName,
+      percent: pct,
+      bytesTransferred: snap.bytesTransferred,
+      totalBytes: entry.totalBytes,
+      extension: entry.extension,
+      status: 'paused',
+      storagePath: entry.storagePath,
+    });
+  }
+  return paused;
+}
+
+export function resumeUpload(fileKey: string): boolean {
+  const entry = activeUploads.get(fileKey);
+  if (!entry) return false;
+  const resumed = entry.task.resume();
+  if (resumed) {
+    const snap = entry.task.snapshot;
+    const pct =
+      snap.totalBytes > 0
+        ? Math.min(99, Math.round((snap.bytesTransferred / snap.totalBytes) * 100))
+        : 0;
+    entry.onProgress?.({
+      fileKey: entry.fileKey,
+      fileName: entry.fileName,
+      percent: pct,
+      bytesTransferred: snap.bytesTransferred,
+      totalBytes: entry.totalBytes,
+      extension: entry.extension,
+      status: 'uploading',
+      storagePath: entry.storagePath,
+    });
+  }
+  return resumed;
+}
+
+export function cancelUpload(fileKey: string): boolean {
+  const entry = activeUploads.get(fileKey);
+  if (!entry) return false;
+  entry.canceledByUser = true;
+  return entry.task.cancel();
+}
+
+export function getActiveUploadCount(): number {
+  return activeUploads.size;
+}
 
 export function subscribeAttachments(
   ownerId: string,
@@ -109,149 +246,95 @@ export function subscribeAttachments(
   );
 }
 
-async function tryUploadToFirebaseStorage(
+async function uploadResumableToFirebaseStorage(
   ownerId: string,
   parentType: ParentType,
   parentId: string,
   file: File,
+  fileKey: string,
   mimeType: string,
-  onProgress?: (percent: number) => void
+  onProgress?: (item: UploadProgressItem) => void
 ): Promise<{ storagePath: string; downloadUrl: string }> {
   const folder = parentType === 'project' ? 'projects' : 'ideas';
   const safeName = sanitizeStorageFileName(file.name);
-  const storagePath = `users/${ownerId}/${folder}/${parentId}/${Date.now()}_${safeName}`;
+  const uniquePrefix = `${Date.now()}_${crypto.randomUUID().replace(/-/g, '').slice(0, 8)}`;
+  const storagePath = `users/${ownerId}/${folder}/${parentId}/${uniquePrefix}_${safeName}`;
   const storageRef = ref(storage, storagePath);
+  const extension = getFileExtension(file.name);
 
   return new Promise((resolve, reject) => {
     const task = uploadBytesResumable(storageRef, file, {
       contentType: mimeType,
+      customMetadata: {
+        ownerId,
+        parentType,
+        parentId,
+        originalFileName: file.name.trim().slice(0, LIMITS.FILE_NAME_MAX),
+      },
     });
 
-    // Guard against hanging preflight when storage bucket is unprovisioned
-    let settled = false;
-    const timeoutId = setTimeout(() => {
-      if (!settled) {
-        settled = true;
-        try {
-          task.cancel();
-        } catch {
-          // ignore
-        }
-        reject(new Error('storage/timeout'));
-      }
-    }, 8000);
+    const entry: ActiveUploadEntry = {
+      task,
+      storagePath,
+      fileKey,
+      fileName: file.name,
+      totalBytes: file.size,
+      extension,
+      onProgress,
+      canceledByUser: false,
+    };
+    activeUploads.set(fileKey, entry);
 
     task.on(
       'state_changed',
       (snapshot) => {
-        if (snapshot.totalBytes > 0 && onProgress) {
-          const pct = Math.round(
-            (snapshot.bytesTransferred / snapshot.totalBytes) * 100
-          );
-          onProgress(pct);
-        }
+        const total = snapshot.totalBytes || file.size;
+        const pct =
+          total > 0
+            ? Math.min(99, Math.round((snapshot.bytesTransferred / total) * 100))
+            : 0;
+        const status: UploadProgressItem['status'] =
+          snapshot.state === 'paused' ? 'paused' : 'uploading';
+        onProgress?.({
+          fileKey,
+          fileName: file.name,
+          percent: pct,
+          bytesTransferred: snapshot.bytesTransferred,
+          totalBytes: total,
+          extension,
+          status,
+          storagePath,
+        });
       },
-      (err) => {
-        if (settled) return;
-        settled = true;
-        clearTimeout(timeoutId);
+      async (err) => {
+        activeUploads.delete(fileKey);
+        // Best-effort cleanup of any partial object on abort/cancellation
+        if (entry.canceledByUser || (err as { code?: string })?.code === 'storage/canceled') {
+          try {
+            await deleteObject(storageRef);
+          } catch {
+            // Resumable upload was aborted before object finalization
+          }
+        }
         reject(err);
       },
       async () => {
-        if (settled) return;
-        settled = true;
-        clearTimeout(timeoutId);
+        activeUploads.delete(fileKey);
         try {
           const downloadUrl = await getDownloadURL(task.snapshot.ref);
           resolve({ storagePath, downloadUrl });
         } catch (err) {
+          // Avoid leaving an orphaned object if metadata URL lookup fails
+          try {
+            await deleteObject(storageRef);
+          } catch {
+            // ignore cleanup failure
+          }
           reject(err);
         }
       }
     );
   });
-}
-
-async function uploadToFirestoreChunks(
-  ownerId: string,
-  file: File,
-  mimeType: string,
-  onProgress?: (percent: number) => void
-): Promise<{ blobId: string; chunkCount: number }> {
-  if (file.size > LIMITS.MAX_FILE_BYTES) {
-    throw new Error(
-      `"${file.name}" exceeds the 4 MB limit for Firestore document storage.`
-    );
-  }
-
-  const buffer = await file.arrayBuffer();
-  const totalBytes = buffer.byteLength;
-  const chunkSize = LIMITS.CHUNK_RAW_BYTES;
-  const chunkCount = Math.max(1, Math.ceil(totalBytes / chunkSize));
-
-  if (chunkCount > LIMITS.MAX_CHUNKS) {
-    throw new Error(`"${file.name}" exceeds the maximum chunk limit.`);
-  }
-
-  const blobId = generateId('blob');
-  const fileName = file.name.trim().slice(0, LIMITS.FILE_NAME_MAX);
-
-  const blobPath = `fileBlobs/${blobId}`;
-  try {
-    await setDoc(doc(db, 'fileBlobs', blobId), {
-      ownerId,
-      fileName,
-      mimeType,
-      fileSize: totalBytes,
-      chunkCount,
-      createdAt: serverTimestamp(),
-    });
-  } catch (error) {
-    handleFirestoreError(error, OperationType.CREATE, blobPath);
-  }
-
-  if (onProgress) onProgress(15);
-
-  for (let idx = 0; idx < chunkCount; idx++) {
-    const start = idx * chunkSize;
-    const end = Math.min(totalBytes, start + chunkSize);
-    const slice = buffer.slice(start, end);
-    const base64Data = arrayBufferToBase64(slice);
-    const chunkId = `chunk_${idx}`;
-    const chunkPath = `fileBlobs/${blobId}/chunks/${chunkId}`;
-    try {
-      await setDoc(doc(db, 'fileBlobs', blobId, 'chunks', chunkId), {
-        ownerId,
-        index: idx,
-        data: base64Data,
-      });
-    } catch (error) {
-      handleFirestoreError(error, OperationType.CREATE, chunkPath);
-    }
-    if (onProgress) {
-      const pct = Math.min(95, 15 + Math.round(((idx + 1) / chunkCount) * 80));
-      onProgress(pct);
-    }
-  }
-
-  return { blobId, chunkCount };
-}
-
-function isStorageBucketUnavailableError(err: unknown): boolean {
-  const msg = err instanceof Error ? err.message.toLowerCase() : String(err).toLowerCase();
-  const code = (err as { code?: string })?.code?.toLowerCase() ?? '';
-  return (
-    code.includes('storage/unknown') ||
-    code.includes('storage/bucket-not-found') ||
-    code.includes('storage/unauthorized') ||
-    code.includes('storage/retry-limit-exceeded') ||
-    code.includes('storage/canceled') ||
-    msg.includes('404') ||
-    msg.includes('not found') ||
-    msg.includes('storage/timeout') ||
-    msg.includes('network') ||
-    msg.includes('cors')
-  );
 }
 
 export async function uploadAttachment(
@@ -260,9 +343,15 @@ export async function uploadAttachment(
   parentId: string,
   file: File,
   existingAttachments: Attachment[] = [],
-  onProgress?: (percent: number) => void
+  onProgress?: (item: UploadProgressItem) => void
 ): Promise<string> {
+  const validationError = validateFileForUpload(file);
+  if (validationError) {
+    throw new Error(validationError);
+  }
+
   const fileKey = buildFileKey(file);
+  const extension = getFileExtension(file.name);
   const dedupeToken = `${parentType}:${parentId}:${fileKey}`;
 
   // Prevent duplicate upload when retrying or clicking twice
@@ -289,65 +378,142 @@ export async function uploadAttachment(
     const attachmentId = generateId('att');
     const attachmentPath = `attachments/${attachmentId}`;
 
-    let storageBackend: 'firebase_storage' | 'firestore_chunks' = 'firebase_storage';
+    onProgress?.({
+      fileKey,
+      fileName,
+      percent: 0,
+      bytesTransferred: 0,
+      totalBytes: file.size,
+      extension,
+      status: 'uploading',
+    });
+
     let storagePath = '';
     let downloadUrl = '';
-    let blobId = '';
-    let chunkCount = 0;
 
     try {
-      const result = await tryUploadToFirebaseStorage(
+      const result = await uploadResumableToFirebaseStorage(
         ownerId,
         parentType,
         parentId,
         file,
+        fileKey,
         mimeType,
         onProgress
       );
-      storageBackend = 'firebase_storage';
       storagePath = result.storagePath;
       downloadUrl = result.downloadUrl;
     } catch (storageErr) {
-      if (!isStorageBucketUnavailableError(storageErr)) {
-        throw storageErr;
-      }
-      // Fallback to persistent Firestore chunk storage when Firebase Storage bucket isn't provisioned
-      const chunkResult = await uploadToFirestoreChunks(
-        ownerId,
-        file,
-        mimeType,
-        onProgress
-      );
-      storageBackend = 'firestore_chunks';
-      blobId = chunkResult.blobId;
-      chunkCount = chunkResult.chunkCount;
+      const code = (storageErr as { code?: string })?.code?.toLowerCase() ?? '';
+      const friendly = formatStorageUploadError(storageErr, fileName);
+      onProgress?.({
+        fileKey,
+        fileName,
+        percent: 0,
+        bytesTransferred: 0,
+        totalBytes: file.size,
+        extension,
+        status: code === 'storage/canceled' ? 'canceled' : 'error',
+        error: friendly,
+      });
+      throw new Error(friendly);
     }
 
+    // Write attachment metadata ONLY after the Cloud Storage resumable upload fully succeeds
     try {
       await setDoc(doc(db, 'attachments', attachmentId), {
         ownerId,
         parentType,
         parentId,
-        storageBackend,
+        storageBackend: 'firebase_storage',
         storagePath,
         downloadUrl,
-        blobId,
+        blobId: '',
         fileKey,
         fileName,
         mimeType,
         fileSize: file.size,
-        chunkCount,
+        chunkCount: 0,
         createdAt: serverTimestamp(),
       });
     } catch (error) {
+      // Remove orphaned Storage object if Firestore metadata creation fails
+      try {
+        await deleteObject(ref(storage, storagePath));
+      } catch {
+        // ignore cleanup failure
+      }
       handleFirestoreError(error, OperationType.CREATE, attachmentPath);
     }
 
-    if (onProgress) onProgress(100);
+    onProgress?.({
+      fileKey,
+      fileName,
+      percent: 100,
+      bytesTransferred: file.size,
+      totalBytes: file.size,
+      extension,
+      status: 'done',
+      storagePath,
+    });
     return attachmentId;
   } finally {
     inFlightKeys.delete(dedupeToken);
   }
+}
+
+export async function uploadAttachmentsWithConcurrency(
+  ownerId: string,
+  parentType: ParentType,
+  parentId: string,
+  files: File[],
+  existingAttachments: Attachment[] = [],
+  onProgress?: (item: UploadProgressItem) => void,
+  concurrency: number = LIMITS.UPLOAD_CONCURRENCY
+): Promise<{ succeeded: string[]; failed: Array<{ file: File; error: string }> }> {
+  const succeeded: string[] = [];
+  const failed: Array<{ file: File; error: string }> = [];
+  if (files.length === 0) return { succeeded, failed };
+
+  // Mark all files queued upfront so the user immediately sees the full queue
+  for (const file of files) {
+    onProgress?.({
+      fileKey: buildFileKey(file),
+      fileName: file.name,
+      percent: 0,
+      bytesTransferred: 0,
+      totalBytes: file.size,
+      extension: getFileExtension(file.name),
+      status: 'queued',
+    });
+  }
+
+  const workerCount = Math.max(1, Math.min(concurrency, files.length));
+  let cursor = 0;
+
+  async function runWorker(): Promise<void> {
+    while (cursor < files.length) {
+      const currentIndex = cursor++;
+      const file = files[currentIndex];
+      try {
+        const id = await uploadAttachment(
+          ownerId,
+          parentType,
+          parentId,
+          file,
+          existingAttachments,
+          onProgress
+        );
+        succeeded.push(id);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : `Failed to upload "${file.name}".`;
+        failed.push({ file, error: msg });
+      }
+    }
+  }
+
+  await Promise.all(Array.from({ length: workerCount }, () => runWorker()));
+  return { succeeded, failed };
 }
 
 export async function linkExistingAttachmentToParent(
@@ -390,11 +556,29 @@ export async function fetchAttachmentBlob(
   ownerId: string,
   attachment: Attachment
 ): Promise<{ blob?: Blob; directUrl?: string }> {
+  // Primary path: return direct Firebase Cloud Storage download URL so huge files stream directly without loading into RAM
   if (
-    attachment.storageBackend === 'firebase_storage' &&
-    attachment.downloadUrl
+    attachment.storageBackend === 'firebase_storage' ||
+    attachment.storagePath
   ) {
-    return { directUrl: attachment.downloadUrl };
+    if (attachment.downloadUrl) {
+      return { directUrl: attachment.downloadUrl };
+    }
+    if (attachment.storagePath) {
+      const freshUrl = await getDownloadURL(ref(storage, attachment.storagePath));
+      return { directUrl: freshUrl };
+    }
+  }
+
+  // Backward-compatible read path for legacy <= 4 MB attachments stored in Firestore chunks
+  if (!attachment.blobId) {
+    throw new Error(`Attachment "${attachment.fileName}" has no accessible storage reference.`);
+  }
+
+  if (attachment.fileSize > LIMITS.LEGACY_FIRESTORE_CHUNK_MAX_BYTES) {
+    throw new Error(
+      `Cannot stream "${attachment.fileName}" (${formatBytes(attachment.fileSize)}) from legacy Firestore chunks.`
+    );
   }
 
   const chunksPath = `fileBlobs/${attachment.blobId}/chunks`;
@@ -450,7 +634,10 @@ export async function deleteAttachmentRecord(
   }
 
   // Delete underlying storage object / blob only if no other attachment references it
-  if (attachment.storageBackend === 'firebase_storage' && attachment.storagePath) {
+  if (
+    (attachment.storageBackend === 'firebase_storage' || attachment.storagePath) &&
+    attachment.storagePath
+  ) {
     const otherRefs = allAttachments.filter(
       (a) => a.id !== attachment.id && a.storagePath === attachment.storagePath
     );

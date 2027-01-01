@@ -82,33 +82,33 @@ export const LiveClockWidget: React.FC = React.memo(() => {
   return (
     <div
       aria-label="Live local digital clock"
-      className="bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 sm:px-4 sm:py-3 w-full sm:w-auto sm:min-w-[238px] shadow-xs"
+      className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3.5 py-2.5 sm:px-4 sm:py-3 w-full sm:w-auto sm:min-w-[238px] shadow-xs"
     >
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-baseline gap-2 min-w-0">
           <time
             dateTime={now.toISOString()}
-            className="text-xl sm:text-2xl font-bold font-mono tabular-nums tracking-tight text-slate-900 leading-none"
+            className="text-xl sm:text-2xl font-bold font-mono tabular-nums tracking-tight text-slate-900 dark:text-slate-100 leading-none"
           >
             {snapshot.timeText}
           </time>
-          <span className="text-[11px] font-mono font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 leading-none">
+          <span className="text-[11px] font-mono font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/70 leading-none">
             {snapshot.dayPeriod}
           </span>
         </div>
         <Clock
-          className="w-4 h-4 text-indigo-600 shrink-0"
+          className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0"
           aria-hidden="true"
         />
       </div>
 
       <div className="mt-1.5 flex items-center justify-between gap-2 text-xs">
-        <span className="font-medium text-slate-700 truncate">
+        <span className="font-medium text-slate-700 dark:text-slate-300 truncate">
           {snapshot.weekdayText}, {snapshot.dateText}
         </span>
         <span
           title={`Local timezone: ${snapshot.timeZone}`}
-          className="text-[10px] font-mono text-slate-400 truncate max-w-[110px]"
+          className="text-[10px] font-mono text-slate-400 dark:text-slate-500 truncate max-w-[110px]"
         >
           {snapshot.timeZone}
         </span>

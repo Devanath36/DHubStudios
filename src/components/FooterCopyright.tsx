@@ -33,8 +33,8 @@ export const FooterCopyright: React.FC<FooterCopyrightProps> = ({
   const cardStyles = isDark
     ? 'w-full max-w-sm sm:max-w-md mx-auto rounded-2xl border border-white/15 bg-white/5 backdrop-blur-md px-5 py-4 sm:px-7 sm:py-5 flex flex-col items-center text-center shadow-[0_8px_24px_rgba(0,0,0,0.2)]'
     : compact
-      ? 'w-full max-w-sm sm:max-w-md mx-auto rounded-2xl border border-slate-200/85 bg-white/85 backdrop-blur-md px-4 py-2.5 sm:px-6 sm:py-3.5 flex flex-col items-center text-center shadow-[0_6px_24px_rgba(15,23,42,0.04)]'
-      : 'w-full max-w-sm sm:max-w-md mx-auto rounded-2xl border border-slate-200/85 bg-white/85 backdrop-blur-md px-5 py-4 sm:px-7 sm:py-5 flex flex-col items-center text-center shadow-[0_6px_24px_rgba(15,23,42,0.04)]';
+      ? 'w-full max-w-sm sm:max-w-md mx-auto rounded-2xl border border-slate-200/85 dark:border-slate-800 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md px-4 py-2.5 sm:px-6 sm:py-3.5 flex flex-col items-center text-center shadow-[0_6px_24px_rgba(15,23,42,0.04)] dark:shadow-none'
+      : 'w-full max-w-sm sm:max-w-md mx-auto rounded-2xl border border-slate-200/85 dark:border-slate-800 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md px-5 py-4 sm:px-7 sm:py-5 flex flex-col items-center text-center shadow-[0_6px_24px_rgba(15,23,42,0.04)] dark:shadow-none';
 
   return (
     <footer className={`${outerStyles} ${className}`.trim()}>
@@ -43,7 +43,7 @@ export const FooterCopyright: React.FC<FooterCopyrightProps> = ({
           className={`${
             compact ? 'text-sm sm:text-base' : 'text-base sm:text-lg'
           } font-bold tracking-tight leading-snug ${
-            isDark ? 'text-white' : 'text-slate-900'
+            isDark ? 'text-white' : 'text-slate-900 dark:text-slate-100'
           }`}
         >
           {DHUB_BRAND_NAME}
@@ -53,7 +53,7 @@ export const FooterCopyright: React.FC<FooterCopyrightProps> = ({
           className={`${
             compact ? 'mt-0.5 text-[11px] sm:text-xs' : 'mt-0.5 text-xs sm:text-[13px]'
           } italic font-medium ${
-            isDark ? 'text-slate-300' : 'text-slate-600'
+            isDark ? 'text-slate-300' : 'text-slate-600 dark:text-slate-300'
           }`}
         >
           {DHUB_BRAND_CREDIT}
@@ -63,7 +63,7 @@ export const FooterCopyright: React.FC<FooterCopyrightProps> = ({
           className={`${
             compact ? 'mt-1.5 sm:mt-2 text-xs sm:text-[13px]' : 'mt-2.5 text-xs sm:text-sm'
           } font-semibold tracking-wide ${
-            isDark ? 'text-emerald-400' : 'text-emerald-700'
+            isDark ? 'text-emerald-400' : 'text-emerald-700 dark:text-emerald-400'
           }`}
         >
           {DHUB_TAGLINE}
@@ -73,7 +73,7 @@ export const FooterCopyright: React.FC<FooterCopyrightProps> = ({
           className={`${
             compact ? 'mt-0.5 sm:mt-1 text-[10px] sm:text-[11px]' : 'mt-1 text-[11px] sm:text-xs'
           } font-medium tracking-wide ${
-            isDark ? 'text-slate-300' : 'text-slate-500'
+            isDark ? 'text-slate-300' : 'text-slate-500 dark:text-slate-400'
           }`}
         >
           {DHUB_INNOVATION_LINE}
@@ -84,7 +84,7 @@ export const FooterCopyright: React.FC<FooterCopyrightProps> = ({
           className={`${
             compact ? 'my-1.5 sm:my-2.5' : 'my-3'
           } h-px w-full max-w-[240px] mx-auto ${
-            isDark ? 'bg-white/15' : 'bg-slate-200/90'
+            isDark ? 'bg-white/15' : 'bg-slate-200/90 dark:bg-slate-800'
           }`}
         />
 
@@ -92,7 +92,7 @@ export const FooterCopyright: React.FC<FooterCopyrightProps> = ({
           className={`${
             compact ? 'text-[10px] sm:text-[11px]' : 'text-[11px] sm:text-xs'
           } font-medium leading-snug ${
-            isDark ? 'text-slate-400' : 'text-slate-500'
+            isDark ? 'text-slate-400' : 'text-slate-500 dark:text-slate-400'
           }`}
         >
           {DHUB_COPYRIGHT_TEXT}

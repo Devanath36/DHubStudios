@@ -71,10 +71,10 @@ export const IdeasListView: React.FC<IdeasListViewProps> = ({
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
             Project Ideas
           </h1>
-          <p className="text-sm text-slate-600 mt-1">
+          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
             Capture future software concepts, workflows, and research before starting implementation.
           </p>
         </div>
@@ -83,9 +83,9 @@ export const IdeasListView: React.FC<IdeasListViewProps> = ({
             <button
               type="button"
               onClick={() => exportIdeasCsv(filteredIdeas)}
-              className="inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[44px] text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[44px] text-sm font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-colors cursor-pointer whitespace-nowrap"
             >
-              <Download className="w-4 h-4 text-slate-500" />
+              <Download className="w-4 h-4 text-slate-500 dark:text-slate-400" />
               Export CSV
             </button>
           )}
@@ -101,27 +101,27 @@ export const IdeasListView: React.FC<IdeasListViewProps> = ({
       </div>
 
       {/* Search, Filter & Sort Toolbar */}
-      <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="relative flex-1 max-w-md w-full">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search ideas by title, description, or tech..."
-            className="w-full pl-9 pr-3 min-h-[44px] text-sm bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+            className="w-full pl-9 pr-3 min-h-[44px] text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
           />
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg overflow-x-auto max-w-full">
+          <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg overflow-x-auto max-w-full">
             <button
               type="button"
               onClick={() => setConversionFilter('all')}
               className={`px-3 min-h-[36px] text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap ${
                 conversionFilter === 'all'
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-sm'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
               }`}
             >
               All Ideas
@@ -131,8 +131,8 @@ export const IdeasListView: React.FC<IdeasListViewProps> = ({
               onClick={() => setConversionFilter('active')}
               className={`px-3 min-h-[36px] text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap ${
                 conversionFilter === 'active'
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-sm'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
               }`}
             >
               Not Converted
@@ -142,8 +142,8 @@ export const IdeasListView: React.FC<IdeasListViewProps> = ({
               onClick={() => setConversionFilter('converted')}
               className={`px-3 min-h-[36px] text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap ${
                 conversionFilter === 'converted'
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-sm'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
               }`}
             >
               Converted
@@ -155,7 +155,7 @@ export const IdeasListView: React.FC<IdeasListViewProps> = ({
             onClick={() =>
               setSortOrder((prev) => (prev === 'desc' ? 'asc' : 'desc'))
             }
-            className="inline-flex items-center justify-center gap-1.5 px-3 min-h-[44px] text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-1.5 px-3 min-h-[44px] text-xs font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-colors cursor-pointer whitespace-nowrap"
           >
             <ArrowUpDown className="w-3.5 h-3.5" />
             {sortOrder === 'desc' ? 'Newest First' : 'Oldest First'}
@@ -169,25 +169,25 @@ export const IdeasListView: React.FC<IdeasListViewProps> = ({
           {Array.from({ length: 4 }).map((_, i) => (
             <div
               key={i}
-              className="h-40 bg-white border border-slate-200 rounded-xl p-5 animate-pulse"
+              className="h-40 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 animate-pulse"
             >
-              <div className="h-4 w-44 bg-slate-200 rounded mb-3" />
-              <div className="h-3 w-full bg-slate-200 rounded mb-2" />
-              <div className="h-3 w-2/3 bg-slate-200 rounded" />
+              <div className="h-4 w-44 bg-slate-200 dark:bg-slate-700 rounded mb-3" />
+              <div className="h-3 w-full bg-slate-200 dark:bg-slate-700 rounded mb-2" />
+              <div className="h-3 w-2/3 bg-slate-200 dark:bg-slate-700 rounded" />
             </div>
           ))}
         </div>
       ) : filteredIdeas.length === 0 ? (
-        <div className="bg-white border border-slate-200 rounded-xl p-12 text-center">
-          <div className="w-11 h-11 rounded-xl bg-slate-100 text-slate-500 flex items-center justify-center mx-auto mb-3">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-12 text-center">
+          <div className="w-11 h-11 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 flex items-center justify-center mx-auto mb-3">
             <Lightbulb className="w-5 h-5" />
           </div>
-          <h2 className="text-base font-semibold text-slate-900">
+          <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
             {searchQuery || conversionFilter !== 'all'
               ? 'No matching ideas found'
               : 'No project ideas saved yet'}
           </h2>
-          <p className="text-sm text-slate-500 mt-1 max-w-md mx-auto">
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-md mx-auto">
             {searchQuery
               ? 'Try adjusting your search keywords or conversion filter.'
               : 'Document your next software idea with a problem statement, workflow, and reference links.'}
@@ -212,31 +212,31 @@ export const IdeasListView: React.FC<IdeasListViewProps> = ({
                 key={idea.id}
                 type="button"
                 onClick={() => onSelectIdea(idea.id)}
-                className="text-left bg-white border border-slate-200 rounded-xl p-5 hover:border-slate-300 hover:bg-slate-50/50 transition-colors cursor-pointer flex flex-col justify-between gap-4"
+                className="text-left bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 hover:border-slate-300 dark:hover:border-slate-700 hover:bg-slate-50/50 dark:hover:bg-slate-800/80 transition-colors cursor-pointer flex flex-col justify-between gap-4"
               >
                 <div>
                   <div className="flex items-start justify-between gap-3">
-                    <h2 className="text-base font-semibold text-slate-900 line-clamp-1">
+                    <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100 line-clamp-1">
                       {idea.title}
                     </h2>
                     {idea.isConverted ? (
-                      <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 shrink-0">
+                      <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-300 shrink-0">
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         Converted
                       </span>
                     ) : (
-                      <span className="text-xs font-medium text-amber-700 shrink-0">
+                      <span className="text-xs font-medium text-amber-700 dark:text-amber-300 shrink-0">
                         Idea
                       </span>
                     )}
                   </div>
 
-                  <p className="mt-1.5 text-sm text-slate-600 line-clamp-2 leading-relaxed">
+                  <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400 line-clamp-2 leading-relaxed">
                     {idea.description}
                   </p>
                 </div>
 
-                <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-3 text-xs text-slate-500">
+                <div className="pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
                   <span className="font-mono truncate">
                     {idea.technologiesRequired.length > 0
                       ? idea.technologiesRequired.slice(0, 3).join(' · ')

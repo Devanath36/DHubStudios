@@ -48,13 +48,13 @@ function renderInlineNodes(text: string, keyPrefix: string): React.ReactNode[] {
 
     if (token.startsWith('**') && token.endsWith('**') && token.length > 4) {
       nodes.push(
-        <strong key={key} className="font-semibold text-slate-900">
+        <strong key={key} className="font-semibold text-slate-900 dark:text-slate-100">
           {token.slice(2, -2)}
         </strong>
       );
     } else if (token.startsWith('*') && token.endsWith('*') && token.length > 2) {
       nodes.push(
-        <em key={key} className="italic text-slate-800">
+        <em key={key} className="italic text-slate-800 dark:text-slate-200">
           {token.slice(1, -1)}
         </em>
       );
@@ -62,7 +62,7 @@ function renderInlineNodes(text: string, keyPrefix: string): React.ReactNode[] {
       nodes.push(
         <code
           key={key}
-          className="px-1.5 py-0.5 text-xs font-mono bg-slate-100 text-slate-800 border border-slate-200 rounded"
+          className="px-1.5 py-0.5 text-xs font-mono bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-800 rounded"
         >
           {token.slice(1, -1)}
         </code>
@@ -79,7 +79,7 @@ function renderInlineNodes(text: string, keyPrefix: string): React.ReactNode[] {
               href={rawUrl.trim()}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-0.5 text-indigo-600 hover:text-indigo-700 font-medium underline"
+              className="inline-flex items-center gap-0.5 text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 font-medium underline"
             >
               <span>{label}</span>
               <ExternalLink className="w-3 h-3 inline shrink-0" />
@@ -150,7 +150,7 @@ export const RichNotesViewer: React.FC<{ content: string }> = ({ content }) => {
           className="rounded-xl border border-slate-800 bg-slate-900 text-slate-100 overflow-hidden my-1"
         >
           {lang && (
-            <div className="px-3 py-1.5 border-b border-slate-800 text-[11px] font-mono uppercase tracking-wider text-slate-400 bg-slate-950/60">
+            <div className="px-3 py-1.5 border-b border-slate-800 text-[11px] font-mono uppercase tracking-wider text-slate-400 dark:text-slate-500 bg-slate-950/60">
               {lang}
             </div>
           )}
@@ -178,28 +178,28 @@ export const RichNotesViewer: React.FC<{ content: string }> = ({ content }) => {
       blocks.push(
         <div
           key={`tbl-${blockKey++}`}
-          className="overflow-x-auto rounded-xl border border-slate-200 my-1"
+          className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800 my-1"
         >
           <table className="min-w-full text-left text-xs border-collapse">
-            <thead className="bg-slate-50 border-b border-slate-200">
+            <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800">
               <tr>
                 {headers.map((head, hIdx) => (
                   <th
                     key={hIdx}
-                    className="px-3 py-2 font-semibold text-slate-900 whitespace-nowrap"
+                    className="px-3 py-2 font-semibold text-slate-900 dark:text-slate-100 whitespace-nowrap"
                   >
                     {renderInlineNodes(head, `th-${blockKey}-${hIdx}`)}
                   </th>
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200 bg-white">
+            <tbody className="divide-y divide-slate-200 dark:divide-slate-800 bg-white dark:bg-slate-900">
               {rows.map((row, rIdx) => (
-                <tr key={rIdx} className="hover:bg-slate-50">
+                <tr key={rIdx} className="hover:bg-slate-50 dark:hover:bg-slate-800/80">
                   {headers.map((_, cIdx) => (
                     <td
                       key={cIdx}
-                      className="px-3 py-2 text-slate-700 align-top"
+                      className="px-3 py-2 text-slate-700 dark:text-slate-300 align-top"
                     >
                       {renderInlineNodes(row[cIdx] ?? '', `td-${blockKey}-${rIdx}-${cIdx}`)}
                     </td>
@@ -220,10 +220,10 @@ export const RichNotesViewer: React.FC<{ content: string }> = ({ content }) => {
       const text = headingMatch[2];
       const cls =
         level === 1
-          ? 'text-base font-bold text-slate-900 mt-3 first:mt-0'
+          ? 'text-base font-bold text-slate-900 dark:text-slate-100 mt-3 first:mt-0'
           : level === 2
-            ? 'text-sm font-bold text-slate-900 mt-3 first:mt-0'
-            : 'text-sm font-semibold text-slate-800 mt-2.5 first:mt-0';
+            ? 'text-sm font-bold text-slate-900 dark:text-slate-100 mt-3 first:mt-0'
+            : 'text-sm font-semibold text-slate-800 dark:text-slate-200 mt-2.5 first:mt-0';
       blocks.push(
         <p key={`h-${blockKey++}`} className={cls}>
           {renderInlineNodes(text, `h-${blockKey}`)}
@@ -243,7 +243,7 @@ export const RichNotesViewer: React.FC<{ content: string }> = ({ content }) => {
       blocks.push(
         <ul
           key={`ul-${blockKey++}`}
-          className="list-disc pl-5 space-y-1 text-sm text-slate-700"
+          className="list-disc pl-5 space-y-1 text-sm text-slate-700 dark:text-slate-300"
         >
           {items.map((item, idx) => (
             <li key={idx} className="leading-relaxed">
@@ -265,7 +265,7 @@ export const RichNotesViewer: React.FC<{ content: string }> = ({ content }) => {
       blocks.push(
         <ol
           key={`ol-${blockKey++}`}
-          className="list-decimal pl-5 space-y-1 text-sm text-slate-700"
+          className="list-decimal pl-5 space-y-1 text-sm text-slate-700 dark:text-slate-300"
         >
           {items.map((item, idx) => (
             <li key={idx} className="leading-relaxed">
@@ -287,7 +287,7 @@ export const RichNotesViewer: React.FC<{ content: string }> = ({ content }) => {
       blocks.push(
         <blockquote
           key={`q-${blockKey++}`}
-          className="px-3.5 py-2 rounded-lg bg-slate-50 border border-slate-200 border-l-4 border-l-indigo-500 text-sm text-slate-600 italic space-y-1"
+          className="px-3.5 py-2 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 border-l-4 border-l-indigo-500 text-sm text-slate-600 dark:text-slate-400 italic space-y-1"
         >
           {quoteLines.map((qLine, idx) => (
             <p key={idx}>{renderInlineNodes(qLine, `q-${blockKey}-${idx}`)}</p>
@@ -319,7 +319,7 @@ export const RichNotesViewer: React.FC<{ content: string }> = ({ content }) => {
       blocks.push(
         <p
           key={`p-${blockKey++}`}
-          className="text-sm text-slate-700 leading-relaxed whitespace-pre-wrap"
+          className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-wrap"
         >
           {renderInlineNodes(paraLines.join('\n'), `p-${blockKey}`)}
         </p>
@@ -468,23 +468,23 @@ export const RichNotesEditor: React.FC<RichNotesEditorProps> = ({
   return (
     <div>
       <div className="flex items-center justify-between gap-2 mb-1.5">
-        <label htmlFor={id} className="block text-sm font-medium text-slate-700">
+        <label htmlFor={id} className="block text-sm font-medium text-slate-700 dark:text-slate-300">
           {label}
         </label>
-        <span className="text-xs text-slate-400 font-mono tabular-nums">
+        <span className="text-xs text-slate-400 dark:text-slate-500 font-mono tabular-nums">
           {value.length} / {maxLength}
         </span>
       </div>
 
-      <div className="border border-slate-300 rounded-lg overflow-hidden bg-white focus-within:ring-2 focus-within:ring-indigo-500/20 focus-within:border-indigo-500">
+      <div className="border border-slate-300 dark:border-slate-700 rounded-lg overflow-hidden bg-white dark:bg-slate-900 focus-within:ring-2 focus-within:ring-indigo-500/20 focus-within:border-indigo-500">
         {/* Toolbar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 bg-slate-50 border-b border-slate-200">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800">
           <div className="flex items-center gap-0.5">
             <button
               type="button"
               title="Bold (Ctrl/Cmd+B)"
               onClick={() => applyWrap('**', '**', 'bold text')}
-              className="p-1.5 text-slate-600 hover:text-slate-900 hover:bg-slate-200/70 rounded transition-colors cursor-pointer"
+              className="p-1.5 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 rounded transition-colors cursor-pointer"
             >
               <Bold className="w-3.5 h-3.5" />
             </button>
@@ -492,7 +492,7 @@ export const RichNotesEditor: React.FC<RichNotesEditorProps> = ({
               type="button"
               title="Italic (Ctrl/Cmd+I)"
               onClick={() => applyWrap('*', '*', 'italic text')}
-              className="p-1.5 text-slate-600 hover:text-slate-900 hover:bg-slate-200/70 rounded transition-colors cursor-pointer"
+              className="p-1.5 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 rounded transition-colors cursor-pointer"
             >
               <Italic className="w-3.5 h-3.5" />
             </button>
@@ -500,16 +500,16 @@ export const RichNotesEditor: React.FC<RichNotesEditorProps> = ({
               type="button"
               title="Heading"
               onClick={() => applyLinePrefix('### ')}
-              className="p-1.5 text-slate-600 hover:text-slate-900 hover:bg-slate-200/70 rounded transition-colors cursor-pointer"
+              className="p-1.5 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 rounded transition-colors cursor-pointer"
             >
               <Heading className="w-3.5 h-3.5" />
             </button>
-            <span className="mx-1 h-4 w-px bg-slate-200" aria-hidden="true" />
+            <span className="mx-1 h-4 w-px bg-slate-200 dark:bg-slate-700" aria-hidden="true" />
             <button
               type="button"
               title="Bullet List"
               onClick={() => applyLinePrefix('- ')}
-              className="p-1.5 text-slate-600 hover:text-slate-900 hover:bg-slate-200/70 rounded transition-colors cursor-pointer"
+              className="p-1.5 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 rounded transition-colors cursor-pointer"
             >
               <List className="w-3.5 h-3.5" />
             </button>
@@ -517,7 +517,7 @@ export const RichNotesEditor: React.FC<RichNotesEditorProps> = ({
               type="button"
               title="Numbered List"
               onClick={() => applyLinePrefix('1. ')}
-              className="p-1.5 text-slate-600 hover:text-slate-900 hover:bg-slate-200/70 rounded transition-colors cursor-pointer"
+              className="p-1.5 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 rounded transition-colors cursor-pointer"
             >
               <ListOrdered className="w-3.5 h-3.5" />
             </button>
@@ -525,16 +525,16 @@ export const RichNotesEditor: React.FC<RichNotesEditorProps> = ({
               type="button"
               title="Quote"
               onClick={() => applyLinePrefix('> ')}
-              className="p-1.5 text-slate-600 hover:text-slate-900 hover:bg-slate-200/70 rounded transition-colors cursor-pointer"
+              className="p-1.5 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 rounded transition-colors cursor-pointer"
             >
               <Quote className="w-3.5 h-3.5" />
             </button>
-            <span className="mx-1 h-4 w-px bg-slate-200" aria-hidden="true" />
+            <span className="mx-1 h-4 w-px bg-slate-200 dark:bg-slate-700" aria-hidden="true" />
             <button
               type="button"
               title="Inline Code"
               onClick={() => applyWrap('`', '`', 'code')}
-              className="p-1.5 text-slate-600 hover:text-slate-900 hover:bg-slate-200/70 rounded transition-colors cursor-pointer"
+              className="p-1.5 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 rounded transition-colors cursor-pointer"
             >
               <Code className="w-3.5 h-3.5" />
             </button>
@@ -542,20 +542,20 @@ export const RichNotesEditor: React.FC<RichNotesEditorProps> = ({
               type="button"
               title="Insert Link"
               onClick={() => applyWrap('[', '](https://example.com)', 'link label')}
-              className="p-1.5 text-slate-600 hover:text-slate-900 hover:bg-slate-200/70 rounded transition-colors cursor-pointer"
+              className="p-1.5 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 rounded transition-colors cursor-pointer"
             >
               <Link2 className="w-3.5 h-3.5" />
             </button>
           </div>
 
-          <div className="flex items-center gap-1 bg-slate-200/70 p-0.5 rounded-md">
+          <div className="flex items-center gap-1 bg-slate-200/70 dark:bg-slate-700/70 p-0.5 rounded-md">
             <button
               type="button"
               onClick={() => setTab('write')}
               className={`px-2.5 py-0.5 text-xs font-medium rounded transition-colors cursor-pointer ${
                 tab === 'write'
-                  ? 'bg-white text-indigo-700 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-300 shadow-sm'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
               }`}
             >
               Write
@@ -565,8 +565,8 @@ export const RichNotesEditor: React.FC<RichNotesEditorProps> = ({
               onClick={() => setTab('preview')}
               className={`px-2.5 py-0.5 text-xs font-medium rounded transition-colors cursor-pointer ${
                 tab === 'preview'
-                  ? 'bg-white text-indigo-700 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-300 shadow-sm'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
               }`}
             >
               Preview
@@ -585,14 +585,14 @@ export const RichNotesEditor: React.FC<RichNotesEditorProps> = ({
             onKeyDown={handleKeyDown}
             maxLength={maxLength}
             placeholder={placeholder}
-            className="w-full px-3 py-2.5 text-sm bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none resize-y"
+            className="w-full px-3 py-2.5 text-sm bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none resize-y"
           />
         ) : (
-          <div className="min-h-[126px] max-h-72 overflow-y-auto px-3.5 py-3 bg-white">
+          <div className="min-h-[126px] max-h-72 overflow-y-auto px-3.5 py-3 bg-white dark:bg-slate-900">
             {value.trim() ? (
               <RichNotesViewer content={value} />
             ) : (
-              <p className="text-sm text-slate-400 italic">Nothing to preview yet.</p>
+              <p className="text-sm text-slate-400 dark:text-slate-500 italic">Nothing to preview yet.</p>
             )}
           </div>
         )}

@@ -33,16 +33,16 @@ export class ErrorBoundary extends React.Component<
   override render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-slate-50 flex flex-col">
+        <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col">
           <div className="flex-1 flex items-center justify-center p-6">
-            <div className="max-w-md w-full bg-white border border-slate-200 rounded-xl shadow-sm p-6">
-              <div className="flex items-center gap-3 text-red-600 mb-3">
+            <div className="max-w-md w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-sm p-6">
+              <div className="flex items-center gap-3 text-red-600 dark:text-red-400 mb-3">
                 <AlertTriangle className="w-5 h-5 shrink-0" />
-                <h1 className="text-lg font-semibold text-slate-900">
+                <h1 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
                   Something went wrong
                 </h1>
               </div>
-              <p className="text-sm text-slate-600 leading-relaxed mb-5">
+              <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed mb-5">
                 {getFriendlyErrorMessage(this.state.error)}
               </p>
               <button

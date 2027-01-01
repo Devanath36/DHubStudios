@@ -224,18 +224,18 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full sm:max-w-lg bg-white rounded-t-2xl sm:rounded-2xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[92dvh]"
+        className="w-full sm:max-w-lg bg-white dark:bg-slate-900 rounded-t-2xl sm:rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden flex flex-col max-h-[92dvh]"
       >
-        <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-3 bg-slate-50/70">
+        <div className="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 bg-slate-50/70 dark:bg-slate-800/60">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0">
               <Camera className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <h2 className="text-sm font-bold text-slate-900 truncate">
+              <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100 truncate">
                 Camera Photo Capture
               </h2>
-              <p className="text-xs text-slate-500 truncate">
+              <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
                 Captured photos are previewed before attaching
               </p>
             </div>
@@ -244,14 +244,14 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close camera capture"
-            className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 rounded-lg cursor-pointer"
+            className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-700/60 rounded-lg cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         <div className="p-4 sm:p-5 space-y-4 overflow-y-auto">
-          <div className="relative w-full aspect-[4/3] rounded-xl overflow-hidden bg-slate-950 border border-slate-200 flex items-center justify-center">
+          <div className="relative w-full aspect-[4/3] rounded-xl overflow-hidden bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center justify-center">
             {capturedUrl ? (
               <img
                 src={capturedUrl}
@@ -288,7 +288,7 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
           </div>
 
           {errorMsg && descriptor && (
-            <div className="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200 space-y-1.5 text-xs text-amber-900">
+            <div className="p-3.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/70 space-y-1.5 text-xs text-amber-900 dark:text-amber-100">
               <p className="font-semibold">How to enable camera access:</p>
               <ol className="list-decimal list-inside space-y-1">
                 {descriptor.howToEnable.map((step, i) => (
@@ -313,7 +313,7 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
                 <button
                   type="button"
                   onClick={handleRetake}
-                  className="inline-flex items-center gap-1.5 px-3.5 min-h-[42px] text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-xl cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 min-h-[42px] text-xs font-semibold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/80 rounded-xl cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   Retake
@@ -338,7 +338,7 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
                         prev === 'environment' ? 'user' : 'environment'
                       )
                     }
-                    className="inline-flex items-center gap-1.5 px-3 min-h-[42px] text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-xl cursor-pointer disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 px-3 min-h-[42px] text-xs font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/80 rounded-xl cursor-pointer disabled:opacity-50"
                   >
                     <SwitchCamera className="w-3.5 h-3.5" />
                     Switch Camera
@@ -347,7 +347,7 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
                   <button
                     type="button"
                     onClick={() => fallbackInputRef.current?.click()}
-                    className="inline-flex items-center gap-1.5 px-3 min-h-[42px] text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-xl cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 min-h-[42px] text-xs font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/80 rounded-xl cursor-pointer"
                   >
                     <Upload className="w-3.5 h-3.5" />
                     Device Camera Picker

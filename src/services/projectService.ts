@@ -28,15 +28,16 @@ import {
   formatIsoDate,
   getTimestampMs,
   getTodayIsoDate,
+  isValidProjectStatusValue,
   normalizeOptionalDateInput,
   sanitizeStringList,
   sanitizeUrlInput,
+  validateProjectFormInput,
 } from '../utils/validation';
 import {
-  buildFileKey,
   deleteAttachmentRecord,
   linkExistingAttachmentToParent,
-  uploadAttachment,
+  uploadAttachmentsWithConcurrency,
 } from './storageService';
 import { recordActivity } from './activityService';
 
@@ -45,12 +46,32 @@ function generateProjectId(): string {
   return `proj_${rand}`;
 }
 
-function normalizeProjectPayload(
+function assertValidProjectInput(input: ProjectFormInput): void {
+  const errors = validateProjectFormInput(input);
+  const firstError = Object.values(errors)[0];
+  if (firstError) {
+    throw new Error(firstError);
+  }
+}
+
+export function normalizeProjectPayload(
   ownerId: string,
   input: ProjectFormInput,
   previousProject?: Project
 ) {
-  const nextProgress = clampProgress(input.progressPercentage);
+  assertValidProjectInput(input);
+
+  const resolvedStatus: ProjectStatus = isValidProjectStatusValue(input.status)
+    ? input.status
+    : previousProject && isValidProjectStatusValue(previousProject.status)
+      ? previousProject.status
+      : 'in_progress';
+
+  const nextProgress =
+    input.progressPercentage !== undefined
+      ? clampProgress(input.progressPercentage)
+      : clampProgress(previousProject?.progressPercentage);
+
   const nextMilestone = (input.currentMilestone ?? '')
     .trim()
     .slice(0, LIMITS.MILESTONE_MAX);
@@ -68,12 +89,21 @@ function normalizeProjectPayload(
     ? new Date().toISOString().slice(0, LIMITS.PROGRESS_DATE_MAX)
     : (previousProject?.progressUpdatedAt ?? '');
 
+  const rawTechnologies = Array.isArray(input.technologies)
+    ? input.technologies
+    : [];
+  const rawReferenceUrls = Array.isArray(input.referenceUrls)
+    ? input.referenceUrls
+    : [];
+
   return {
     ownerId,
-    title: input.title.trim().slice(0, LIMITS.TITLE_MAX),
-    description: input.description.trim().slice(0, LIMITS.DESCRIPTION_MAX),
-    problemStatement: input.problemStatement.trim().slice(0, LIMITS.PROBLEM_MAX),
-    status: input.status,
+    title: (input.title ?? '').trim().slice(0, LIMITS.TITLE_MAX),
+    description: (input.description ?? '').trim().slice(0, LIMITS.DESCRIPTION_MAX),
+    problemStatement: (input.problemStatement ?? '')
+      .trim()
+      .slice(0, LIMITS.PROBLEM_MAX),
+    status: resolvedStatus,
     progressPercentage: nextProgress,
     currentMilestone: nextMilestone,
     progressDescription: nextProgressDesc,
@@ -82,21 +112,21 @@ function normalizeProjectPayload(
     deploymentUrl: sanitizeUrlInput(input.deploymentUrl).slice(0, LIMITS.URL_MAX),
     driveUrl: sanitizeUrlInput(input.driveUrl).slice(0, LIMITS.URL_MAX),
     technologies: sanitizeStringList(
-      input.technologies,
+      rawTechnologies,
       LIMITS.TECH_MAX_ITEMS,
       LIMITS.TECH_ITEM_MAX
     ),
-    notes: input.notes.trim().slice(0, LIMITS.NOTES_MAX),
-    workingFlow: input.workingFlow.trim().slice(0, LIMITS.FLOW_MAX),
-    implementationMethodology: input.implementationMethodology
+    notes: (input.notes ?? '').trim().slice(0, LIMITS.NOTES_MAX),
+    workingFlow: (input.workingFlow ?? '').trim().slice(0, LIMITS.FLOW_MAX),
+    implementationMethodology: (input.implementationMethodology ?? '')
       .trim()
       .slice(0, LIMITS.METHODOLOGY_MAX),
     referenceUrls: sanitizeStringList(
-      input.referenceUrls.map(sanitizeUrlInput).filter(Boolean),
+      rawReferenceUrls.map(sanitizeUrlInput).filter(Boolean),
       LIMITS.REF_URL_MAX_ITEMS,
       LIMITS.URL_MAX
     ),
-    sourceIdeaId: input.sourceIdeaId.trim().slice(0, 128),
+    sourceIdeaId: (input.sourceIdeaId ?? '').trim().slice(0, 128),
     startDate: normalizeOptionalDateInput(input.startDate),
     expectedCompletionDate: normalizeOptionalDateInput(
       input.expectedCompletionDate
@@ -138,6 +168,16 @@ function normalizeProjectDoc(
   return {
     id,
     ...data,
+    status: isValidProjectStatusValue(data.status) ? data.status : 'in_progress',
+    githubUrl: data.githubUrl ?? '',
+    deploymentUrl: data.deploymentUrl ?? '',
+    driveUrl: data.driveUrl ?? '',
+    technologies: Array.isArray(data.technologies) ? data.technologies : [],
+    notes: data.notes ?? '',
+    workingFlow: data.workingFlow ?? '',
+    implementationMethodology: data.implementationMethodology ?? '',
+    referenceUrls: Array.isArray(data.referenceUrls) ? data.referenceUrls : [],
+    sourceIdeaId: data.sourceIdeaId ?? '',
     progressPercentage: clampProgress(data.progressPercentage),
     currentMilestone: data.currentMilestone ?? '',
     progressDescription: data.progressDescription ?? '',
@@ -178,7 +218,11 @@ export async function createProject(
   carriedAttachments: Attachment[] = [],
   convertFromIdeaId?: string,
   onUploadProgress?: (item: UploadProgressItem) => void,
-  sourceIdeaTitle?: string
+  sourceIdeaTitle?: string,
+  onUploadFailures?: (
+    failed: Array<{ file: File; error: string }>,
+    parentId: string
+  ) => void
 ): Promise<string> {
   const projectId = generateProjectId();
   const payload = normalizeProjectPayload(ownerId, input);
@@ -220,40 +264,16 @@ export async function createProject(
     await linkExistingAttachmentToParent(ownerId, 'project', projectId, att);
   }
 
-  for (const file of newFiles) {
-    const fileKey = buildFileKey(file);
-    onUploadProgress?.({
-      fileKey,
-      fileName: file.name,
-      percent: 0,
-      status: 'uploading',
-    });
-    try {
-      await uploadAttachment(ownerId, 'project', projectId, file, [], (pct) => {
-        onUploadProgress?.({
-          fileKey,
-          fileName: file.name,
-          percent: pct,
-          status: 'uploading',
-        });
-      });
-      onUploadProgress?.({
-        fileKey,
-        fileName: file.name,
-        percent: 100,
-        status: 'done',
-      });
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Upload failed';
-      onUploadProgress?.({
-        fileKey,
-        fileName: file.name,
-        percent: 0,
-        status: 'error',
-        error: msg,
-      });
-      throw err;
-    }
+  const { failed } = await uploadAttachmentsWithConcurrency(
+    ownerId,
+    'project',
+    projectId,
+    newFiles,
+    [],
+    onUploadProgress
+  );
+  if (failed.length > 0) {
+    onUploadFailures?.(failed, projectId);
   }
 
   // Record activity only after primary operations succeed
@@ -306,7 +326,11 @@ export async function updateProject(
   newFiles: File[],
   existingAttachments: Attachment[] = [],
   onUploadProgress?: (item: UploadProgressItem) => void,
-  previousProject?: Project
+  previousProject?: Project,
+  onUploadFailures?: (
+    failed: Array<{ file: File; error: string }>,
+    parentId: string
+  ) => void
 ): Promise<void> {
   const payload = normalizeProjectPayload(ownerId, input, previousProject);
   const projectRef = doc(db, 'projects', projectId);
@@ -341,47 +365,16 @@ export async function updateProject(
     (a) => a.parentType === 'project' && a.parentId === projectId
   );
 
-  for (const file of newFiles) {
-    const fileKey = buildFileKey(file);
-    onUploadProgress?.({
-      fileKey,
-      fileName: file.name,
-      percent: 0,
-      status: 'uploading',
-    });
-    try {
-      await uploadAttachment(
-        ownerId,
-        'project',
-        projectId,
-        file,
-        projectAtts,
-        (pct) => {
-          onUploadProgress?.({
-            fileKey,
-            fileName: file.name,
-            percent: pct,
-            status: 'uploading',
-          });
-        }
-      );
-      onUploadProgress?.({
-        fileKey,
-        fileName: file.name,
-        percent: 100,
-        status: 'done',
-      });
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Upload failed';
-      onUploadProgress?.({
-        fileKey,
-        fileName: file.name,
-        percent: 0,
-        status: 'error',
-        error: msg,
-      });
-      throw err;
-    }
+  const { failed } = await uploadAttachmentsWithConcurrency(
+    ownerId,
+    'project',
+    projectId,
+    newFiles,
+    projectAtts,
+    onUploadProgress
+  );
+  if (failed.length > 0) {
+    onUploadFailures?.(failed, projectId);
   }
 
   // Record granular activities after update succeeds

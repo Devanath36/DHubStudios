@@ -62,13 +62,13 @@ export const TrashView: React.FC<TrashViewProps> = ({
   const renderIcon = (type: TrashRecordType) => {
     switch (type) {
       case 'project':
-        return <FolderKanban className="w-4 h-4 text-indigo-600" />;
+        return <FolderKanban className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />;
       case 'idea':
         return <Lightbulb className="w-4 h-4 text-amber-500" />;
       case 'note':
-        return <StickyNote className="w-4 h-4 text-emerald-600" />;
+        return <StickyNote className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />;
       case 'bookmark':
-        return <Bookmark className="w-4 h-4 text-violet-600" />;
+        return <Bookmark className="w-4 h-4 text-violet-600 dark:text-violet-400" />;
     }
   };
 
@@ -107,10 +107,10 @@ export const TrashView: React.FC<TrashViewProps> = ({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
             Trash &amp; Recycle Bin
           </h1>
-          <p className="text-sm text-slate-600 mt-1">
+          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
             Soft-deleted projects and ideas can be restored with their attachments intact or permanently purged.
           </p>
         </div>
@@ -118,7 +118,7 @@ export const TrashView: React.FC<TrashViewProps> = ({
           <button
             type="button"
             onClick={() => setClearConfirmOpen(true)}
-            className="inline-flex items-center justify-center gap-1.5 px-4 min-h-[44px] text-sm font-medium text-red-700 bg-red-50 border border-red-200 rounded-lg hover:bg-red-100 transition-colors cursor-pointer whitespace-nowrap self-start sm:self-auto"
+            className="inline-flex items-center justify-center gap-1.5 px-4 min-h-[44px] text-sm font-medium text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800/70 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/60 transition-colors cursor-pointer whitespace-nowrap self-start sm:self-auto"
           >
             <Trash2 className="w-4 h-4" />
             Clear Trash ({trashItems.length})
@@ -127,7 +127,7 @@ export const TrashView: React.FC<TrashViewProps> = ({
       </div>
 
       {/* Filter Tabs */}
-      <div className="bg-white border border-slate-200 rounded-xl p-3 flex items-center gap-1 overflow-x-auto max-w-full">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 flex items-center gap-1 overflow-x-auto max-w-full">
         {(['all', 'project', 'idea', 'note', 'bookmark'] as const)
           .filter((t) => {
             if (t === 'all' || t === 'project' || t === 'idea') return true;
@@ -146,7 +146,7 @@ export const TrashView: React.FC<TrashViewProps> = ({
                 className={`px-3 min-h-[36px] text-xs font-medium rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
                   typeFilter === t
                     ? 'bg-indigo-600 text-white font-semibold shadow-xs'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                    : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-100'
                 }`}
               >
                 {t === 'all' ? 'All Items' : TYPE_LABEL[t]} ({count})
@@ -157,27 +157,27 @@ export const TrashView: React.FC<TrashViewProps> = ({
 
       {/* Trash List */}
       {loading ? (
-        <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-3 animate-pulse">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-3 animate-pulse">
           {Array.from({ length: 4 }).map((_, idx) => (
-            <div key={idx} className="h-16 bg-slate-100 rounded-lg" />
+            <div key={idx} className="h-16 bg-slate-100 dark:bg-slate-800 rounded-lg" />
           ))}
         </div>
       ) : filteredItems.length === 0 ? (
-        <div className="bg-white border border-slate-200 rounded-xl p-12 text-center">
-          <div className="w-11 h-11 rounded-xl bg-slate-100 text-slate-500 flex items-center justify-center mx-auto mb-3">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-12 text-center">
+          <div className="w-11 h-11 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 flex items-center justify-center mx-auto mb-3">
             <Trash2 className="w-5 h-5" />
           </div>
-          <h2 className="text-base font-semibold text-slate-900">
+          <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
             {trashItems.length === 0 ? 'Trash is empty' : 'No matching items in Trash'}
           </h2>
-          <p className="text-sm text-slate-500 mt-1 max-w-md mx-auto">
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-md mx-auto">
             {trashItems.length === 0
               ? 'Deleted projects and ideas appear here before permanent removal. Note: marking a project as Dropped keeps it in Projects, not Trash.'
               : 'Select another record type filter above.'}
           </p>
         </div>
       ) : (
-        <div className="bg-white border border-slate-200 rounded-xl divide-y divide-slate-200">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl divide-y divide-slate-200 dark:divide-slate-800">
           {filteredItems.map((item) => {
             const isBusy = busyId === item.id;
             const attCount =
@@ -193,23 +193,23 @@ export const TrashView: React.FC<TrashViewProps> = ({
                 className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
               >
                 <div className="flex items-start gap-3 min-w-0">
-                  <div className="w-9 h-9 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-center shrink-0 mt-0.5">
+                  <div className="w-9 h-9 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 flex items-center justify-center shrink-0 mt-0.5">
                     {renderIcon(item.recordType)}
                   </div>
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-700">
+                      <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
                         {TYPE_LABEL[item.recordType]}
                       </span>
-                      <span className="text-xs font-mono tabular-nums text-slate-400">
+                      <span className="text-xs font-mono tabular-nums text-slate-400 dark:text-slate-500">
                         Deleted {formatDateTime(item.deletedAt)}
                       </span>
                     </div>
-                    <p className="text-sm font-semibold text-slate-900 truncate mt-1">
+                    <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate mt-1">
                       {item.recordName}
                     </p>
                     {attCount > 0 && (
-                      <p className="text-xs text-slate-500 mt-0.5 inline-flex items-center gap-1">
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 inline-flex items-center gap-1">
                         <Paperclip className="w-3 h-3" />
                         {attCount} linked attachment{attCount === 1 ? '' : 's'}{' '}
                         preserved
@@ -223,7 +223,7 @@ export const TrashView: React.FC<TrashViewProps> = ({
                     type="button"
                     disabled={isBusy}
                     onClick={() => handleRestore(item)}
-                    className="inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[40px] text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-lg hover:bg-indigo-100 transition-colors cursor-pointer disabled:opacity-50"
+                    className="inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[40px] text-xs font-semibold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800/70 rounded-lg hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition-colors cursor-pointer disabled:opacity-50"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                     Restore
@@ -232,7 +232,7 @@ export const TrashView: React.FC<TrashViewProps> = ({
                     type="button"
                     disabled={isBusy}
                     onClick={() => setDeleteTarget(item)}
-                    className="inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[40px] text-xs font-medium text-red-700 bg-white border border-red-200 rounded-lg hover:bg-red-50 transition-colors cursor-pointer disabled:opacity-50"
+                    className="inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[40px] text-xs font-medium text-red-700 dark:text-red-300 bg-white dark:bg-slate-900 border border-red-200 dark:border-red-800/70 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/60 transition-colors cursor-pointer disabled:opacity-50"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     Delete Permanently

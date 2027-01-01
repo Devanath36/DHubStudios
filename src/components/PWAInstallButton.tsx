@@ -48,25 +48,25 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md rounded-2xl bg-white border border-slate-200 p-5 sm:p-6 shadow-2xl space-y-4 text-left"
+        className="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-2xl space-y-4 text-left"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <img
               src="/pwa-192x192.png"
               alt="D Hub Studios app icon"
-              className="w-10 h-10 rounded-xl border border-slate-200 shrink-0"
+              className="w-10 h-10 rounded-xl border border-slate-200 dark:border-slate-800 shrink-0"
             />
             <div>
               <h3
                 id="dhub-pwa-guide-title"
-                className="text-base font-bold text-slate-900"
+                className="text-base font-bold text-slate-900 dark:text-slate-100"
               >
                 {isIOS
                   ? 'Install D Hub on iPhone / iPad'
                   : 'Install D Hub Studios App'}
               </h3>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 {isIOS
                   ? 'Add to your Home Screen via Safari'
                   : 'Standalone desktop and mobile app instructions'}
@@ -77,14 +77,14 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
             type="button"
             onClick={() => setShowGuideModal(false)}
             aria-label="Close installation guide"
-            className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg cursor-pointer"
+            className="p-1.5 text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 rounded-lg cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {isIOS ? (
-          <ol className="space-y-2.5 text-xs sm:text-sm text-slate-700 bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+          <ol className="space-y-2.5 text-xs sm:text-sm text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5">
             <li className="flex items-start gap-2.5">
               <span className="w-5 h-5 rounded-full bg-indigo-600 text-white text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
                 1
@@ -92,7 +92,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
               <span>
                 Open D Hub Studios in <strong>Safari</strong> and tap the{' '}
                 <strong className="inline-flex items-center gap-1">
-                  <Share className="w-3.5 h-3.5 inline text-indigo-600" /> Share
+                  <Share className="w-3.5 h-3.5 inline text-indigo-600 dark:text-indigo-400" /> Share
                 </strong>{' '}
                 button in your browser toolbar.
               </span>
@@ -107,13 +107,13 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
             </li>
           </ol>
         ) : (
-          <div className="space-y-3 text-xs text-slate-700">
+          <div className="space-y-3 text-xs text-slate-700 dark:text-slate-300">
             {isInIframe && (
-              <div className="p-3 rounded-xl bg-indigo-50 border border-indigo-200 space-y-2">
+              <div className="p-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800/70 space-y-2">
                 <p className="font-semibold text-indigo-950">
                   Embedded Preview Detected
                 </p>
-                <p className="text-indigo-900 leading-relaxed">
+                <p className="text-indigo-900 dark:text-indigo-100 leading-relaxed">
                   Browsers block native PWA install prompts inside embedded frames. Open D Hub Studios in its own HTTPS tab to install directly.
                 </p>
                 <a
@@ -128,14 +128,14 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
               </div>
             )}
 
-            <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2.5">
+            <div className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 space-y-2.5">
               <div className="flex items-start gap-2.5">
-                <Smartphone className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
+                <Smartphone className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5" />
                 <div>
-                  <p className="font-semibold text-slate-900">
+                  <p className="font-semibold text-slate-900 dark:text-slate-100">
                     Android (Chrome / Edge)
                   </p>
-                  <p className="text-slate-600 leading-relaxed">
+                  <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
                     Open the browser menu (⋮) and choose{' '}
                     <strong>Install app</strong> or{' '}
                     <strong>Add to Home screen</strong>.
@@ -143,15 +143,15 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
                 </div>
               </div>
 
-              <div className="flex items-start gap-2.5 pt-2 border-t border-slate-200/80">
-                <Laptop className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
+              <div className="flex items-start gap-2.5 pt-2 border-t border-slate-200/80 dark:border-slate-800/80">
+                <Laptop className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5" />
                 <div>
-                  <p className="font-semibold text-slate-900">
+                  <p className="font-semibold text-slate-900 dark:text-slate-100">
                     {platformHint === 'macos'
                       ? 'macOS (Chrome, Edge, or Safari)'
                       : 'Windows & macOS Desktop'}
                   </p>
-                  <p className="text-slate-600 leading-relaxed">
+                  <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
                     In Chrome or Edge, click the{' '}
                     <strong>Install icon</strong> in the address bar (or menu
                     &rarr; <strong>Save and share / Apps &rarr; Install D Hub Studios</strong>).
@@ -167,7 +167,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
         <button
           type="button"
           onClick={() => setShowGuideModal(false)}
-          className="w-full min-h-[42px] rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition-colors cursor-pointer"
+          className="w-full min-h-[42px] rounded-xl bg-slate-900 dark:bg-indigo-600 hover:bg-slate-800 dark:hover:bg-indigo-500 text-white text-xs font-semibold transition-colors cursor-pointer"
         >
           Got It
         </button>
@@ -178,31 +178,31 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
   if (variant === 'settings') {
     return (
       <>
-        <section className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4 shadow-xs">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200">
+        <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 space-y-4 shadow-xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200 dark:border-slate-800">
             <div className="flex items-start gap-3">
               <img
                 src="/pwa-192x192.png"
                 alt="D Hub Studios application icon"
-                className="w-11 h-11 rounded-xl border border-slate-200 shrink-0"
+                className="w-11 h-11 rounded-xl border border-slate-200 dark:border-slate-800 shrink-0"
               />
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="text-base font-semibold text-slate-900">
+                  <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
                     Install D Hub Studios App
                   </h2>
                   {isInstalled ? (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-semibold rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-semibold rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/70">
                       <CheckCircle2 className="w-3 h-3" />
                       Installed
                     </span>
                   ) : isInstallable ? (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-semibold rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-semibold rounded-full bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/70">
                       Ready to Install
                     </span>
                   ) : null}
                 </div>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                   Install D Hub Studios as a standalone mobile or desktop app with offline asset caching and direct home-screen launch.
                 </p>
               </div>
@@ -210,8 +210,8 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
 
             <div className="shrink-0">
               {isInstalled ? (
-                <div className="inline-flex items-center gap-1.5 px-3.5 min-h-[40px] rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-800">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                <div className="inline-flex items-center gap-1.5 px-3.5 min-h-[40px] rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/70 text-xs font-semibold text-emerald-800 dark:text-emerald-200">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                   Running in Standalone Mode
                 </div>
               ) : isInstallable ? (
@@ -232,9 +232,9 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowGuideModal(true)}
-                  className="inline-flex items-center justify-center gap-2 px-4 min-h-[42px] text-xs font-semibold text-slate-800 bg-white border border-slate-300 hover:bg-slate-50 rounded-xl transition-colors cursor-pointer"
+                  className="inline-flex items-center justify-center gap-2 px-4 min-h-[42px] text-xs font-semibold text-slate-800 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/80 rounded-xl transition-colors cursor-pointer"
                 >
-                  <Smartphone className="w-4 h-4 text-indigo-600" />
+                  <Smartphone className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
                   Install on iPhone / iPad
                 </button>
               ) : isInIframe ? (
@@ -242,7 +242,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
                   href={standaloneUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-2 px-4 min-h-[42px] text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 rounded-xl transition-colors"
+                  className="inline-flex items-center justify-center gap-2 px-4 min-h-[42px] text-xs font-semibold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800/70 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 rounded-xl transition-colors"
                 >
                   <ExternalLink className="w-4 h-4" />
                   Open Standalone URL to Install
@@ -251,9 +251,9 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowGuideModal(true)}
-                  className="inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[40px] text-xs font-semibold text-slate-700 bg-slate-100 border border-slate-200 hover:bg-slate-200/70 rounded-xl transition-colors cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[40px] text-xs font-semibold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-800 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 rounded-xl transition-colors cursor-pointer"
                 >
-                  <Smartphone className="w-3.5 h-3.5 text-indigo-600" />
+                  <Smartphone className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
                   View Install Steps
                 </button>
               )}
@@ -261,15 +261,15 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-              <p className="text-slate-500">App Identity</p>
-              <p className="font-semibold text-slate-900 mt-0.5">
+            <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800">
+              <p className="text-slate-500 dark:text-slate-400">App Identity</p>
+              <p className="font-semibold text-slate-900 dark:text-slate-100 mt-0.5">
                 D Hub Studios (D Hub) · Standalone
               </p>
             </div>
-            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-              <p className="text-slate-500">Service Worker</p>
-              <p className="font-semibold text-slate-900 mt-0.5">
+            <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800">
+              <p className="text-slate-500 dark:text-slate-400">Service Worker</p>
+              <p className="font-semibold text-slate-900 dark:text-slate-100 mt-0.5">
                 {swStatus === 'active'
                   ? 'Active & Registered'
                   : swStatus === 'checking'
@@ -279,22 +279,22 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
                       : 'Not Supported'}
               </p>
             </div>
-            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-              <p className="text-slate-500">Connection Security</p>
-              <p className="font-semibold text-slate-900 mt-0.5">
+            <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800">
+              <p className="text-slate-500 dark:text-slate-400">Connection Security</p>
+              <p className="font-semibold text-slate-900 dark:text-slate-100 mt-0.5">
                 {isHttps ? 'HTTPS Secure Context' : 'HTTPS Required for PWA'}
               </p>
             </div>
           </div>
 
           {!isInstalled && installOutcome === 'dismissed' && (
-            <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3.5 py-2.5">
+            <p className="text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/70 rounded-xl px-3.5 py-2.5">
               Installation prompt was dismissed. You can install anytime from your browser menu or address bar.
             </p>
           )}
 
           {!isInstalled && !isInstallable && !isIOS && (
-            <p className="text-xs text-slate-500 leading-relaxed">
+            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
               {isInIframe
                 ? 'Browsers disable the native Install App prompt inside embedded preview frames. Open D Hub Studios directly in its own HTTPS browser tab to trigger Android, Windows, or macOS installation.'
                 : 'If your browser install prompt does not appear automatically (such as Safari on macOS or Firefox), open your browser menu or click "View Install Steps" above for platform-specific instructions.'}
@@ -348,7 +348,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
             : `inline-flex items-center justify-center gap-1.5 px-3 h-9 text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg transition-colors cursor-pointer whitespace-nowrap ${className}`
         }
       >
-        <Download className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+        <Download className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />
         <span>Install App</span>
       </button>
       {installGuideModal}

@@ -18,9 +18,8 @@ import {
   sanitizeUrlInput,
 } from '../utils/validation';
 import {
-  buildFileKey,
   deleteAttachmentRecord,
-  uploadAttachment,
+  uploadAttachmentsWithConcurrency,
 } from './storageService';
 import { recordActivity } from './activityService';
 
@@ -85,7 +84,11 @@ export async function createIdea(
   ownerId: string,
   input: IdeaFormInput,
   newFiles: File[],
-  onUploadProgress?: (item: UploadProgressItem) => void
+  onUploadProgress?: (item: UploadProgressItem) => void,
+  onUploadFailures?: (
+    failed: Array<{ file: File; error: string }>,
+    parentId: string
+  ) => void
 ): Promise<string> {
   const ideaId = generateIdeaId();
   const payload = normalizeIdeaPayload(ownerId, input);
@@ -102,40 +105,16 @@ export async function createIdea(
     handleFirestoreError(error, OperationType.CREATE, path);
   }
 
-  for (const file of newFiles) {
-    const fileKey = buildFileKey(file);
-    onUploadProgress?.({
-      fileKey,
-      fileName: file.name,
-      percent: 0,
-      status: 'uploading',
-    });
-    try {
-      await uploadAttachment(ownerId, 'idea', ideaId, file, [], (pct) => {
-        onUploadProgress?.({
-          fileKey,
-          fileName: file.name,
-          percent: pct,
-          status: 'uploading',
-        });
-      });
-      onUploadProgress?.({
-        fileKey,
-        fileName: file.name,
-        percent: 100,
-        status: 'done',
-      });
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Upload failed';
-      onUploadProgress?.({
-        fileKey,
-        fileName: file.name,
-        percent: 0,
-        status: 'error',
-        error: msg,
-      });
-      throw err;
-    }
+  const { failed } = await uploadAttachmentsWithConcurrency(
+    ownerId,
+    'idea',
+    ideaId,
+    newFiles,
+    [],
+    onUploadProgress
+  );
+  if (failed.length > 0) {
+    onUploadFailures?.(failed, ideaId);
   }
 
   await recordActivity(ownerId, {
@@ -156,7 +135,11 @@ export async function updateIdea(
   input: IdeaFormInput,
   newFiles: File[],
   existingAttachments: Attachment[] = [],
-  onUploadProgress?: (item: UploadProgressItem) => void
+  onUploadProgress?: (item: UploadProgressItem) => void,
+  onUploadFailures?: (
+    failed: Array<{ file: File; error: string }>,
+    parentId: string
+  ) => void
 ): Promise<void> {
   const payload = normalizeIdeaPayload(ownerId, input);
   const path = `ideas/${ideaId}`;
@@ -180,40 +163,16 @@ export async function updateIdea(
     (a) => a.parentType === 'idea' && a.parentId === ideaId
   );
 
-  for (const file of newFiles) {
-    const fileKey = buildFileKey(file);
-    onUploadProgress?.({
-      fileKey,
-      fileName: file.name,
-      percent: 0,
-      status: 'uploading',
-    });
-    try {
-      await uploadAttachment(ownerId, 'idea', ideaId, file, ideaAtts, (pct) => {
-        onUploadProgress?.({
-          fileKey,
-          fileName: file.name,
-          percent: pct,
-          status: 'uploading',
-        });
-      });
-      onUploadProgress?.({
-        fileKey,
-        fileName: file.name,
-        percent: 100,
-        status: 'done',
-      });
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Upload failed';
-      onUploadProgress?.({
-        fileKey,
-        fileName: file.name,
-        percent: 0,
-        status: 'error',
-        error: msg,
-      });
-      throw err;
-    }
+  const { failed } = await uploadAttachmentsWithConcurrency(
+    ownerId,
+    'idea',
+    ideaId,
+    newFiles,
+    ideaAtts,
+    onUploadProgress
+  );
+  if (failed.length > 0) {
+    onUploadFailures?.(failed, ideaId);
   }
 
   await recordActivity(ownerId, {

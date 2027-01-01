@@ -3,6 +3,7 @@ import {registerSW} from 'virtual:pwa-register';
 import App from './App.tsx';
 import {OfflineIndicator} from './components/PWAInstallButton.tsx';
 import {PWAInstallProvider} from './context/PWAInstallContext.tsx';
+import {ThemeProvider} from './context/ThemeContext.tsx';
 import './index.css';
 
 registerSW({
@@ -22,8 +23,10 @@ registerSW({
 });
 
 createRoot(document.getElementById('root')!).render(
-  <PWAInstallProvider>
-    <App />
-    <OfflineIndicator />
-  </PWAInstallProvider>
+  <ThemeProvider>
+    <PWAInstallProvider>
+      <App />
+      <OfflineIndicator />
+    </PWAInstallProvider>
+  </ThemeProvider>
 );

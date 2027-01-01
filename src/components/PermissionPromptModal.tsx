@@ -81,15 +81,15 @@ export const PermissionPromptModal: React.FC<PermissionPromptModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full sm:max-w-md bg-white rounded-t-2xl sm:rounded-2xl border border-slate-200 shadow-2xl overflow-hidden"
+        className="w-full sm:max-w-md bg-white dark:bg-slate-900 rounded-t-2xl sm:rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden"
       >
-        <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3 bg-slate-50/70">
+        <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 bg-slate-50/70 dark:bg-slate-800/60">
           <div className="flex items-center gap-3 min-w-0">
             <div
               className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border ${
                 isBlockedMode
-                  ? 'bg-amber-50 border-amber-200 text-amber-700'
-                  : 'bg-indigo-50 border-indigo-200 text-indigo-600'
+                  ? 'bg-amber-50 dark:bg-amber-950/50 border-amber-200 dark:border-amber-800/70 text-amber-700 dark:text-amber-300'
+                  : 'bg-indigo-50 dark:bg-indigo-950/50 border-indigo-200 dark:border-indigo-800/70 text-indigo-600 dark:text-indigo-400'
               }`}
             >
               <Icon className="w-5 h-5" />
@@ -97,11 +97,11 @@ export const PermissionPromptModal: React.FC<PermissionPromptModalProps> = ({
             <div className="min-w-0">
               <h2
                 id="dhub-permission-modal-title"
-                className="text-base font-bold text-slate-900 truncate"
+                className="text-base font-bold text-slate-900 dark:text-slate-100 truncate"
               >
                 {descriptor.name}
               </h2>
-              <p className="text-xs text-slate-500 truncate">
+              <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
                 Status: {getPermissionStatusLabel(descriptor.status)} ·{' '}
                 {descriptor.featureArea}
               </p>
@@ -111,7 +111,7 @@ export const PermissionPromptModal: React.FC<PermissionPromptModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close permission dialog"
-            className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 rounded-lg cursor-pointer"
+            className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-700/60 rounded-lg cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -119,35 +119,35 @@ export const PermissionPromptModal: React.FC<PermissionPromptModalProps> = ({
 
         <div className="p-5 space-y-4 text-sm">
           <div className="space-y-1.5">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Why D Hub Studios Needs This
             </h3>
-            <p className="text-sm text-slate-700 leading-relaxed">
+            <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
               {descriptor.whyNeeded}
             </p>
           </div>
 
-          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-start gap-2.5">
-            <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-            <p className="text-xs text-slate-600 leading-relaxed">
+          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 flex items-start gap-2.5">
+            <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
               {descriptor.privacyNote}
             </p>
           </div>
 
           {errorMessage && (
-            <div className="p-3 rounded-xl bg-red-50 border border-red-200 flex items-start gap-2 text-xs text-red-700">
+            <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800/70 flex items-start gap-2 text-xs text-red-700 dark:text-red-300">
               <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{errorMessage}</span>
             </div>
           )}
 
           {isBlockedMode && (
-            <div className="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-900">
+            <div className="p-3.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/70 space-y-2">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-900 dark:text-amber-100">
                 <Lock className="w-3.5 h-3.5" />
                 <span>How to Enable Access</span>
               </div>
-              <ol className="space-y-1.5 list-decimal list-inside text-xs text-amber-900/90 leading-relaxed">
+              <ol className="space-y-1.5 list-decimal list-inside text-xs text-amber-900/90 dark:text-amber-100 leading-relaxed">
                 {descriptor.howToEnable.map((step, i) => (
                   <li key={i}>{step}</li>
                 ))}
@@ -156,12 +156,12 @@ export const PermissionPromptModal: React.FC<PermissionPromptModalProps> = ({
           )}
         </div>
 
-        <div className="px-5 py-4 border-t border-slate-200 bg-slate-50/60 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5">
+        <div className="px-5 py-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/60 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5">
           <button
             type="button"
             disabled={busy}
             onClick={onClose}
-            className="w-full sm:w-auto min-h-[42px] px-4 text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-xl transition-colors cursor-pointer disabled:opacity-60"
+            className="w-full sm:w-auto min-h-[42px] px-4 text-xs font-semibold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/80 rounded-xl transition-colors cursor-pointer disabled:opacity-60"
           >
             Not Now
           </button>
@@ -171,7 +171,7 @@ export const PermissionPromptModal: React.FC<PermissionPromptModalProps> = ({
               type="button"
               disabled={busy}
               onClick={onSecondaryFallback}
-              className="w-full sm:w-auto min-h-[42px] px-4 text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 rounded-xl transition-colors cursor-pointer disabled:opacity-60"
+              className="w-full sm:w-auto min-h-[42px] px-4 text-xs font-semibold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800/70 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 rounded-xl transition-colors cursor-pointer disabled:opacity-60"
             >
               {secondaryFallbackLabel}
             </button>

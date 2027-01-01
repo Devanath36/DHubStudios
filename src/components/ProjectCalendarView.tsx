@@ -228,17 +228,17 @@ export const ProjectCalendarView: React.FC<ProjectCalendarViewProps> = ({
 
   const eventChipClasses = (ev: CalendarEventItem) => {
     if (ev.overdue) {
-      return 'bg-red-50 text-red-700 border-red-200 hover:bg-red-100';
+      return 'bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-300 border-red-200 dark:border-red-800/70 hover:bg-red-100 dark:hover:bg-red-900/60';
     }
     if (ev.kind === 'completed' || ev.project.status === 'completed') {
-      return 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100';
+      return 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/70 hover:bg-emerald-100 dark:hover:bg-emerald-900/60';
     }
     if (ev.kind === 'deadline') {
       return ev.approaching
-        ? 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100'
-        : 'bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100';
+        ? 'bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-200 border-amber-300 dark:border-amber-700/80 hover:bg-amber-100 dark:hover:bg-amber-900/60'
+        : 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800/70 hover:bg-indigo-100 dark:hover:bg-indigo-900/60';
     }
-    return 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200/70';
+    return 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-200/70 dark:hover:bg-slate-700/70';
   };
 
   const eventDotColor = (ev: CalendarEventItem) => {
@@ -262,10 +262,10 @@ export const ProjectCalendarView: React.FC<ProjectCalendarViewProps> = ({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
             Project Calendar
           </h1>
-          <p className="text-sm text-slate-600 mt-1">
+          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
             Track project start dates, upcoming deadlines, overdue alerts, and completion dates.
           </p>
         </div>
@@ -280,20 +280,20 @@ export const ProjectCalendarView: React.FC<ProjectCalendarViewProps> = ({
       </div>
 
       {/* Controls Bar */}
-      <div className="bg-white border border-slate-200 rounded-xl p-3 sm:p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 sm:p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => navigatePeriod(-1)}
             aria-label="Previous period"
-            className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200 rounded-lg cursor-pointer"
+            className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 rounded-lg cursor-pointer"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
           <button
             type="button"
             onClick={jumpToday}
-            className="px-3 min-h-[40px] text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer whitespace-nowrap"
+            className="px-3 min-h-[40px] text-xs font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/80 cursor-pointer whitespace-nowrap"
           >
             Today
           </button>
@@ -301,16 +301,16 @@ export const ProjectCalendarView: React.FC<ProjectCalendarViewProps> = ({
             type="button"
             onClick={() => navigatePeriod(1)}
             aria-label="Next period"
-            className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200 rounded-lg cursor-pointer"
+            className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 rounded-lg cursor-pointer"
           >
             <ChevronRight className="w-4 h-4" />
           </button>
-          <h2 className="ml-1 sm:ml-2 text-sm sm:text-base font-semibold text-slate-900">
+          <h2 className="ml-1 sm:ml-2 text-sm sm:text-base font-semibold text-slate-900 dark:text-slate-100">
             {periodHeading}
           </h2>
         </div>
 
-        <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg overflow-x-auto max-w-full">
+        <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg overflow-x-auto max-w-full">
           {(['month', 'week', 'day', 'agenda'] as CalendarViewMode[]).map((mode) => (
             <button
               key={mode}
@@ -318,8 +318,8 @@ export const ProjectCalendarView: React.FC<ProjectCalendarViewProps> = ({
               onClick={() => setViewMode(mode)}
               className={`px-3 min-h-[36px] text-xs font-medium rounded-md transition-colors cursor-pointer capitalize whitespace-nowrap ${
                 viewMode === mode
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-sm'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
               }`}
             >
               {mode === 'month'
@@ -335,27 +335,27 @@ export const ProjectCalendarView: React.FC<ProjectCalendarViewProps> = ({
       </div>
 
       {loading ? (
-        <div className="bg-white border border-slate-200 rounded-xl p-6 animate-pulse">
-          <div className="h-72 bg-slate-100 rounded-lg" />
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 animate-pulse">
+          <div className="h-72 bg-slate-100 dark:bg-slate-800 rounded-lg" />
         </div>
       ) : (
         <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
           {/* Primary Calendar Grid */}
-          <div className="xl:col-span-2 bg-white border border-slate-200 rounded-xl overflow-hidden">
+          <div className="xl:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
             {viewMode === 'month' && (
               <div>
-                <div className="grid grid-cols-7 border-b border-slate-200 bg-slate-50">
+                <div className="grid grid-cols-7 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60">
                   {WEEKDAY_LABELS.map((day, idx) => (
                     <div
                       key={day}
-                      className="py-2.5 text-center text-xs font-semibold text-slate-600"
+                      className="py-2.5 text-center text-xs font-semibold text-slate-600 dark:text-slate-400"
                     >
                       <span className="hidden sm:inline">{day}</span>
                       <span className="sm:hidden">{WEEKDAY_SHORT[idx]}</span>
                     </div>
                   ))}
                 </div>
-                <div className="grid grid-cols-7 divide-x divide-y divide-slate-200">
+                <div className="grid grid-cols-7 divide-x divide-y divide-slate-200 dark:divide-slate-800">
                   {monthCells.map((cell) => {
                     const dayEvents = eventsByDate.get(cell.iso) ?? [];
                     const isToday = cell.iso === todayIso;
@@ -373,8 +373,8 @@ export const ProjectCalendarView: React.FC<ProjectCalendarViewProps> = ({
                           }
                         }}
                         className={`min-h-[54px] sm:min-h-[96px] p-1 sm:p-1.5 text-left transition-colors cursor-pointer ${
-                          cell.inMonth ? 'bg-white' : 'bg-slate-50/70'
-                        } ${isSelected ? 'ring-2 ring-inset ring-indigo-600' : 'hover:bg-slate-50'}`}
+                          cell.inMonth ? 'bg-white dark:bg-slate-900' : 'bg-slate-50/70 dark:bg-slate-800/60'
+                        } ${isSelected ? 'ring-2 ring-inset ring-indigo-600' : 'hover:bg-slate-50 dark:hover:bg-slate-800/80'}`}
                       >
                         <div className="flex items-center justify-center sm:justify-between mb-1">
                           <span
@@ -382,8 +382,8 @@ export const ProjectCalendarView: React.FC<ProjectCalendarViewProps> = ({
                               isToday
                                 ? 'bg-indigo-600 text-white font-semibold'
                                 : cell.inMonth
-                                  ? 'text-slate-800'
-                                  : 'text-slate-400'
+                                  ? 'text-slate-800 dark:text-slate-200'
+                                  : 'text-slate-400 dark:text-slate-500'
                             }`}
                           >
                             {cell.dayNum}
@@ -400,7 +400,7 @@ export const ProjectCalendarView: React.FC<ProjectCalendarViewProps> = ({
                               />
                             ))}
                             {dayEvents.length > 3 && (
-                              <span className="text-[9px] font-mono text-slate-500 leading-none">
+                              <span className="text-[9px] font-mono text-slate-500 dark:text-slate-400 leading-none">
                                 +
                               </span>
                             )}
@@ -426,7 +426,7 @@ export const ProjectCalendarView: React.FC<ProjectCalendarViewProps> = ({
                             </button>
                           ))}
                           {dayEvents.length > 3 && (
-                            <p className="text-[10px] text-slate-500 px-1 font-mono tabular-nums">
+                            <p className="text-[10px] text-slate-500 dark:text-slate-400 px-1 font-mono tabular-nums">
                               +{dayEvents.length - 3} more
                             </p>
                           )}
@@ -439,7 +439,7 @@ export const ProjectCalendarView: React.FC<ProjectCalendarViewProps> = ({
             )}
 
             {viewMode === 'week' && (
-              <div className="grid grid-cols-1 sm:grid-cols-7 divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
+              <div className="grid grid-cols-1 sm:grid-cols-7 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 dark:divide-slate-800">
                 {weekDays.map((day) => {
                   const dayEvents = eventsByDate.get(day.iso) ?? [];
                   const isToday = day.iso === todayIso;
@@ -450,26 +450,26 @@ export const ProjectCalendarView: React.FC<ProjectCalendarViewProps> = ({
                       onClick={() => handleSelectDate(day.iso)}
                       className={`min-h-[120px] sm:min-h-[260px] p-3 cursor-pointer transition-colors ${
                         isSelected
-                          ? 'bg-indigo-50/70'
-                          : 'bg-white hover:bg-slate-50/60'
+                          ? 'bg-indigo-50/70 dark:bg-indigo-950/50'
+                          : 'bg-white dark:bg-slate-900 hover:bg-slate-50/60 dark:hover:bg-slate-800/80'
                       }`}
                     >
-                      <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-100">
-                        <span className="text-xs font-semibold text-slate-600">
+                      <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-100 dark:border-slate-800/80">
+                        <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
                           {day.label}
                         </span>
                         <span
                           className={`text-xs font-mono tabular-nums px-1.5 py-0.5 rounded ${
                             isToday
                               ? 'bg-indigo-600 text-white font-semibold'
-                              : 'text-slate-700'
+                              : 'text-slate-700 dark:text-slate-300'
                           }`}
                         >
                           {day.monthShort} {day.dayNum}
                         </span>
                       </div>
                       {dayEvents.length === 0 ? (
-                        <p className="text-xs text-slate-400">No events</p>
+                        <p className="text-xs text-slate-400 dark:text-slate-500">No events</p>
                       ) : (
                         <div className="space-y-1.5">
                           {dayEvents.map((ev) => (
@@ -502,37 +502,37 @@ export const ProjectCalendarView: React.FC<ProjectCalendarViewProps> = ({
 
             {viewMode === 'day' && (
               <div className="p-6 space-y-4">
-                <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+                <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
                   <div className="flex items-center gap-2">
-                    <Calendar className="w-4 h-4 text-indigo-600" />
-                    <h3 className="text-base font-semibold text-slate-900">
+                    <Calendar className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                    <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
                       Events on {formatIsoDate(selectedDate)}
                     </h3>
                   </div>
-                  <span className="text-xs font-mono tabular-nums text-slate-500">
+                  <span className="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400">
                     {selectedDayEvents.length}{' '}
                     {selectedDayEvents.length === 1 ? 'event' : 'events'}
                   </span>
                 </div>
 
                 {selectedDayEvents.length === 0 ? (
-                  <div className="py-10 text-center text-sm text-slate-500">
+                  <div className="py-10 text-center text-sm text-slate-500 dark:text-slate-400">
                     No project start dates, deadlines, or completions scheduled on this day.
                   </div>
                 ) : (
-                  <ul className="divide-y divide-slate-200">
+                  <ul className="divide-y divide-slate-200 dark:divide-slate-800">
                     {selectedDayEvents.map((ev) => (
                       <li key={ev.id} className="py-3 first:pt-0 last:pb-0">
                         <button
                           type="button"
                           onClick={() => onSelectProject(ev.project.id)}
-                          className="w-full text-left flex items-center justify-between gap-4 p-3 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer"
+                          className="w-full text-left flex items-center justify-between gap-4 p-3 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-colors cursor-pointer"
                         >
                           <div className="min-w-0">
-                            <p className="text-sm font-semibold text-slate-900 truncate">
+                            <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
                               {ev.project.title}
                             </p>
-                            <p className="text-xs text-slate-500 mt-0.5">
+                            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                               {eventKindLabel(ev)} · {STATUS_META[ev.project.status].label}
                             </p>
                           </div>
@@ -547,20 +547,20 @@ export const ProjectCalendarView: React.FC<ProjectCalendarViewProps> = ({
 
             {viewMode === 'agenda' && (
               <div className="p-4 sm:p-6 space-y-4">
-                <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+                <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
                   <div className="flex items-center gap-2">
-                    <Calendar className="w-4 h-4 text-indigo-600" />
-                    <h3 className="text-base font-semibold text-slate-900">
+                    <Calendar className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                    <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
                       Chronological Schedule
                     </h3>
                   </div>
-                  <span className="text-xs font-mono tabular-nums text-slate-500">
+                  <span className="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400">
                     {totalScheduledCount} events
                   </span>
                 </div>
 
                 {agendaDates.length === 0 ? (
-                  <div className="py-10 text-center text-sm text-slate-500">
+                  <div className="py-10 text-center text-sm text-slate-500 dark:text-slate-400">
                     No project start dates, expected completion dates, or completions recorded yet.
                   </div>
                 ) : (
@@ -570,35 +570,35 @@ export const ProjectCalendarView: React.FC<ProjectCalendarViewProps> = ({
                       return (
                         <div
                           key={group.date}
-                          className="border border-slate-200 rounded-xl overflow-hidden"
+                          className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden"
                         >
                           <div
-                            className={`px-3.5 py-2 border-b border-slate-200 flex items-center justify-between ${
-                              isTodayGroup ? 'bg-indigo-50' : 'bg-slate-50'
+                            className={`px-3.5 py-2 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between ${
+                              isTodayGroup ? 'bg-indigo-50 dark:bg-indigo-950/50' : 'bg-slate-50 dark:bg-slate-800/60'
                             }`}
                           >
-                            <span className="text-xs font-semibold text-slate-900 font-mono tabular-nums">
+                            <span className="text-xs font-semibold text-slate-900 dark:text-slate-100 font-mono tabular-nums">
                               {formatIsoDate(group.date)}
                               {isTodayGroup ? ' (Today)' : ''}
                             </span>
-                            <span className="text-[11px] font-mono tabular-nums text-slate-500">
+                            <span className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400">
                               {group.events.length}{' '}
                               {group.events.length === 1 ? 'event' : 'events'}
                             </span>
                           </div>
-                          <ul className="divide-y divide-slate-100">
+                          <ul className="divide-y divide-slate-100 dark:divide-slate-800">
                             {group.events.map((ev) => (
                               <li key={ev.id}>
                                 <button
                                   type="button"
                                   onClick={() => onSelectProject(ev.project.id)}
-                                  className="w-full text-left px-3.5 py-3 min-h-[44px] hover:bg-slate-50 transition-colors cursor-pointer flex items-center justify-between gap-3"
+                                  className="w-full text-left px-3.5 py-3 min-h-[44px] hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-colors cursor-pointer flex items-center justify-between gap-3"
                                 >
                                   <div className="min-w-0">
-                                    <p className="text-sm font-semibold text-slate-900 truncate">
+                                    <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
                                       {ev.project.title}
                                     </p>
-                                    <p className="text-xs text-slate-500 mt-0.5">
+                                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                                       {eventKindLabel(ev)} ·{' '}
                                       {STATUS_META[ev.project.status].label}
                                     </p>
@@ -623,18 +623,18 @@ export const ProjectCalendarView: React.FC<ProjectCalendarViewProps> = ({
           {/* Right Side Summary: Selected Date + Deadlines & Overdue */}
           <div className="space-y-6">
             {/* Selected Date Details */}
-            <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+            <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-3">
               <div className="flex items-center justify-between">
-                <h3 className="text-sm font-semibold text-slate-900">
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                   {formatIsoDate(selectedDate)}
                 </h3>
-                <span className="text-xs font-mono tabular-nums text-slate-500">
+                <span className="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400">
                   {selectedDayEvents.length} scheduled
                 </span>
               </div>
 
               {selectedDayEvents.length === 0 ? (
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
                   {totalScheduledCount === 0
                     ? 'Add start dates or expected completion dates to your projects to see them on the calendar.'
                     : 'No project events on this date. Select a highlighted date to inspect its projects.'}
@@ -669,47 +669,47 @@ export const ProjectCalendarView: React.FC<ProjectCalendarViewProps> = ({
             </section>
 
             {/* Approaching & Overdue Deadlines */}
-            <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+            <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-3">
               <div className="flex items-center gap-2">
-                <CalendarClock className="w-4 h-4 text-slate-500" />
-                <h3 className="text-sm font-semibold text-slate-900">
+                <CalendarClock className="w-4 h-4 text-slate-500 dark:text-slate-400" />
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                   Upcoming &amp; Overdue Deadlines
                 </h3>
               </div>
 
               {upcomingAndOverdueProjects.length === 0 ? (
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
                   No active project deadlines set. Edit any project to add an Expected Completion Date.
                 </p>
               ) : (
-                <ul className="divide-y divide-slate-100">
+                <ul className="divide-y divide-slate-100 dark:divide-slate-800">
                   {upcomingAndOverdueProjects.slice(0, 6).map(({ project, diff, overdue }) => (
                     <li key={project.id} className="py-2.5 first:pt-0 last:pb-0">
                       <button
                         type="button"
                         onClick={() => onSelectProject(project.id)}
-                        className="w-full text-left hover:bg-slate-50 p-1.5 -m-1.5 rounded-lg transition-colors cursor-pointer"
+                        className="w-full text-left hover:bg-slate-50 dark:hover:bg-slate-800/80 p-1.5 -m-1.5 rounded-lg transition-colors cursor-pointer"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-semibold text-slate-900 truncate">
+                          <span className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate">
                             {project.title}
                           </span>
                           {overdue ? (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-red-600 shrink-0 tabular-nums">
+                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-red-600 dark:text-red-400 shrink-0 tabular-nums">
                               <AlertTriangle className="w-3 h-3" />
                               {Math.abs(diff)}d overdue
                             </span>
                           ) : diff === 0 ? (
-                            <span className="text-[11px] font-semibold text-amber-700 shrink-0">
+                            <span className="text-[11px] font-semibold text-amber-700 dark:text-amber-300 shrink-0">
                               Due today
                             </span>
                           ) : (
-                            <span className="text-[11px] font-mono tabular-nums text-slate-500 shrink-0">
+                            <span className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400 shrink-0">
                               {diff}d left
                             </span>
                           )}
                         </div>
-                        <p className="text-[11px] text-slate-500 mt-0.5 font-mono tabular-nums">
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 font-mono tabular-nums">
                           {formatIsoDate(project.expectedCompletionDate)} ·{' '}
                           {STATUS_META[project.status].label}
                         </p>
@@ -721,23 +721,23 @@ export const ProjectCalendarView: React.FC<ProjectCalendarViewProps> = ({
             </section>
 
             {/* Compact Legend */}
-            <section className="bg-white border border-slate-200 rounded-xl p-4 space-y-2 text-xs text-slate-600">
-              <p className="font-semibold text-slate-900">Event Key</p>
+            <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-2 text-xs text-slate-600 dark:text-slate-400">
+              <p className="font-semibold text-slate-900 dark:text-slate-100">Event Key</p>
               <div className="grid grid-cols-2 gap-2">
                 <span className="inline-flex items-center gap-1.5">
-                  <PlayCircle className="w-3.5 h-3.5 text-slate-500" />
+                  <PlayCircle className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
                   Start Date
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <Flag className="w-3.5 h-3.5 text-indigo-600" />
+                  <Flag className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
                   Deadline
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <AlertTriangle className="w-3.5 h-3.5 text-red-600" />
+                  <AlertTriangle className="w-3.5 h-3.5 text-red-600 dark:text-red-400" />
                   Overdue
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                   Completed
                 </span>
               </div>

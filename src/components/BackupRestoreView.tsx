@@ -140,21 +140,21 @@ export const BackupRestoreView: React.FC<BackupRestoreViewProps> = ({
     <div className="space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
           Backup &amp; Restore
         </h1>
-        <p className="text-sm text-slate-600 mt-1">
+        <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
           Export clean JSON backups (zero credentials or secrets), download spreadsheets, or safely restore records without overwriting existing workspace data.
         </p>
       </div>
 
       {/* Export Section */}
-      <section className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-4">
+      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 sm:p-6 space-y-4">
         <div>
-          <h2 className="text-base font-semibold text-slate-900">
+          <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
             Export Workspace Data
           </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
             Backups include Projects, Ideas, Activity logs, and attachment metadata.
           </p>
         </div>
@@ -174,13 +174,13 @@ export const BackupRestoreView: React.FC<BackupRestoreViewProps> = ({
               });
               onSuccess('Full JSON backup (v2.0) downloaded.');
             }}
-            className="text-left p-4 rounded-xl border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100/70 transition-colors cursor-pointer space-y-1.5"
+            className="text-left p-4 rounded-xl border border-indigo-200 dark:border-indigo-800/70 bg-indigo-50/70 dark:bg-indigo-950/50 hover:bg-indigo-100/70 dark:hover:bg-indigo-900/60 transition-colors cursor-pointer space-y-1.5"
           >
-            <div className="flex items-center gap-2 text-indigo-700 font-semibold text-sm">
+            <div className="flex items-center gap-2 text-indigo-700 dark:text-indigo-300 font-semibold text-sm">
               <FileJson className="w-4 h-4 shrink-0" />
               Full Workspace JSON (v2.0)
             </div>
-            <p className="text-xs text-slate-600">
+            <p className="text-xs text-slate-600 dark:text-slate-400">
               {projects.length} projects, {ideas.length} ideas
             </p>
           </button>
@@ -192,13 +192,13 @@ export const BackupRestoreView: React.FC<BackupRestoreViewProps> = ({
               exportProjectsCsv(projects);
               onSuccess('Projects CSV exported.');
             }}
-            className="text-left p-4 rounded-xl border border-slate-200 hover:bg-slate-50 transition-colors cursor-pointer disabled:opacity-50 space-y-1.5"
+            className="text-left p-4 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-colors cursor-pointer disabled:opacity-50 space-y-1.5"
           >
-            <div className="flex items-center gap-2 text-slate-900 font-semibold text-sm">
-              <FileSpreadsheet className="w-4 h-4 text-emerald-600 shrink-0" />
+            <div className="flex items-center gap-2 text-slate-900 dark:text-slate-100 font-semibold text-sm">
+              <FileSpreadsheet className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
               Projects CSV
             </div>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               Includes status, progress %, dates, links, and stack ({projects.length} rows).
             </p>
           </button>
@@ -210,20 +210,20 @@ export const BackupRestoreView: React.FC<BackupRestoreViewProps> = ({
               exportIdeasCsv(ideas);
               onSuccess('Ideas CSV exported.');
             }}
-            className="text-left p-4 rounded-xl border border-slate-200 hover:bg-slate-50 transition-colors cursor-pointer disabled:opacity-50 space-y-1.5"
+            className="text-left p-4 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-colors cursor-pointer disabled:opacity-50 space-y-1.5"
           >
-            <div className="flex items-center gap-2 text-slate-900 font-semibold text-sm">
-              <FileSpreadsheet className="w-4 h-4 text-amber-600 shrink-0" />
+            <div className="flex items-center gap-2 text-slate-900 dark:text-slate-100 font-semibold text-sm">
+              <FileSpreadsheet className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
               Ideas CSV
             </div>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               All saved and converted software ideas ({ideas.length} rows).
             </p>
           </button>
         </div>
 
-        <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-start gap-2.5 text-xs text-slate-600">
-          <Info className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
+        <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 flex items-start gap-2.5 text-xs text-slate-600 dark:text-slate-400">
+          <Info className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0 mt-0.5" />
           <span>
             <strong>Attachment Handling:</strong> JSON backups store file attachment metadata (filenames, sizes, types) without embedding raw binary files or secret tokens. Existing Firebase Storage files remain safely attached to matching project/idea IDs.
           </span>
@@ -231,13 +231,13 @@ export const BackupRestoreView: React.FC<BackupRestoreViewProps> = ({
       </section>
 
       {/* Restore Section */}
-      <section className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-5">
+      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 sm:p-6 space-y-5">
         <div>
-          <h2 className="text-base font-semibold text-slate-900 flex items-center gap-2">
-            <DatabaseBackup className="w-4 h-4 text-indigo-600" />
+          <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+            <DatabaseBackup className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
             Restore from JSON Backup
           </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
             Upload a previously exported D Hub JSON backup file to preview records and restore safely. Existing records are never overwritten or deleted.
           </p>
         </div>
@@ -253,29 +253,29 @@ export const BackupRestoreView: React.FC<BackupRestoreViewProps> = ({
           />
           <label
             htmlFor="backup-upload-input"
-            className="inline-flex items-center justify-center gap-2 px-4 min-h-[44px] text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer whitespace-nowrap self-start"
+            className="inline-flex items-center justify-center gap-2 px-4 min-h-[44px] text-sm font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/80 cursor-pointer whitespace-nowrap self-start"
           >
-            <Upload className="w-4 h-4 text-slate-500" />
+            <Upload className="w-4 h-4 text-slate-500 dark:text-slate-400" />
             Choose Backup JSON File
           </label>
           {selectedFileName && (
-            <span className="text-xs font-mono text-slate-600 truncate">
+            <span className="text-xs font-mono text-slate-600 dark:text-slate-400 truncate">
               {selectedFileName}
             </span>
           )}
         </div>
 
         {parseError && (
-          <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 flex items-start gap-2.5 text-xs text-red-700">
+          <div className="p-3.5 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800/70 flex items-start gap-2.5 text-xs text-red-700 dark:text-red-300">
             <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
             <span>{parseError}</span>
           </div>
         )}
 
         {restoreResult && (
-          <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 space-y-2 text-xs text-emerald-900">
+          <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/70 space-y-2 text-xs text-emerald-900 dark:text-emerald-100">
             <p className="font-semibold flex items-center gap-1.5 text-sm">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
               Restore Complete
             </p>
             <p>
@@ -285,7 +285,7 @@ export const BackupRestoreView: React.FC<BackupRestoreViewProps> = ({
               {restoreResult.restored.personalNotes} notes,{' '}
               {restoreResult.restored.bookmarks} bookmarks.
             </p>
-            <p className="text-emerald-700">
+            <p className="text-emerald-700 dark:text-emerald-300">
               Skipped duplicates: {restoreResult.skipped.projects} projects,{' '}
               {restoreResult.skipped.ideas} ideas,{' '}
               {restoreResult.skipped.technologies} technologies,{' '}
@@ -296,19 +296,19 @@ export const BackupRestoreView: React.FC<BackupRestoreViewProps> = ({
         )}
 
         {parsedBackup && (
-          <div className="border border-slate-200 rounded-xl p-4 sm:p-5 space-y-5 bg-slate-50/50">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-3">
+          <div className="border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-5 space-y-5 bg-slate-50/50 dark:bg-slate-800/60">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
               <div>
-                <h3 className="text-sm font-semibold text-slate-900">
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                   Backup Preview (v{parsedBackup.backupVersion})
                 </h3>
                 {parsedBackup.exportedAt && (
-                  <p className="text-xs text-slate-500 font-mono">
+                  <p className="text-xs text-slate-500 dark:text-slate-400 font-mono">
                     Exported: {parsedBackup.exportedAt}
                   </p>
                 )}
               </div>
-              <span className="text-xs font-mono tabular-nums text-slate-600">
+              <span className="text-xs font-mono tabular-nums text-slate-600 dark:text-slate-400">
                 {totalDupes} matching existing ID{totalDupes === 1 ? '' : 's'}
               </span>
             </div>
@@ -344,13 +344,13 @@ export const BackupRestoreView: React.FC<BackupRestoreViewProps> = ({
               ].map((stat) => (
                 <div
                   key={stat.label}
-                  className="bg-white border border-slate-200 rounded-lg p-3"
+                  className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-3"
                 >
-                  <p className="text-xs text-slate-500">{stat.label}</p>
-                  <p className="text-lg font-bold text-slate-900 font-mono tabular-nums mt-0.5">
+                  <p className="text-xs text-slate-500 dark:text-slate-400">{stat.label}</p>
+                  <p className="text-lg font-bold text-slate-900 dark:text-slate-100 font-mono tabular-nums mt-0.5">
                     {stat.count}
                   </p>
-                  <p className="text-[11px] text-slate-500 font-mono">
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
                     {stat.dupes} duplicate ID{stat.dupes === 1 ? '' : 's'}
                   </p>
                 </div>
@@ -358,7 +358,7 @@ export const BackupRestoreView: React.FC<BackupRestoreViewProps> = ({
             </div>
 
             {parsedBackup.warnings.length > 0 && (
-              <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-800 space-y-1">
+              <div className="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/70 text-xs text-amber-800 dark:text-amber-200 space-y-1">
                 {parsedBackup.warnings.map((w, idx) => (
                   <p key={idx}>{w}</p>
                 ))}
@@ -367,11 +367,11 @@ export const BackupRestoreView: React.FC<BackupRestoreViewProps> = ({
 
             {/* Duplicate Handling Strategy */}
             <div className="space-y-2">
-              <p className="text-xs font-semibold text-slate-700">
+              <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                 Duplicate ID Handling Strategy
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <label className="flex items-start gap-2.5 p-3 rounded-lg bg-white border border-slate-200 cursor-pointer">
+                <label className="flex items-start gap-2.5 p-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 cursor-pointer">
                   <input
                     type="radio"
                     name="dupe-strategy"
@@ -380,16 +380,16 @@ export const BackupRestoreView: React.FC<BackupRestoreViewProps> = ({
                     className="mt-0.5 accent-indigo-600"
                   />
                   <div>
-                    <p className="text-xs font-semibold text-slate-900">
+                    <p className="text-xs font-semibold text-slate-900 dark:text-slate-100">
                       Skip duplicate IDs (Recommended)
                     </p>
-                    <p className="text-[11px] text-slate-500 mt-0.5">
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                       Only restore missing items; keep all existing records untouched.
                     </p>
                   </div>
                 </label>
 
-                <label className="flex items-start gap-2.5 p-3 rounded-lg bg-white border border-slate-200 cursor-pointer">
+                <label className="flex items-start gap-2.5 p-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 cursor-pointer">
                   <input
                     type="radio"
                     name="dupe-strategy"
@@ -398,10 +398,10 @@ export const BackupRestoreView: React.FC<BackupRestoreViewProps> = ({
                     className="mt-0.5 accent-indigo-600"
                   />
                   <div>
-                    <p className="text-xs font-semibold text-slate-900">
+                    <p className="text-xs font-semibold text-slate-900 dark:text-slate-100">
                       Create new IDs for duplicates
                     </p>
-                    <p className="text-[11px] text-slate-500 mt-0.5">
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                       Import matching records as separate new copies without overwriting originals.
                     </p>
                   </div>
@@ -409,12 +409,12 @@ export const BackupRestoreView: React.FC<BackupRestoreViewProps> = ({
               </div>
             </div>
 
-            <label className="inline-flex items-start gap-2 text-xs text-slate-700 cursor-pointer">
+            <label className="inline-flex items-start gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
               <input
                 type="checkbox"
                 checked={confirmAck}
                 onChange={(e) => setConfirmAck(e.target.checked)}
-                className="mt-0.5 rounded border-slate-300 accent-indigo-600"
+                className="mt-0.5 rounded border-slate-300 dark:border-slate-700 accent-indigo-600"
               />
               <span>
                 I understand this restore writes validated backup records into my Firestore workspace without deleting or overwriting existing records.
@@ -439,7 +439,7 @@ export const BackupRestoreView: React.FC<BackupRestoreViewProps> = ({
                   setConfirmAck(false);
                   if (fileInputRef.current) fileInputRef.current.value = '';
                 }}
-                className="px-4 min-h-[44px] text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer"
+                className="px-4 min-h-[44px] text-sm font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/80 cursor-pointer"
               >
                 Clear Preview
               </button>

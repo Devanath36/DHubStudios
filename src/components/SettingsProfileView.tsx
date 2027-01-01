@@ -51,6 +51,7 @@ import {
 } from './FooterCopyright';
 import { PWAInstallButton } from './PWAInstallButton';
 import { DevicePermissionsPanel } from './DevicePermissionsPanel';
+import { ThemeToggle } from './ThemeToggle';
 
 export type SettingsSubTab =
   | 'profile'
@@ -244,7 +245,7 @@ export const SettingsProfileView: React.FC<SettingsProfileViewProps> = ({
     if (visibleTabs.length <= 1 || !onSelectTab) return null;
 
     return (
-      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3">
+      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
         {visibleTabs.map((tab) => {
           const Icon = tab.icon;
           const active = activeTab === tab.key;
@@ -256,7 +257,7 @@ export const SettingsProfileView: React.FC<SettingsProfileViewProps> = ({
               className={`inline-flex items-center gap-2 px-3.5 min-h-[40px] text-xs font-semibold rounded-lg border transition-colors cursor-pointer ${
                 active
                   ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
-                  : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50 hover:text-slate-900'
+                  : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-slate-100'
               }`}
             >
               <Icon className="w-3.5 h-3.5" />
@@ -272,10 +273,10 @@ export const SettingsProfileView: React.FC<SettingsProfileViewProps> = ({
     return (
       <div className="space-y-6 max-w-4xl">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
             Device Permissions
           </h1>
-          <p className="text-sm text-slate-600 mt-1">
+          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
             Review and manage camera, photos, files, microphone, notifications, and location permissions for {DHUB_BRAND_NAME}.
           </p>
         </div>
@@ -296,71 +297,71 @@ export const SettingsProfileView: React.FC<SettingsProfileViewProps> = ({
     return (
       <div className="space-y-6 max-w-4xl">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
             About {DHUB_BRAND_NAME}
           </h1>
-          <p className="text-sm text-slate-600 mt-1">
+          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
             Platform identity, engineering focus, and workspace capabilities.
           </p>
         </div>
 
         {renderTabsHeader()}
 
-        <section className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-xs space-y-6">
-          <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5 pb-6 border-b border-slate-200 text-center sm:text-left">
+        <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xs space-y-6">
+          <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5 pb-6 border-b border-slate-200 dark:border-slate-800 text-center sm:text-left">
             <DHubLogo size="xl" />
             <div className="space-y-1.5 min-w-0">
-              <h2 className="text-2xl font-bold tracking-tight text-slate-900">
+              <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
                 {DHUB_BRAND_NAME}
               </h2>
-              <p className="text-sm italic font-medium text-slate-600">
+              <p className="text-sm italic font-medium text-slate-600 dark:text-slate-400">
                 {DHUB_BRAND_CREDIT}
               </p>
-              <p className="text-sm font-semibold tracking-wide text-emerald-700 pt-1">
+              <p className="text-sm font-semibold tracking-wide text-emerald-700 dark:text-emerald-300 pt-1">
                 {DHUB_TAGLINE}
               </p>
-              <p className="text-xs font-medium tracking-wide text-slate-500">
+              <p className="text-xs font-medium tracking-wide text-slate-500 dark:text-slate-400">
                 {DHUB_INNOVATION_LINE}
               </p>
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/90 space-y-1">
-              <h3 className="font-semibold text-slate-900">
+            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/90 dark:border-slate-800/90 space-y-1">
+              <h3 className="font-semibold text-slate-900 dark:text-slate-100">
                 Project &amp; Timeline Workspace
               </h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
+              <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
                 Structure engineering builds with problem statements, abstracts, technology stacks, documents, and milestone timelines.
               </p>
             </div>
-            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/90 space-y-1">
-              <h3 className="font-semibold text-slate-900">
+            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/90 dark:border-slate-800/90 space-y-1">
+              <h3 className="font-semibold text-slate-900 dark:text-slate-100">
                 Idea Incubation &amp; Workflow Board
               </h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
+              <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
                 Capture early concepts, organize research references, and promote validated ideas directly into active projects.
               </p>
             </div>
-            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/90 space-y-1">
-              <h3 className="font-semibold text-slate-900">
+            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/90 dark:border-slate-800/90 space-y-1">
+              <h3 className="font-semibold text-slate-900 dark:text-slate-100">
                 Timeline &amp; Calendar Planning
               </h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
+              <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
                 Track project schedules, milestone progress, and upcoming deadlines across timeline and calendar views.
               </p>
             </div>
-            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/90 space-y-1">
-              <h3 className="font-semibold text-slate-900">
+            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/90 dark:border-slate-800/90 space-y-1">
+              <h3 className="font-semibold text-slate-900 dark:text-slate-100">
                 Backup &amp; Standalone PWA
               </h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
+              <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
                 Export or restore workspace records cleanly and install the platform as a standalone desktop or mobile application.
               </p>
             </div>
           </div>
 
-          <div className="pt-2 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+          <div className="pt-2 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
             <span>
               {DHUB_BRAND_NAME} · {DHUB_BRAND_CREDIT}
             </span>
@@ -376,34 +377,34 @@ export const SettingsProfileView: React.FC<SettingsProfileViewProps> = ({
     return (
       <div className="space-y-6 max-w-4xl">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
             Active Sessions
           </h1>
-          <p className="text-sm text-slate-600 mt-1">
+          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
             Inspect your current Firebase Authentication browser session, token status, and persistence policy.
           </p>
         </div>
 
         {renderTabsHeader()}
 
-        <section className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-5 shadow-xs">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
+        <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 space-y-5 shadow-xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
             <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-xl bg-indigo-50 border border-indigo-200 flex items-center justify-center shrink-0">
-                <MonitorCheck className="w-5 h-5 text-indigo-600" />
+              <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800/70 flex items-center justify-center shrink-0">
+                <MonitorCheck className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
               </div>
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="text-base font-semibold text-slate-900">
+                  <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
                     Current Browser Session
                   </h2>
-                  <span className="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  <span className="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/70">
                     Active
                   </span>
                 </div>
-                <p className="text-xs text-slate-500 mt-1">
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                   Signed in as{' '}
-                  <span className="font-medium text-slate-800">
+                  <span className="font-medium text-slate-800 dark:text-slate-200">
                     {user.email || user.displayName || user.uid}
                   </span>
                 </p>
@@ -415,7 +416,7 @@ export const SettingsProfileView: React.FC<SettingsProfileViewProps> = ({
                 type="button"
                 disabled={verifyingSession}
                 onClick={handleVerifyActiveSession}
-                className="inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[40px] text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-xl transition-colors cursor-pointer disabled:opacity-60"
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[40px] text-xs font-semibold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/80 rounded-xl transition-colors cursor-pointer disabled:opacity-60"
               >
                 {verifyingSession ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -427,7 +428,7 @@ export const SettingsProfileView: React.FC<SettingsProfileViewProps> = ({
               <button
                 type="button"
                 onClick={onSignOut}
-                className="inline-flex items-center justify-center gap-1.5 px-4 min-h-[40px] text-xs font-semibold text-red-700 bg-red-50 border border-red-200 hover:bg-red-100 rounded-xl transition-colors cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 px-4 min-h-[40px] text-xs font-semibold text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800/70 hover:bg-red-100 dark:hover:bg-red-900/60 rounded-xl transition-colors cursor-pointer"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 Sign Out Session
@@ -436,49 +437,49 @@ export const SettingsProfileView: React.FC<SettingsProfileViewProps> = ({
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-              <p className="text-slate-500">
+            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 space-y-1">
+              <p className="text-slate-500 dark:text-slate-400">
                 Session Persistence Mode
               </p>
-              <p className="font-semibold text-slate-900">
+              <p className="font-semibold text-slate-900 dark:text-slate-100">
                 {rememberMe
                   ? 'Persistent (Keep Signed In across browser restarts)'
                   : 'Browser Session Only (Clears when browser closes)'}
               </p>
             </div>
 
-            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-              <p className="text-slate-500">
+            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 space-y-1">
+              <p className="text-slate-500 dark:text-slate-400">
                 Authentication Provider
               </p>
-              <p className="font-semibold text-slate-900">
+              <p className="font-semibold text-slate-900 dark:text-slate-100">
                 {providers.length > 0 ? providers.join(', ') : 'Firebase Auth'}
               </p>
             </div>
 
-            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-              <p className="text-slate-500">
+            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 space-y-1">
+              <p className="text-slate-500 dark:text-slate-400">
                 Last Sign-In Time
               </p>
-              <p className="font-mono font-semibold text-slate-900">
+              <p className="font-mono font-semibold text-slate-900 dark:text-slate-100">
                 {user.metadata.lastSignInTime
                   ? new Date(user.metadata.lastSignInTime).toLocaleString()
                   : 'Current session'}
               </p>
             </div>
 
-            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-              <p className="text-slate-500">
+            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 space-y-1">
+              <p className="text-slate-500 dark:text-slate-400">
                 Account UID &amp; Role
               </p>
-              <p className="font-mono font-semibold text-slate-900 truncate">
+              <p className="font-mono font-semibold text-slate-900 dark:text-slate-100 truncate">
                 {user.uid} ({permissions.isAdmin ? 'Primary Admin' : 'Member'})
               </p>
             </div>
           </div>
 
           {lastVerifiedAt && (
-            <p className="text-xs text-emerald-700 flex items-center gap-1.5">
+            <p className="text-xs text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5">
               <CheckCircle2 className="w-3.5 h-3.5" />
               Token health verified at {lastVerifiedAt}.
             </p>
@@ -494,31 +495,31 @@ export const SettingsProfileView: React.FC<SettingsProfileViewProps> = ({
     return (
       <div className="space-y-6 max-w-3xl">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
             Settings
           </h1>
-          <p className="text-sm text-slate-600 mt-1">
+          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
             Access controls for your current D Hub Studios session.
           </p>
         </div>
 
-        <section className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4 shadow-xs">
+        <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-4 shadow-xs">
           <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center shrink-0">
-              <ShieldAlert className="w-5 h-5 text-amber-600" />
+            <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/70 flex items-center justify-center shrink-0">
+              <ShieldAlert className="w-5 h-5 text-amber-600 dark:text-amber-400" />
             </div>
             <div className="space-y-1">
-              <h2 className="text-base font-semibold text-slate-900">
+              <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
                 Account Settings Restricted
               </h2>
-              <p className="text-sm text-slate-600 leading-relaxed">
+              <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
                 Administrator settings and private workspace configuration are restricted to the primary administrator account.
               </p>
             </div>
           </div>
 
-          <div className="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
-            <div className="text-xs text-slate-500 flex items-center gap-1.5">
+          <div className="pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+            <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
               <Lock className="w-3.5 h-3.5" />
               <span>Your workspace data stays isolated under your account.</span>
             </div>
@@ -526,11 +527,30 @@ export const SettingsProfileView: React.FC<SettingsProfileViewProps> = ({
             <button
               type="button"
               onClick={onSignOut}
-              className="inline-flex items-center justify-center gap-1.5 px-4 min-h-[42px] text-xs font-semibold text-red-700 bg-red-50 border border-red-200 hover:bg-red-100 rounded-xl transition-colors cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 px-4 min-h-[42px] text-xs font-semibold text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800/70 hover:bg-red-100 dark:hover:bg-red-900/60 rounded-xl transition-colors cursor-pointer"
             >
               <LogOut className="w-3.5 h-3.5" />
               Sign Out to Switch Account
             </button>
+          </div>
+        </section>
+
+        <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                Appearance
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Choose between light and dark themes for this device.
+              </p>
+            </div>
+            <ThemeToggle
+              variant="segmented"
+              onChange={(next) =>
+                onSuccess(`Switched to ${next} theme.`)
+              }
+            />
           </div>
         </section>
 
@@ -601,10 +621,10 @@ export const SettingsProfileView: React.FC<SettingsProfileViewProps> = ({
     return (
       <div className="space-y-6 max-w-4xl">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
             Security Settings
           </h1>
-          <p className="text-sm text-slate-600 mt-1">
+          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
             Manage authentication providers, password recovery, session persistence, and multi-factor authentication.
           </p>
         </div>
@@ -612,64 +632,64 @@ export const SettingsProfileView: React.FC<SettingsProfileViewProps> = ({
         {renderTabsHeader()}
 
         {/* Authentication & Password Reset */}
-        <section className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-5 shadow-xs">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
+        <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 space-y-5 shadow-xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
             <div>
-              <h2 className="text-base font-semibold text-slate-900 flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-indigo-600" />
+              <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
                 Account Authentication &amp; Recovery
               </h2>
-              <p className="text-xs text-slate-500 mt-1">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                 Verified email status, sign-in methods, and Firebase password recovery.
               </p>
             </div>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 self-start sm:self-auto">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/70 self-start sm:self-auto">
               <CheckCircle2 className="w-3.5 h-3.5" />
               {user.emailVerified ? 'Email Verified' : 'Verification Pending'}
             </span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-              <p className="text-slate-500">
+            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800">
+              <p className="text-slate-500 dark:text-slate-400">
                 Primary Email
               </p>
-              <p className="font-semibold text-slate-900 mt-1 truncate">
+              <p className="font-semibold text-slate-900 dark:text-slate-100 mt-1 truncate">
                 {user.email || 'Not linked'}
               </p>
             </div>
-            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-              <p className="text-slate-500">
+            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800">
+              <p className="text-slate-500 dark:text-slate-400">
                 Active Sign-In Methods
               </p>
-              <p className="font-semibold text-slate-900 mt-1">
+              <p className="font-semibold text-slate-900 dark:text-slate-100 mt-1">
                 {providers.length > 0 ? providers.join(', ') : 'Firebase Auth'}
               </p>
             </div>
           </div>
 
-          <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-t border-slate-200">
+          <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-t border-slate-200 dark:border-slate-800">
             <div>
-              <h3 className="text-sm font-semibold text-slate-900">
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                 Session Persistence (Remember Me)
               </h3>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 Choose whether D Hub Studios keeps your session signed in after closing the browser.
               </p>
             </div>
-            <label className="inline-flex items-center gap-2.5 min-h-[42px] text-xs font-semibold text-slate-700 cursor-pointer shrink-0">
+            <label className="inline-flex items-center gap-2.5 min-h-[42px] text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer shrink-0">
               <input
                 type="checkbox"
                 checked={rememberMe}
                 onChange={(e) => handleRememberMeToggle(e.target.checked)}
-                className="w-4 h-4 rounded border-slate-300 accent-indigo-600 cursor-pointer"
+                className="w-4 h-4 rounded border-slate-300 dark:border-slate-700 accent-indigo-600 cursor-pointer"
               />
               <span>{rememberMe ? 'Keep Signed In' : 'Session Only'}</span>
             </label>
           </div>
 
-          <div className="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
-            <p className="text-xs text-slate-500">
+          <div className="pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               {usesPasswordProvider
                 ? 'Request a Firebase password reset email anytime for your Primary account.'
                 : 'Google Sign-In manages password security directly through your Google account.'}
@@ -680,7 +700,7 @@ export const SettingsProfileView: React.FC<SettingsProfileViewProps> = ({
                   type="button"
                   disabled={sendingReset}
                   onClick={handleSendPasswordReset}
-                  className="inline-flex items-center justify-center gap-1.5 px-4 min-h-[42px] text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-xl transition-colors cursor-pointer disabled:opacity-60"
+                  className="inline-flex items-center justify-center gap-1.5 px-4 min-h-[42px] text-xs font-semibold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/80 rounded-xl transition-colors cursor-pointer disabled:opacity-60"
                 >
                   {sendingReset ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -693,7 +713,7 @@ export const SettingsProfileView: React.FC<SettingsProfileViewProps> = ({
               <button
                 type="button"
                 onClick={onSignOut}
-                className="inline-flex items-center justify-center gap-1.5 px-4 min-h-[42px] text-xs font-semibold text-red-700 bg-red-50 border border-red-200 hover:bg-red-100 rounded-xl transition-colors cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 px-4 min-h-[42px] text-xs font-semibold text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800/70 hover:bg-red-100 dark:hover:bg-red-900/60 rounded-xl transition-colors cursor-pointer"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 Sign Out
@@ -703,19 +723,19 @@ export const SettingsProfileView: React.FC<SettingsProfileViewProps> = ({
         </section>
 
         {/* Future SMS Multi-Factor Authentication Status */}
-        <section className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-3 shadow-xs">
+        <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 space-y-3 shadow-xs">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <Smartphone className="w-4 h-4 text-indigo-600" />
-              <h2 className="text-base font-semibold text-slate-900">
+              <Smartphone className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+              <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
                 SMS Multi-Factor Authentication (MFA)
               </h2>
             </div>
-            <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+            <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800">
               {smsMfaActive ? 'Enabled' : 'Disabled (Prepared)'}
             </span>
           </div>
-          <p className="text-xs text-slate-600 leading-relaxed">
+          <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
             {SMS_MFA_DISABLED_REASON}
           </p>
         </section>
@@ -727,10 +747,10 @@ export const SettingsProfileView: React.FC<SettingsProfileViewProps> = ({
   return (
     <div className="space-y-6 max-w-4xl">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
           Profile Settings
         </h1>
-        <p className="text-sm text-slate-600 mt-1">
+        <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
           Manage your D Hub Studios account identity, workspace preferences, and notifications.
         </p>
       </div>
@@ -738,14 +758,14 @@ export const SettingsProfileView: React.FC<SettingsProfileViewProps> = ({
       {renderTabsHeader()}
 
       {/* User Profile Card */}
-      <section className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-5 shadow-xs">
-        <div className="flex flex-col sm:flex-row sm:items-center gap-4 pb-5 border-b border-slate-200">
+      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 space-y-5 shadow-xs">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-4 pb-5 border-b border-slate-200 dark:border-slate-800">
           {user.photoURL ? (
             <img
               src={user.photoURL}
               alt={user.displayName || 'Account avatar'}
               referrerPolicy="no-referrer"
-              className="w-14 h-14 rounded-2xl object-cover border border-slate-200 shrink-0"
+              className="w-14 h-14 rounded-2xl object-cover border border-slate-200 dark:border-slate-800 shrink-0"
             />
           ) : (
             <div className="w-14 h-14 rounded-2xl bg-indigo-600 text-white flex items-center justify-center font-bold text-lg shrink-0">
@@ -754,19 +774,19 @@ export const SettingsProfileView: React.FC<SettingsProfileViewProps> = ({
           )}
 
           <div className="min-w-0 flex-1">
-            <h2 className="text-lg font-semibold text-slate-900 truncate">
+            <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100 truncate">
               {user.displayName || 'D Hub Workspace User'}
             </h2>
-            <p className="text-sm text-slate-600 truncate">
+            <p className="text-sm text-slate-600 dark:text-slate-400 truncate">
               {user.email}
             </p>
-            <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-slate-500">
-              <span className="inline-flex items-center gap-1 text-emerald-700 font-medium">
+            <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+              <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-300 font-medium">
                 <CheckCircle2 className="w-3.5 h-3.5" />
                 {user.emailVerified ? 'Verified Account' : 'Verification Pending'}
               </span>
               <span aria-hidden="true">·</span>
-              <span className="font-semibold text-indigo-700">
+              <span className="font-semibold text-indigo-700 dark:text-indigo-300">
                 {permissions.isAdmin ? 'Primary Administrator' : 'Workspace Member'}
               </span>
               {providers.length > 0 && (
@@ -784,12 +804,12 @@ export const SettingsProfileView: React.FC<SettingsProfileViewProps> = ({
             <div>
               <label
                 htmlFor="dhub-profile-name"
-                className="block text-xs font-semibold text-slate-700 mb-1.5"
+                className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
               >
                 Display Name
               </label>
               <div className="relative">
-                <UserIcon className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <UserIcon className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   id="dhub-profile-name"
                   type="text"
@@ -797,16 +817,16 @@ export const SettingsProfileView: React.FC<SettingsProfileViewProps> = ({
                   value={displayNameInput}
                   onChange={(e) => setDisplayNameInput(e.target.value)}
                   placeholder="Your display name"
-                  className="w-full min-h-[44px] pl-9 pr-3 py-2 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                  className="w-full min-h-[44px] pl-9 pr-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                 Account ID
               </label>
-              <div className="min-h-[44px] px-3.5 py-2.5 text-xs font-mono text-slate-600 bg-slate-50 border border-slate-200 rounded-xl flex items-center truncate">
+              <div className="min-h-[44px] px-3.5 py-2.5 text-xs font-mono text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 rounded-xl flex items-center truncate">
                 {user.uid}
               </div>
             </div>
@@ -827,19 +847,19 @@ export const SettingsProfileView: React.FC<SettingsProfileViewProps> = ({
 
       {/* Primary Administrator Application Settings (Firestore + Backend Enforced) */}
       {permissions.isAdmin && (
-        <section className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-5 shadow-xs">
-          <div className="flex items-start justify-between gap-3 pb-4 border-b border-slate-200">
+        <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 space-y-5 shadow-xs">
+          <div className="flex items-start justify-between gap-3 pb-4 border-b border-slate-200 dark:border-slate-800">
             <div>
-              <h2 className="text-base font-semibold text-slate-900 flex items-center gap-2">
-                <SlidersHorizontal className="w-4 h-4 text-indigo-600" />
+              <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                <SlidersHorizontal className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
                 Administrator Application Settings
               </h2>
-              <p className="text-xs text-slate-500 mt-1">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                 Protected by Firestore Security Rules and server-side administrator verification.
               </p>
             </div>
             {loadingAdminData && (
-              <Loader2 className="w-4 h-4 animate-spin text-indigo-600 shrink-0" />
+              <Loader2 className="w-4 h-4 animate-spin text-indigo-600 dark:text-indigo-400 shrink-0" />
             )}
           </div>
 
@@ -848,7 +868,7 @@ export const SettingsProfileView: React.FC<SettingsProfileViewProps> = ({
               <div>
                 <label
                   htmlFor="dhub-ws-name"
-                  className="block text-xs font-semibold text-slate-700 mb-1.5"
+                  className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
                 >
                   Workspace Display Title
                 </label>
@@ -863,14 +883,14 @@ export const SettingsProfileView: React.FC<SettingsProfileViewProps> = ({
                       workspaceName: e.target.value,
                     }))
                   }
-                  className="w-full min-h-[44px] px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                  className="w-full min-h-[44px] px-3.5 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="dhub-ws-landing"
-                  className="block text-xs font-semibold text-slate-700 mb-1.5"
+                  className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
                 >
                   Default Workspace View
                 </label>
@@ -884,7 +904,7 @@ export const SettingsProfileView: React.FC<SettingsProfileViewProps> = ({
                         .value as WorkspaceLandingSection,
                     }))
                   }
-                  className="w-full min-h-[44px] px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                  className="w-full min-h-[44px] px-3.5 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
                 >
                   <option value="dashboard">Overview Dashboard</option>
                   <option value="projects_all">All Projects</option>
@@ -895,20 +915,20 @@ export const SettingsProfileView: React.FC<SettingsProfileViewProps> = ({
             </div>
 
             {adminStatus && (
-              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 <div>
-                  <span className="text-slate-500">
+                  <span className="text-slate-500 dark:text-slate-400">
                     Primary Admin User ID:
                   </span>{' '}
-                  <span className="font-mono font-semibold text-slate-900">
+                  <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">
                     {adminStatus.primaryUsername}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-500">
+                  <span className="text-slate-500 dark:text-slate-400">
                     Firebase Project ID:
                   </span>{' '}
-                  <span className="font-mono font-semibold text-slate-900">
+                  <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">
                     {adminStatus.firebaseProjectId}
                   </span>
                 </div>
@@ -932,23 +952,43 @@ export const SettingsProfileView: React.FC<SettingsProfileViewProps> = ({
         </section>
       )}
 
-      {/* Notifications */}
-      <section className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-xs">
+      {/* Appearance */}
+      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xs">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h3 className="text-sm font-semibold text-slate-900">
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+              Appearance
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Choose between light and dark themes for your workspace.
+            </p>
+          </div>
+          <ThemeToggle
+            variant="segmented"
+            onChange={(next) =>
+              onSuccess(`Switched to ${next} theme.`)
+            }
+          />
+        </div>
+      </section>
+
+      {/* Notifications */}
+      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
               Notifications &amp; Deadline Alerts
             </h3>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               Configure browser alerts, daily summaries, and FCM reminders.
             </p>
           </div>
           <button
             type="button"
             onClick={onOpenNotifications}
-            className="inline-flex items-center justify-center gap-2 px-4 min-h-[42px] text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-xl transition-colors cursor-pointer self-start sm:self-auto"
+            className="inline-flex items-center justify-center gap-2 px-4 min-h-[42px] text-xs font-semibold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/80 rounded-xl transition-colors cursor-pointer self-start sm:self-auto"
           >
-            <Bell className="w-4 h-4 text-indigo-600" />
+            <Bell className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
             Manage Notifications
           </button>
         </div>

@@ -17,24 +17,24 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 const LOCAL_CONFETTI_PARTICLE_COUNT = 10;
 
 function getRingStrokeClass(status: ProjectStatus, isCompleted: boolean): string {
-  if (isCompleted || status === 'completed') return 'stroke-emerald-600';
+  if (isCompleted || status === 'completed') return 'stroke-emerald-600 dark:stroke-emerald-400';
   switch (status) {
     case 'in_progress':
-      return 'stroke-indigo-600';
+      return 'stroke-indigo-600 dark:stroke-indigo-400';
     case 'upcoming':
-      return 'stroke-amber-500';
+      return 'stroke-amber-500 dark:stroke-amber-400';
     case 'archived':
-      return 'stroke-violet-500';
+      return 'stroke-violet-500 dark:stroke-violet-400';
     case 'dropped':
     default:
-      return 'stroke-slate-400';
+      return 'stroke-slate-400 dark:stroke-slate-500';
   }
 }
 
 function getTrackStrokeClass(status: ProjectStatus, isCompleted: boolean): string {
-  if (isCompleted || status === 'completed') return 'stroke-emerald-100';
-  if (status === 'dropped') return 'stroke-slate-200';
-  return 'stroke-slate-100';
+  if (isCompleted || status === 'completed') return 'stroke-emerald-100 dark:stroke-emerald-900/60';
+  if (status === 'dropped') return 'stroke-slate-200 dark:stroke-slate-700';
+  return 'stroke-slate-100 dark:stroke-slate-800';
 }
 
 export const CircularMilestoneProgress: React.FC<
@@ -166,9 +166,11 @@ export const CircularMilestoneProgress: React.FC<
             cx="22"
             cy="22"
             r={RADIUS}
-            fill={isCompleted ? '#ecfdf5' : 'none'}
+            fill="none"
             strokeWidth="3.5"
-            className={`transition-colors duration-300 ${trackStrokeClass}`}
+            className={`transition-colors duration-300 ${
+              isCompleted ? 'fill-emerald-50 dark:fill-emerald-950/60' : ''
+            } ${trackStrokeClass}`}
           />
           <circle
             cx="22"
@@ -209,7 +211,7 @@ export const CircularMilestoneProgress: React.FC<
           </div>
         ) : (
           <span
-            className={`absolute inset-0 flex items-center justify-center font-mono tabular-nums font-semibold text-slate-700 leading-none select-none ${percentTextClass}`}
+            className={`absolute inset-0 flex items-center justify-center font-mono tabular-nums font-semibold text-slate-700 dark:text-slate-300 leading-none select-none ${percentTextClass}`}
           >
             {targetProgress}%
           </span>
@@ -218,15 +220,15 @@ export const CircularMilestoneProgress: React.FC<
 
       {showMilestoneLabel && (
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-medium text-slate-800 truncate">
+          <p className="text-xs font-medium text-slate-800 dark:text-slate-200 truncate">
             {cleanMilestone ||
               (isCompleted ? 'Milestone completed' : 'Progress')}
           </p>
           <p
             className={`text-[11px] font-mono tabular-nums truncate ${
               isCompleted
-                ? 'text-emerald-700 font-semibold'
-                : 'text-slate-500'
+                ? 'text-emerald-700 dark:text-emerald-300 font-semibold'
+                : 'text-slate-500 dark:text-slate-400'
             }`}
           >
             {isCompleted ? 'Completed · 100%' : `${targetProgress}% complete`}

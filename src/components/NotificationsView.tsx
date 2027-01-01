@@ -112,10 +112,10 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
             Notifications &amp; Alerts
           </h1>
-          <p className="text-sm text-slate-600 mt-1">
+          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
             Manage deadline reminders, daily activity summaries, and push notification delivery preferences.
           </p>
         </div>
@@ -123,22 +123,22 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
         <button
           type="button"
           onClick={onOpenPermissionsSettings}
-          className="inline-flex items-center gap-1.5 px-3.5 min-h-[40px] text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer self-start sm:self-auto"
+          className="inline-flex items-center gap-1.5 px-3.5 min-h-[40px] text-xs font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-colors cursor-pointer self-start sm:self-auto"
         >
-          <ShieldCheck className="w-3.5 h-3.5 text-indigo-600" />
+          <ShieldCheck className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
           Device Permissions
         </button>
       </div>
 
       {/* Browser / OS Notification Status Card */}
-      <section className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs space-y-4">
+      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-xs space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="flex items-start gap-3">
             <div
               className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${
                 isGranted
-                  ? 'bg-emerald-50 text-emerald-600 border border-emerald-200'
-                  : 'bg-slate-100 text-slate-600 border border-slate-200'
+                  ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/70'
+                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800'
               }`}
             >
               {isGranted ? (
@@ -148,7 +148,7 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
               )}
             </div>
             <div>
-              <h2 className="text-sm font-semibold text-slate-900">
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                 {isGranted
                   ? 'System Notifications Active'
                   : isDenied
@@ -157,7 +157,7 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
                       ? 'Notifications Unsupported on This Browser'
                       : 'Notifications Not Yet Enabled'}
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 {isGranted
                   ? 'Deadline alerts and daily summaries can be dispatched cleanly.'
                   : isDenied
@@ -183,9 +183,9 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
         </div>
 
         {/* Controls */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4 border-t border-slate-200">
-          <label className="flex items-center justify-between gap-3 p-3 rounded-lg border border-slate-200 bg-slate-50/70 cursor-pointer">
-            <span className="text-xs font-medium text-slate-700">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4 border-t border-slate-200 dark:border-slate-800">
+          <label className="flex items-center justify-between gap-3 p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/60 cursor-pointer">
+            <span className="text-xs font-medium text-slate-700 dark:text-slate-300">
               Enable Deadline Reminders
             </span>
             <input
@@ -198,8 +198,8 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
             />
           </label>
 
-          <label className="flex items-center justify-between gap-3 p-3 rounded-lg border border-slate-200 bg-slate-50/70 cursor-pointer">
-            <span className="text-xs font-medium text-slate-700">
+          <label className="flex items-center justify-between gap-3 p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/60 cursor-pointer">
+            <span className="text-xs font-medium text-slate-700 dark:text-slate-300">
               Daily Summary Digest
             </span>
             <input
@@ -212,8 +212,8 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
             />
           </label>
 
-          <div className="flex items-center justify-between gap-3 p-3 rounded-lg border border-slate-200 bg-slate-50/70">
-            <span className="text-xs font-medium text-slate-700">
+          <div className="flex items-center justify-between gap-3 p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/60">
+            <span className="text-xs font-medium text-slate-700 dark:text-slate-300">
               Alert Lead Window
             </span>
             <select
@@ -223,7 +223,7 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
                   deadlineWindowDays: Number(e.target.value) as DeadlineWindowDays,
                 })
               }
-              className="text-xs font-semibold text-slate-900 bg-white border border-slate-300 rounded-md px-2 py-1"
+              className="text-xs font-semibold text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-md px-2 py-1"
             >
               <option value={0}>Due today</option>
               <option value={3}>3 days</option>
@@ -236,17 +236,17 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
           <button
             type="button"
             onClick={() => void onSendDeadlineAlertNow()}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/80 rounded-lg cursor-pointer"
           >
-            <Send className="w-3.5 h-3.5 text-amber-600" />
+            <Send className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
             Test Deadline Alert
           </button>
           <button
             type="button"
             onClick={() => void onSendDailySummaryNow()}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-lg cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/80 rounded-lg cursor-pointer"
           >
-            <Activity className="w-3.5 h-3.5 text-indigo-600" />
+            <Activity className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
             Test Daily Summary
           </button>
         </div>
@@ -254,18 +254,18 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Active Deadline Alerts */}
-        <section className="bg-white border border-slate-200 rounded-xl shadow-xs flex flex-col">
-          <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-2">
+        <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xs flex flex-col">
+          <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <CalendarClock className="w-4 h-4 text-amber-600" />
-              <h2 className="text-base font-semibold text-slate-900">
+              <CalendarClock className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+              <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
                 Active Deadline Alerts ({deadlineAlerts.length})
               </h2>
             </div>
             <button
               type="button"
               onClick={onOpenCalendar}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:underline cursor-pointer"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
             >
               Calendar
               <ArrowRight className="w-3.5 h-3.5" />
@@ -273,14 +273,14 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
           </div>
 
           {deadlineAlerts.length === 0 ? (
-            <div className="p-8 text-center text-sm text-slate-500">
-              <CheckCircle2 className="w-6 h-6 text-emerald-600 mx-auto mb-2" />
+            <div className="p-8 text-center text-sm text-slate-500 dark:text-slate-400">
+              <CheckCircle2 className="w-6 h-6 text-emerald-600 dark:text-emerald-400 mx-auto mb-2" />
               {settings.deadlineWindowDays === 0
                 ? 'No deadlines due today or overdue.'
                 : `No deadlines within the next ${settings.deadlineWindowDays} days.`}
             </div>
           ) : (
-            <ul className="divide-y divide-slate-200">
+            <ul className="divide-y divide-slate-200 dark:divide-slate-800">
               {deadlineAlerts.map((alert) => {
                 const isOverdue = alert.kind === 'overdue';
                 return (
@@ -288,21 +288,21 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
                     <button
                       type="button"
                       onClick={() => onOpenProject(alert.project.id)}
-                      className="w-full text-left px-5 py-3.5 hover:bg-slate-50 transition-colors cursor-pointer flex items-center justify-between gap-3"
+                      className="w-full text-left px-5 py-3.5 hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-colors cursor-pointer flex items-center justify-between gap-3"
                     >
                       <div className="min-w-0">
-                        <p className="text-sm font-semibold text-slate-900 truncate">
+                        <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
                           {alert.project.title}
                         </p>
-                        <p className="text-xs text-slate-500 mt-0.5 font-mono tabular-nums">
+                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-mono tabular-nums">
                           Due {formatIsoDate(alert.project.expectedCompletionDate)}
                         </p>
                       </div>
                       <span
                         className={`text-xs font-semibold font-mono tabular-nums shrink-0 ${
                           isOverdue
-                            ? 'text-red-600 inline-flex items-center gap-1'
-                            : 'text-amber-700'
+                            ? 'text-red-600 dark:text-red-400 inline-flex items-center gap-1'
+                            : 'text-amber-700 dark:text-amber-300'
                         }`}
                       >
                         {isOverdue && <AlertTriangle className="w-3.5 h-3.5" />}
@@ -317,30 +317,30 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
         </section>
 
         {/* Daily Digest & Recent Feed */}
-        <section className="bg-white border border-slate-200 rounded-xl shadow-xs flex flex-col">
-          <div className="px-5 py-4 border-b border-slate-200">
-            <h2 className="text-base font-semibold text-slate-900">
+        <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xs flex flex-col">
+          <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+            <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
               Today&apos;s Summary &amp; Recent Dispatch Feed
             </h2>
           </div>
-          <div className="p-5 border-b border-slate-200 bg-slate-50/70">
-            <p className="text-xs font-semibold text-slate-900">
+          <div className="p-5 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/60">
+            <p className="text-xs font-semibold text-slate-900 dark:text-slate-100">
               {dailySummary.title}
             </p>
-            <p className="text-xs text-slate-600 mt-1">{dailySummary.body}</p>
+            <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">{dailySummary.body}</p>
           </div>
           {recentFeed.length === 0 ? (
-            <div className="p-8 text-center text-xs text-slate-500">
+            <div className="p-8 text-center text-xs text-slate-500 dark:text-slate-400">
               No local notifications dispatched during this session yet.
             </div>
           ) : (
-            <ul className="divide-y divide-slate-200">
+            <ul className="divide-y divide-slate-200 dark:divide-slate-800">
               {recentFeed.map((item) => (
                 <li key={item.id} className="px-5 py-3">
-                  <p className="text-xs font-semibold text-slate-900">
+                  <p className="text-xs font-semibold text-slate-900 dark:text-slate-100">
                     {item.title}
                   </p>
-                  <p className="text-xs text-slate-600 mt-0.5">{item.body}</p>
+                  <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">{item.body}</p>
                 </li>
               ))}
             </ul>

@@ -45,7 +45,7 @@ export const DHubLogo: React.FC<DHubLogoProps> = ({
           width="61"
           height="61"
           rx="14.5"
-          className="stroke-slate-700/60"
+          className="stroke-slate-700/60 dark:stroke-slate-600/80"
           strokeWidth="1.5"
         />
         {/* Architectural D monogram */}
@@ -67,15 +67,15 @@ export const DHubLogo: React.FC<DHubLogoProps> = ({
 
       {showWordmark && (
         <div className="min-w-0 flex-1">
-          <span className="block text-sm sm:text-base font-bold tracking-tight text-slate-900 leading-tight whitespace-nowrap truncate">
+          <span className="block text-sm sm:text-base font-bold tracking-tight text-slate-900 dark:text-slate-100 leading-tight whitespace-nowrap truncate">
             {wordmark}
           </span>
           {subtitle && (
             <span
               className={
                 wrapSubtitle
-                  ? 'block text-[11px] font-medium text-slate-500 leading-snug whitespace-normal break-words'
-                  : 'block text-[11px] text-slate-500 truncate'
+                  ? 'block text-[11px] font-medium text-slate-500 dark:text-slate-400 leading-snug whitespace-normal break-words'
+                  : 'block text-[11px] text-slate-500 dark:text-slate-400 truncate'
               }
             >
               {subtitle}

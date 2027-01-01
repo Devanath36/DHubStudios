@@ -256,7 +256,8 @@ service cloud.firestore {
         && data.fileKey is string && data.fileKey.size() <= 300
         && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 255
         && data.mimeType is string && data.mimeType.size() >= 1 && data.mimeType.size() <= 150
-        && data.fileSize is int && data.fileSize >= 1 && data.fileSize <= 10485760
+        && data.fileSize is int && data.fileSize >= 1 && data.fileSize <= 107374182400
+        && (data.storageBackend == 'firebase_storage' || data.fileSize <= 4194304)
         && data.chunkCount is int && data.chunkCount >= 0 && data.chunkCount <= 10
         && data.createdAt is timestamp;
     }

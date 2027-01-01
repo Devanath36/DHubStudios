@@ -65,12 +65,12 @@ export const ProjectOverviewWidget: React.FC<ProjectOverviewWidgetProps> = ({
   return (
     <section
       aria-label="Project Overview"
-      className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs"
+      className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-xs"
     >
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-4 border-b border-slate-200">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-4 border-b border-slate-200 dark:border-slate-800">
         <div className="flex items-center gap-2 min-w-0">
-          <Layers className="w-4 h-4 text-indigo-600 shrink-0" />
-          <h2 className="text-base font-semibold text-slate-900">
+          <Layers className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
+          <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
             Project Overview
           </h2>
         </div>
@@ -78,7 +78,7 @@ export const ProjectOverviewWidget: React.FC<ProjectOverviewWidgetProps> = ({
         <div
           aria-label={`Work-in-Progress status: ${hasWorkInProgress ? 'Active' : 'Idle'}`}
           className={`inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap shrink-0 ${
-            hasWorkInProgress ? 'text-blue-700' : 'text-slate-500'
+            hasWorkInProgress ? 'text-blue-700 dark:text-blue-300' : 'text-slate-500 dark:text-slate-400'
           }`}
         >
           <Clock className="w-3.5 h-3.5 shrink-0" />
@@ -92,24 +92,24 @@ export const ProjectOverviewWidget: React.FC<ProjectOverviewWidgetProps> = ({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-200 pt-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:divide-slate-800 pt-4">
         {/* Metric 1: Total Active Projects */}
         <button
           type="button"
           onClick={() => onNavigate('projects_in_progress')}
-          className="text-left pb-4 md:pb-0 md:pr-5 hover:bg-slate-50/70 rounded-lg transition-colors cursor-pointer group"
+          className="text-left pb-4 md:pb-0 md:pr-5 hover:bg-slate-50/70 dark:hover:bg-slate-800/80 rounded-lg transition-colors cursor-pointer group"
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-slate-500 inline-flex items-center gap-1.5">
-              <FolderKanban className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400 inline-flex items-center gap-1.5">
+              <FolderKanban className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
               Active Projects
             </span>
-            <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-indigo-600 transition-colors shrink-0" />
+            <ArrowRight className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors shrink-0" />
           </div>
-          <p className="mt-2 text-2xl font-bold font-mono tabular-nums text-blue-700">
+          <p className="mt-2 text-2xl font-bold font-mono tabular-nums text-blue-700 dark:text-blue-300">
             {activeProjects.length}
           </p>
-          <p className="mt-1 text-xs text-slate-500 truncate">
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 truncate">
             {hasWorkInProgress
               ? `${avgProgress}% average build progress`
               : 'No active builds currently running'}
@@ -124,25 +124,25 @@ export const ProjectOverviewWidget: React.FC<ProjectOverviewWidgetProps> = ({
               ? onSelectProject(nextDeadline.project.id)
               : onNavigate('calendar')
           }
-          className="text-left py-4 md:py-0 md:px-5 hover:bg-slate-50/70 rounded-lg transition-colors cursor-pointer group"
+          className="text-left py-4 md:py-0 md:px-5 hover:bg-slate-50/70 dark:hover:bg-slate-800/80 rounded-lg transition-colors cursor-pointer group"
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-slate-500 inline-flex items-center gap-1.5">
-              <CalendarClock className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400 inline-flex items-center gap-1.5">
+              <CalendarClock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
               Deadlines Within 7 Days
             </span>
-            <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-indigo-600 transition-colors shrink-0" />
+            <ArrowRight className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors shrink-0" />
           </div>
           <p
             className={`mt-2 text-2xl font-bold font-mono tabular-nums ${
               deadlinesWithin7Days.length > 0
-                ? 'text-amber-700'
-                : 'text-slate-900'
+                ? 'text-amber-700 dark:text-amber-300'
+                : 'text-slate-900 dark:text-slate-100'
             }`}
           >
             {deadlinesWithin7Days.length}
           </p>
-          <p className="mt-1 text-xs text-slate-500 truncate">
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 truncate">
             {nextDeadline
               ? `Next: ${nextDeadline.project.title} (${
                   nextDeadline.daysLeft === 0
@@ -163,25 +163,25 @@ export const ProjectOverviewWidget: React.FC<ProjectOverviewWidgetProps> = ({
               ? onSelectProject(leadActiveProject.id)
               : onNavigate('projects_in_progress')
           }
-          className="text-left pt-4 md:pt-0 md:pl-5 hover:bg-slate-50/70 rounded-lg transition-colors cursor-pointer group"
+          className="text-left pt-4 md:pt-0 md:pl-5 hover:bg-slate-50/70 dark:hover:bg-slate-800/80 rounded-lg transition-colors cursor-pointer group"
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-slate-500 inline-flex items-center gap-1.5">
-              <Clock className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400 inline-flex items-center gap-1.5">
+              <Clock className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />
               Work-in-Progress Status
             </span>
-            <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-indigo-600 transition-colors shrink-0" />
+            <ArrowRight className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors shrink-0" />
           </div>
           <div className="mt-2 flex items-center gap-2 min-w-0">
             <span
               className={`text-lg sm:text-xl font-bold tracking-tight truncate ${
-                hasWorkInProgress ? 'text-blue-700' : 'text-slate-700'
+                hasWorkInProgress ? 'text-blue-700 dark:text-blue-300' : 'text-slate-700 dark:text-slate-300'
               }`}
             >
               {hasWorkInProgress ? 'Work-in-Progress' : 'No Active WIP'}
             </span>
           </div>
-          <p className="mt-1 text-xs text-slate-500 truncate">
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 truncate">
             {leadActiveProject
               ? `Current focus: ${leadActiveProject.title} (${getDisplayProgress(leadActiveProject)}%)`
               : 'Start or resume a project to activate WIP'}
