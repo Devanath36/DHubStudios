@@ -252,7 +252,7 @@ export function parseAnimationJsonText(text: string): StudioAnimationExportPaylo
     typeof parsed.duration !== 'number' ||
     !Array.isArray(parsed.objectKeyframes)
   ) {
-    throw new Error('Invalid DH Studio animation JSON file.');
+    throw new Error('Invalid D Hub Studio animation JSON file.');
   }
   return {
     format: 'dhub-studio-animation-v1',

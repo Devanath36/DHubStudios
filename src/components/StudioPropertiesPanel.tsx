@@ -442,10 +442,10 @@ export const StudioPropertiesPanel: React.FC<StudioPropertiesPanelProps> = ({
               </label>
             </div>
 
-            {/* Link to DH Studio project */}
+            {/* Link to D Hub Studio project */}
             <div className="space-y-1.5 pt-2 border-t border-slate-200 dark:border-slate-800">
               <label className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Linked DH Studio Project
+                Linked D Hub Studio Project
               </label>
               <select
                 value={relatedProjectId}

@@ -1099,7 +1099,7 @@ function DevTrackWorkspace() {
             count: trashItems.length,
             icon: Trash2,
           },
-          { id: 'settings_about', label: 'About DH Studio', icon: Info },
+          { id: 'settings_about', label: 'About D Hub Studio', icon: Info },
         ],
       },
     ],

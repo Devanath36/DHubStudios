@@ -42,7 +42,7 @@ export interface StartupStepDefinition {
  * Exact 8 sequential Stage 3 initialization messages.
  */
 export const CINEMATIC_INIT_MESSAGES = [
-  'Launching DH Studio...',
+  'Launching D Hub Studio...',
   'Initializing Application...',
   'Initializing Core Systems...',
   'Preparing Workspace...',
@@ -351,7 +351,7 @@ export function isInitStepGateSatisfied(
   }
 ): boolean {
   const { allLoaded } = countResolvedDataSources(checks.dataSources);
-  if (messageIndex <= 0) return true; // Launching DH Studio...
+  if (messageIndex <= 0) return true; // Launching D Hub Studio...
   if (messageIndex === 1) return checks.configValid; // Initializing Application...
   if (messageIndex === 2) return checks.servicesInitialized; // Initializing Core Systems...
   if (messageIndex === 3) return checks.storageReady; // Preparing Workspace...

@@ -1,10 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AlertCircle, RefreshCw, RotateCw, WifiOff } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
-import {
-  DHUB_BRAND_NAME,
-  DHUB_COPYRIGHT_TEXT,
-} from './FooterCopyright';
+import { DHUB_COPYRIGHT_TEXT } from './FooterCopyright';
 import { DHubLogo } from './DHubLogo';
 import {
   CINEMATIC_INIT_MESSAGES,
@@ -329,7 +326,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
       role={isError ? 'alertdialog' : 'status'}
       aria-live="polite"
       aria-busy={!isError && !isTransitioning}
-      aria-label="Launching DH Studio"
+      aria-label="Launching D Hub Studio"
     >
       {/* Full-viewport dark cinematic atmosphere with volumetric emerald & white glow */}
       <div
@@ -473,7 +470,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
                 loop
                 playsInline
                 preload="auto"
-                aria-label="DH Studio animated logo"
+                aria-label="D Hub Studio animated logo"
                 onError={() => setVideoError(true)}
                 className="w-full h-full object-contain pointer-events-none"
                 style={{
@@ -491,7 +488,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
           </motion.div>
         </div>
 
-        {/* Final Branding Lockup: DH STUDIO / INNOVATE */}
+        {/* Final Branding Lockup: D HUB STUDIO / INNOVATE */}
         <motion.div
           initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }}
           animate={
@@ -509,7 +506,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
           className="dhub-splash-lockup relative z-10 mt-3 sm:mt-4 md:mt-5 flex flex-col items-center"
         >
           <h1 className="dhub-splash-brand-title font-bold tracking-[0.24em] pl-[0.24em] text-white uppercase leading-tight drop-shadow-[0_0_24px_rgba(255,255,255,0.22)]">
-            DH Studio
+            D Hub Studio
           </h1>
 
           {/* Single-word glowing green & white futuristic tagline with fade-in + light sweep */}
@@ -729,7 +726,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
         className="relative z-10 pt-2 text-center shrink-0"
       >
         <p className="text-[11px] font-medium tracking-[0.02em] text-slate-500">
-          {DHUB_COPYRIGHT_TEXT} {DHUB_BRAND_NAME}
+          {DHUB_COPYRIGHT_TEXT}
         </p>
       </motion.footer>
     </motion.div>

@@ -669,7 +669,7 @@ export const StudioView: React.FC<StudioViewProps> = ({
         onSuccess('Captured PNG render snapshot.');
       } else if (kind === 'attach_glb') {
         if (!relatedProjectId) {
-          onError('Select a Linked DH Studio Project in the Scene tab first.');
+          onError('Select a Linked D Hub Studio Project in the Scene tab first.');
           setRightOpen(true);
           return;
         }

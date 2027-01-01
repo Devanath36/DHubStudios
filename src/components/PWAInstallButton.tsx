@@ -54,7 +54,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
           <div className="flex items-center gap-2.5">
             <img
               src="/pwa-192x192.png"
-              alt="DH Studio app icon"
+              alt="D Hub Studio app icon"
               className="w-10 h-10 rounded-xl border border-slate-200 dark:border-slate-800 shrink-0"
             />
             <div>
@@ -63,8 +63,8 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
                 className="text-base font-bold text-slate-900 dark:text-slate-100"
               >
                 {isIOS
-                  ? 'Install DH Studio on iPhone / iPad'
-                  : 'Install DH Studio App'}
+                  ? 'Install D Hub Studio on iPhone / iPad'
+                  : 'Install D Hub Studio App'}
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 {isIOS
@@ -90,7 +90,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
                 1
               </span>
               <span>
-                Open DH Studio in <strong>Safari</strong> and tap the{' '}
+                Open D Hub Studio in <strong>Safari</strong> and tap the{' '}
                 <strong className="inline-flex items-center gap-1">
                   <Share className="w-3.5 h-3.5 inline text-indigo-600 dark:text-indigo-400" /> Share
                 </strong>{' '}
@@ -102,7 +102,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
                 2
               </span>
               <span>
-                Scroll down and tap <strong>Add to Home Screen</strong>, then confirm <strong>DH Studio</strong>.
+                Scroll down and tap <strong>Add to Home Screen</strong>, then confirm <strong>D Hub Studio</strong>.
               </span>
             </li>
           </ol>
@@ -114,7 +114,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
                   Embedded Preview Detected
                 </p>
                 <p className="text-indigo-900 dark:text-indigo-100 leading-relaxed">
-                  Browsers block native PWA install prompts inside embedded frames. Open DH Studio in its own HTTPS tab to install directly.
+                  Browsers block native PWA install prompts inside embedded frames. Open D Hub Studio in its own HTTPS tab to install directly.
                 </p>
                 <a
                   href={standaloneUrl}
@@ -154,7 +154,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
                   <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
                     In Chrome or Edge, click the{' '}
                     <strong>Install icon</strong> in the address bar (or menu
-                    &rarr; <strong>Save and share / Apps &rarr; Install DH Studio</strong>).
+                    &rarr; <strong>Save and share / Apps &rarr; Install D Hub Studio</strong>).
                     On macOS Safari 17+, choose{' '}
                     <strong>File &rarr; Add to Dock</strong>.
                   </p>
@@ -183,13 +183,13 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
             <div className="flex items-start gap-3">
               <img
                 src="/pwa-192x192.png"
-                alt="DH Studio application icon"
+                alt="D Hub Studio application icon"
                 className="w-11 h-11 rounded-xl border border-slate-200 dark:border-slate-800 shrink-0"
               />
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
-                    Install DH Studio App
+                    Install D Hub Studio App
                   </h2>
                   {isInstalled ? (
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-semibold rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/70">
@@ -203,7 +203,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
                   ) : null}
                 </div>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  Install DH Studio as a standalone mobile or desktop app with offline asset caching and direct home-screen launch.
+                  Install D Hub Studio as a standalone mobile or desktop app with offline asset caching and direct home-screen launch.
                 </p>
               </div>
             </div>
@@ -264,7 +264,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
             <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800">
               <p className="text-slate-500 dark:text-slate-400">App Identity</p>
               <p className="font-semibold text-slate-900 dark:text-slate-100 mt-0.5">
-                DH Studio · Standalone
+                D Hub Studio · Standalone
               </p>
             </div>
             <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800">
@@ -296,7 +296,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
           {!isInstalled && !isInstallable && !isIOS && (
             <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
               {isInIframe
-                ? 'Browsers disable the native Install App prompt inside embedded preview frames. Open DH Studio directly in its own HTTPS browser tab to trigger Android, Windows, or macOS installation.'
+                ? 'Browsers disable the native Install App prompt inside embedded preview frames. Open D Hub Studio directly in its own HTTPS browser tab to trigger Android, Windows, or macOS installation.'
                 : 'If your browser install prompt does not appear automatically (such as Safari on macOS or Firefox), open your browser menu or click "View Install Steps" above for platform-specific instructions.'}
             </p>
           )}
@@ -317,8 +317,8 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
         type="button"
         disabled={installing}
         onClick={() => void install()}
-        title="Install DH Studio App"
-        aria-label="Install DH Studio App"
+        title="Install D Hub Studio App"
+        aria-label="Install D Hub Studio App"
         className={
           variant === 'compact'
             ? `inline-flex items-center justify-center gap-1.5 min-w-[38px] px-2 sm:px-2.5 min-h-[38px] text-xs font-semibold text-[#00734F] dark:text-[#00D995] bg-[#00D995]/10 border border-[#00D995]/25 hover:bg-[#00D995]/15 rounded-xl transition-colors cursor-pointer whitespace-nowrap disabled:opacity-60 ${className}`
@@ -342,8 +342,8 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
       <button
         type="button"
         onClick={() => setShowGuideModal(true)}
-        title={isIOS ? 'Install DH Studio on iPhone / iPad' : 'Install DH Studio App'}
-        aria-label={isIOS ? 'Install DH Studio on iPhone / iPad' : 'Install DH Studio App'}
+        title={isIOS ? 'Install D Hub Studio on iPhone / iPad' : 'Install D Hub Studio App'}
+        aria-label={isIOS ? 'Install D Hub Studio on iPhone / iPad' : 'Install D Hub Studio App'}
         className={
           variant === 'compact'
             ? `inline-flex items-center justify-center gap-1.5 min-w-[38px] px-2 sm:px-2.5 min-h-[38px] text-xs font-semibold text-slate-700 dark:text-[#F5F7F6] bg-white dark:bg-[#101613] border border-slate-200 dark:border-white/[0.1] hover:bg-slate-50 dark:hover:border-[#00D995]/40 rounded-xl transition-colors cursor-pointer whitespace-nowrap ${className}`

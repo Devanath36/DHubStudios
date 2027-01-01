@@ -94,7 +94,7 @@ export interface StudioSceneObject {
   scale: Vec3Tuple;
   material: StudioMaterialConfig;
   keyframes: StudioKeyframe[];
-  /** Optional link to DH Studio attachment if imported from project resources */
+  /** Optional link to D Hub Studio attachment if imported from project resources */
   attachmentId?: string;
   sourceFileName?: string;
   sourceFormat?: 'glb' | 'gltf' | 'obj' | 'stl' | 'fbx';

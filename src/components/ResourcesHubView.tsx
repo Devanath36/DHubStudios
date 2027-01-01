@@ -97,7 +97,7 @@ const MODE_COPY: Record<
   downloads: {
     title: 'Downloads',
     subtitle:
-      'Quick download center for every file, archive, PDF, and creative asset in DH Studio.',
+      'Quick download center for every file, archive, PDF, and creative asset in D Hub Studio.',
     emptyTitle: 'Nothing ready to download',
     emptyBody:
       'Upload files to any project or idea and they will appear here for instant retrieval.',

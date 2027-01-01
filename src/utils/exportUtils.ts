@@ -45,7 +45,7 @@ export function formatProjectReportFilename(projectTitle: string): string {
     .replace(/^_+|_+$/g, '')
     .slice(0, 64);
   const namePart = cleaned || 'Project';
-  return `DevTrack_${namePart}_Project_Report.pdf`;
+  return `D_Hub_Studio_${namePart}_Project_Report.pdf`;
 }
 
 export function exportProjectsCsv(projects: Project[]): void {
@@ -97,7 +97,7 @@ export function exportProjectsCsv(projects: Project[]): void {
 
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
   const datePart = new Date().toISOString().slice(0, 10);
-  triggerBlobDownload(blob, `devtrack-projects-${datePart}.csv`);
+  triggerBlobDownload(blob, `d-hub-studio-projects-${datePart}.csv`);
 }
 
 export function exportIdeasCsv(ideas: Idea[]): void {
@@ -137,7 +137,7 @@ export function exportIdeasCsv(ideas: Idea[]): void {
 
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
   const datePart = new Date().toISOString().slice(0, 10);
-  triggerBlobDownload(blob, `devtrack-ideas-${datePart}.csv`);
+  triggerBlobDownload(blob, `d-hub-studio-ideas-${datePart}.csv`);
 }
 
 export function exportWorkspaceBackupJson(params: {
@@ -154,7 +154,7 @@ export function exportWorkspaceBackupJson(params: {
   const bookmarks = params.bookmarks ?? [];
 
   const payload = {
-    app: 'DevTrack – Personal Project & Ideas Hub',
+    app: 'D Hub Studio – INNOVATE',
     backupVersion: '2.0',
     exportedAt: new Date().toISOString(),
     counts: {
@@ -210,7 +210,7 @@ export function exportWorkspaceBackupJson(params: {
   const json = JSON.stringify(payload, null, 2);
   const blob = new Blob([json], { type: 'application/json;charset=utf-8;' });
   const datePart = new Date().toISOString().slice(0, 10);
-  triggerBlobDownload(blob, `devtrack-backup-${datePart}.json`);
+  triggerBlobDownload(blob, `d-hub-studio-backup-${datePart}.json`);
 }
 
 // ============================================================================
@@ -383,13 +383,13 @@ function drawDevTrackLogo(
     cmds.push(
       `${(x + s * 0.39).toFixed(2)} ${(y + s * 0.52).toFixed(2)} ${(s * 0.14).toFixed(2)} ${(s * 0.055).toFixed(2)} re f`
     );
-    // Subtle DEVTRACK label beneath centered watermark
+    // Subtle D HUB STUDIO label beneath centered watermark
     cmds.push(`${PALETTE.navy} rg`);
     cmds.push(
-      `BT /F2 26 Tf ${(x + s * 0.5 - 73).toFixed(2)} ${(y - 34).toFixed(2)} Td (D E V T R A C K) Tj ET`
+      `BT /F2 22 Tf ${(x + s * 0.5 - 78).toFixed(2)} ${(y - 34).toFixed(2)} Td (D HUB STUDIO) Tj ET`
     );
     cmds.push(
-      `BT /F1 9.5 Tf ${(x + s * 0.5 - 69).toFixed(2)} ${(y - 50).toFixed(2)} Td (PROJECT ARCHITECTURE & REPORT) Tj ET`
+      `BT /F1 9.5 Tf ${(x + s * 0.5 - 28).toFixed(2)} ${(y - 50).toFixed(2)} Td (INNOVATE) Tj ET`
     );
     cmds.push('/GS_FULL gs');
     cmds.push('Q');
@@ -479,7 +479,7 @@ export function buildProjectReportPdfBytes(
       drawDevTrackLogo(curPage.commands, MARGIN_L, bannerY + 16, 32, 'header');
 
       curPage.commands.push(
-        `BT ${PALETTE.white} rg /F2 13.5 Tf ${(MARGIN_L + 42).toFixed(2)} ${(bannerY + 34).toFixed(2)} Td (DEVTRACK) Tj ET`
+        `BT ${PALETTE.white} rg /F2 13.5 Tf ${(MARGIN_L + 42).toFixed(2)} ${(bannerY + 34).toFixed(2)} Td (D HUB STUDIO) Tj ET`
       );
       curPage.commands.push(
         `BT 0.749 0.827 0.898 rg /F1 8.5 Tf ${(MARGIN_L + 42).toFixed(2)} ${(bannerY + 20).toFixed(2)} Td (TECHNICAL PROJECT REPORT) Tj ET`
@@ -502,7 +502,7 @@ export function buildProjectReportPdfBytes(
       const hdrY = A4_H - 42;
       drawDevTrackLogo(curPage.commands, MARGIN_L, hdrY + 4, 15, 'header');
       curPage.commands.push(
-        `BT ${PALETTE.navy} rg /F2 8.5 Tf ${(MARGIN_L + 22).toFixed(2)} ${(hdrY + 8).toFixed(2)} Td (DEVTRACK PROJECT REPORT) Tj ET`
+        `BT ${PALETTE.navy} rg /F2 8.5 Tf ${(MARGIN_L + 22).toFixed(2)} ${(hdrY + 8).toFixed(2)} Td (D HUB STUDIO PROJECT REPORT) Tj ET`
       );
       const rightHdr = toAsciiSafe(shortTitle);
       const rightHdrW = approxTextWidth(rightHdr, 8.5, 'F1');
@@ -1168,7 +1168,7 @@ export function buildProjectReportPdfBytes(
     page.commands.push(
       `${PALETTE.border} rg ${MARGIN_L} 42 ${CONTENT_W.toFixed(2)} 0.75 re f`
     );
-    const leftFooter = `DevTrack · Personal Project & Ideas Hub · ${toAsciiSafe(exportDateStr)}`;
+    const leftFooter = `D Hub Studio · INNOVATE · ${toAsciiSafe(exportDateStr)}`;
     page.commands.push(
       `BT ${PALETTE.muted} rg /F1 8 Tf ${MARGIN_L} 28 Td (${escapePdfString(leftFooter)}) Tj ET`
     );
@@ -1401,7 +1401,7 @@ export function exportAnalyticsReportCsv(input: AnalyticsExportInput): void {
   const datePart = nowIso.slice(0, 10);
 
   const rows: unknown[][] = [
-    ['DH Studio - Reports & Analytics Export'],
+    ['D Hub Studio - Reports & Analytics Export'],
     ['Generated At', nowIso],
     [],
     ['SUMMARY METRICS', 'VALUE', 'DETAILS'],
@@ -1451,7 +1451,7 @@ export function exportAnalyticsReportCsv(input: AnalyticsExportInput): void {
     .join('\r\n');
 
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-  triggerBlobDownload(blob, `dhub-studios-analytics-report-${datePart}.csv`);
+  triggerBlobDownload(blob, `d-hub-studio-analytics-report-${datePart}.csv`);
 }
 
 function drawDHubWatermark(
@@ -1491,10 +1491,10 @@ function drawDHubWatermark(
   );
   cmds.push(`${PALETTE.navy} rg`);
   cmds.push(
-    `BT /F2 22 Tf ${(x + s * 0.5 - 82).toFixed(2)} ${(y - 30).toFixed(2)} Td (D H U B  S T U D I O S) Tj ET`
+    `BT /F2 22 Tf ${(x + s * 0.5 - 78).toFixed(2)} ${(y - 30).toFixed(2)} Td (D HUB STUDIO) Tj ET`
   );
   cmds.push(
-    `BT /F1 9 Tf ${(x + s * 0.5 - 64).toFixed(2)} ${(y - 45).toFixed(2)} Td (REPORTS & ANALYTICS SUMMARY) Tj ET`
+    `BT /F1 9.5 Tf ${(x + s * 0.5 - 28).toFixed(2)} ${(y - 45).toFixed(2)} Td (INNOVATE) Tj ET`
   );
   cmds.push('/GS_FULL gs');
   cmds.push('Q');
@@ -1550,7 +1550,7 @@ export function buildAnalyticsReportPdfBytes(
         `${PALETTE.teal} rg 0 ${(bannerY - 3).toFixed(2)} ${A4_W.toFixed(2)} 3.00 re f`
       );
       drawDevTrackLogo(curPage.commands, MARGIN_L, bannerY + 17, 32, 'header');
-      drawTextLine('D HUB STUDIOS', MARGIN_L + 42, bannerY + 35, 13.5, 'F2', PALETTE.white);
+      drawTextLine('D HUB STUDIO', MARGIN_L + 42, bannerY + 35, 13.5, 'F2', PALETTE.white);
       drawTextLine('REPORTS & ANALYTICS REPORT', MARGIN_L + 42, bannerY + 21, 8.5, 'F1', '0.749 0.827 0.898');
 
       const dateLabel = `Generated ${toAsciiSafe(exportDateStr)}`;
@@ -1565,7 +1565,7 @@ export function buildAnalyticsReportPdfBytes(
     } else {
       const hdrY = A4_H - 42;
       drawDevTrackLogo(curPage.commands, MARGIN_L, hdrY + 4, 15, 'header');
-      drawTextLine('D HUB STUDIOS ANALYTICS REPORT', MARGIN_L + 22, hdrY + 8, 8.5, 'F2', PALETTE.navy);
+      drawTextLine('D HUB STUDIO ANALYTICS REPORT', MARGIN_L + 22, hdrY + 8, 8.5, 'F2', PALETTE.navy);
       const rightW = approxTextWidth(exportDateStr, 8.5, 'F1');
       drawTextLine(exportDateStr, A4_W - MARGIN_R - rightW, hdrY + 8, 8.5, 'F1', PALETTE.muted);
       curPage.commands.push(`${PALETTE.teal} rg ${MARGIN_L} ${hdrY.toFixed(2)} 68 1.50 re f`);
@@ -1789,7 +1789,7 @@ export function buildAnalyticsReportPdfBytes(
     page.commands.push(
       `${PALETTE.border} rg ${MARGIN_L} 42 ${CONTENT_W.toFixed(2)} 0.75 re f`
     );
-    const leftFooter = `DH Studio - Reports & Analytics Summary - ${toAsciiSafe(exportDateStr)}`;
+    const leftFooter = `D Hub Studio - Reports & Analytics Summary - ${toAsciiSafe(exportDateStr)}`;
     page.commands.push(
       `BT ${PALETTE.muted} rg /F1 8 Tf ${MARGIN_L} 28 Td (${escapePdfString(leftFooter)}) Tj ET`
     );
@@ -1855,6 +1855,6 @@ export function exportAnalyticsReportPdf(input: AnalyticsExportInput): void {
   ) as ArrayBuffer;
   const blob = new Blob([arrayBuf], { type: 'application/pdf' });
   const datePart = new Date().toISOString().slice(0, 10);
-  triggerBlobDownload(blob, `dhub-studios-analytics-report-${datePart}.pdf`);
+  triggerBlobDownload(blob, `d-hub-studio-analytics-report-${datePart}.pdf`);
 }
 

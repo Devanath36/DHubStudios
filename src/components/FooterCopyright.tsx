@@ -6,11 +6,11 @@ interface FooterCopyrightProps {
   className?: string;
 }
 
-export const DHUB_BRAND_NAME = 'DH Studio';
+export const DHUB_BRAND_NAME = 'D Hub Studio';
 export const DHUB_BRAND_CREDIT = 'Personal Technology Workspace';
 export const DHUB_TAGLINE = 'INNOVATE';
 export const DHUB_INNOVATION_LINE = 'Projects · Knowledge · Innovation';
-export const DHUB_COPYRIGHT_TEXT = '© 2027 DH Studio. All Rights Reserved.';
+export const DHUB_COPYRIGHT_TEXT = '© 2027 D Hub Studio. All Rights Reserved.';
 
 export const FooterCopyright: React.FC<FooterCopyrightProps> = ({
   variant = 'workspace',

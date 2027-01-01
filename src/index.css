@@ -5,7 +5,7 @@
   --font-sans: "Manrope", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* DH Studio Emerald & Aqua Design System Tokens */
+  /* D Hub Studio Emerald & Aqua Design System Tokens */
   --color-dh-bg: #080b0a;
   --color-dh-bg-secondary: #101613;
   --color-dh-card: #141d19;
@@ -69,7 +69,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* DH Studio Glassmorphism & Surface Utilities */
+/* D Hub Studio Glassmorphism & Surface Utilities */
 .dh-glass {
   background: rgba(255, 255, 255, 0.78);
   backdrop-filter: blur(18px);
@@ -125,7 +125,7 @@
     radial-gradient(ellipse 42% 30% at 8% 82%, rgba(0, 217, 149, 0.045) 0%, transparent 60%);
 }
 
-/* Subtle custom scrollbars matching DH Studio palette */
+/* Subtle custom scrollbars matching D Hub Studio palette */
 * {
   scrollbar-width: thin;
   scrollbar-color: rgba(146, 158, 152, 0.32) transparent;

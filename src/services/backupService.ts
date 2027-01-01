@@ -80,7 +80,7 @@ export function parseAndValidateBackupJson(
   }
 
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-    throw new Error('Backup JSON must be a valid DevTrack backup object.');
+    throw new Error('Backup JSON must be a valid D Hub Studio backup object.');
   }
 
   const obj = parsed as Record<string, unknown>;
@@ -93,7 +93,7 @@ export function parseAndValidateBackupJson(
 
   if (!hasAnyArray) {
     throw new Error(
-      'This JSON file does not contain any DevTrack collections (projects, ideas, technologies, personalNotes, or bookmarks).'
+      'This JSON file does not contain any D Hub Studio collections (projects, ideas, technologies, personalNotes, or bookmarks).'
     );
   }
 

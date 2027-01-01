@@ -390,7 +390,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
             <div className="min-w-0">
               <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-[#F5F7F6]">
-                Welcome to DH Studio
+                Welcome to D Hub Studio
               </h1>
               <p className="text-sm sm:text-[15px] text-slate-600 dark:text-[#929E98] mt-1.5 max-w-xl">
                 Your personal workspace for projects, ideas and innovation.
@@ -548,7 +548,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 No projects yet
               </p>
               <p className="text-xs text-slate-500 dark:text-[#929E98] mt-1 max-w-xs">
-                Create your first DH Studio project to track progress, tech stack, and resources.
+                Create your first D Hub Studio project to track progress, tech stack, and resources.
               </p>
             </div>
           ) : (

@@ -318,7 +318,7 @@ export const StudioAssetPanel: React.FC<StudioAssetPanelProps> = ({
               </p>
               {project3DAttachments.length === 0 ? (
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 p-2.5 rounded-lg border border-dashed border-slate-200 dark:border-slate-700">
-                  Attach GLB, GLTF, OBJ, STL, or FBX files to any DH Studio project to load them here.
+                  Attach GLB, GLTF, OBJ, STL, or FBX files to any D Hub Studio project to load them here.
                 </p>
               ) : (
                 <div className="space-y-1.5">

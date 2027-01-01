@@ -117,7 +117,7 @@ export const PermissionPromptModal: React.FC<PermissionPromptModalProps> = ({
         <div className="p-5 space-y-4 text-sm">
           <div className="space-y-1.5">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Why DH Studio Needs This
+              Why D Hub Studio Needs This
             </h3>
             <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
               {descriptor.whyNeeded}

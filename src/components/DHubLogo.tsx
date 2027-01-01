@@ -19,7 +19,7 @@ const SIZE_CLASSES: Record<NonNullable<DHubLogoProps['size']>, string> = {
 export const DHubLogo: React.FC<DHubLogoProps> = ({
   size = 'md',
   showWordmark = false,
-  wordmark = 'DH Studio',
+  wordmark = 'D Hub Studio',
   subtitle,
   wrapSubtitle = false,
   iconClassName,

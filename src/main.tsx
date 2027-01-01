@@ -64,7 +64,7 @@ function renderFatalFallback(rootEl: HTMLElement, error: unknown): void {
   const message =
     error instanceof Error
       ? error.message
-      : 'An unexpected error occurred while starting DH Studio.';
+      : 'An unexpected error occurred while starting D Hub Studio.';
   rootEl.textContent = '';
 
   const wrap = document.createElement('div');
@@ -77,7 +77,7 @@ function renderFatalFallback(rootEl: HTMLElement, error: unknown): void {
 
   const title = document.createElement('h1');
   title.className = 'text-lg font-semibold';
-  title.textContent = 'Unable to start DH Studio';
+  title.textContent = 'Unable to start D Hub Studio';
 
   const desc = document.createElement('p');
   desc.className = 'text-sm text-slate-600 dark:text-slate-400';

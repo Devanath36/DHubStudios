@@ -116,7 +116,7 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
           message = 'No camera device was detected on this device.';
         } else if (errName === 'SecurityError') {
           message =
-            'Camera access is restricted in this browser frame. Try opening DH Studio in its own tab or using the device picker.';
+            'Camera access is restricted in this browser frame. Try opening D Hub Studio in its own tab or using the device picker.';
         } else if (
           errName === 'NotReadableError' ||
           errName === 'TrackStartError'
