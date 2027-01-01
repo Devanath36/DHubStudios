@@ -206,8 +206,8 @@ service cloud.firestore {
         && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 255
         && data.mimeType is string && data.mimeType.size() >= 1 && data.mimeType.size() <= 150
         && data.fileSize is int && data.fileSize >= 1 && data.fileSize <= 107374182400
-        && (data.storageBackend == 'firebase_storage' || data.fileSize <= 4194304)
-        && data.chunkCount is int && data.chunkCount >= 0 && data.chunkCount <= 10
+        && (data.storageBackend == 'firebase_storage' || data.fileSize <= 20971520)
+        && data.chunkCount is int && data.chunkCount >= 0 && data.chunkCount <= 42
         && data.createdAt is timestamp;
     }
 
@@ -222,8 +222,8 @@ service cloud.firestore {
         && isValidId(data.ownerId)
         && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 255
         && data.mimeType is string && data.mimeType.size() >= 1 && data.mimeType.size() <= 150
-        && data.fileSize is int && data.fileSize >= 1 && data.fileSize <= 4194304
-        && data.chunkCount is int && data.chunkCount >= 1 && data.chunkCount <= 10
+        && data.fileSize is int && data.fileSize >= 1 && data.fileSize <= 20971520
+        && data.chunkCount is int && data.chunkCount >= 1 && data.chunkCount <= 42
         && data.createdAt is timestamp;
     }
 
@@ -232,7 +232,7 @@ service cloud.firestore {
         && data.keys().hasOnly(['ownerId', 'index', 'data'])
         && data.ownerId is string
         && isValidId(data.ownerId)
-        && data.index is int && data.index >= 0 && data.index < 10
+        && data.index is int && data.index >= 0 && data.index < 42
         && data.data is string && data.data.size() >= 1 && data.data.size() <= 750000;
     }
 
@@ -461,7 +461,7 @@ service cloud.firestore {
           ||
           (incoming().storageBackend == 'firestore_chunks'
             && isValidId(incoming().blobId)
-            && incoming().chunkCount >= 1 && incoming().chunkCount <= 10
+            && incoming().chunkCount >= 1 && incoming().chunkCount <= 42
             && exists(/databases/$(database)/documents/fileBlobs/$(incoming().blobId)))
         )
         && (

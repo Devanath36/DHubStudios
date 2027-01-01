@@ -210,12 +210,14 @@ export const LIMITS = {
   TAG_ITEM_MAX: 40,
   BOOKMARK_URL_MAX: 1000,
   BOOKMARK_DESC_MAX: 1000,
-  MAX_FILE_BYTES: 100 * 1024 * 1024 * 1024, // 100 GB (direct resumable Firebase Cloud Storage)
+  MAX_FILE_BYTES: 100 * 1024 * 1024 * 1024, // 100 GB (direct resumable Firebase Cloud Storage when bucket is provisioned)
   MAX_FILE_SIZE_LABEL: '100 GB',
   UPLOAD_CONCURRENCY: 2,
-  LEGACY_FIRESTORE_CHUNK_MAX_BYTES: 4 * 1024 * 1024, // 4 MB legacy read-only compatibility
-  CHUNK_RAW_BYTES: 500 * 1024, // Legacy chunk size (read compatibility only)
-  MAX_CHUNKS: 10,
+  FIRESTORE_STORAGE_MAX_BYTES: 20 * 1024 * 1024, // 20 MB active Firestore chunked storage fallback
+  FIRESTORE_STORAGE_MAX_LABEL: '20 MB',
+  LEGACY_FIRESTORE_CHUNK_MAX_BYTES: 20 * 1024 * 1024, // 20 MB max for Firestore chunked reads & downloads
+  CHUNK_RAW_BYTES: 500 * 1024, // 500 KB raw (~667 KB base64, safely under 1 MiB Firestore doc limit)
+  MAX_CHUNKS: 42,
 } as const;
 
 export interface Project {

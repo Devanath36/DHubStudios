@@ -241,7 +241,7 @@
     },
     "Attachment": {
       "title": "Attachment",
-      "description": "Metadata linking a Firebase Cloud Storage object (up to 100 GB via direct resumable upload) or legacy Firestore chunk blob (<= 4 MB, read-only compatibility) to a project or idea.",
+      "description": "Metadata linking a Firebase Cloud Storage object (up to 100 GB via direct resumable upload when bucket is provisioned) or a Firestore chunk blob (up to 20 MB active fallback, max 42 chunks) to a project or idea.",
       "type": "object",
       "properties": {
         "ownerId": {
@@ -319,7 +319,7 @@
     },
     "FileBlob": {
       "title": "FileBlob",
-      "description": "Persistent file blob header owning base64 chunks in a subcollection.",
+      "description": "Persistent file blob header owning base64 chunks in a subcollection (up to 20 MB, 1..42 chunks).",
       "type": "object",
       "properties": {
         "ownerId": {
@@ -360,7 +360,7 @@
     },
     "FileChunk": {
       "title": "FileChunk",
-      "description": "Base64-encoded chunk of a stored attachment file.",
+      "description": "Base64-encoded chunk of a stored attachment file (index 0..41, max 750000 chars).",
       "type": "object",
       "properties": {
         "ownerId": {

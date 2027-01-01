@@ -1,5 +1,6 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertTriangle,
   Archive,
   BookOpen,
   Box,
@@ -25,6 +26,7 @@ import {
 import {
   Attachment,
   Idea,
+  LIMITS,
   ParentType,
   Project,
   UploadProgressItem,
@@ -47,7 +49,12 @@ import {
   loadResourceMetaMap,
   saveResourceMetaMap,
 } from '../utils/resourceOrganization';
-import { fetchAttachmentBlob } from '../services/storageService';
+import {
+  StorageBackendStatus,
+  checkStorageBackendStatus,
+  fetchAttachmentBlob,
+  getCachedStorageBackendStatus,
+} from '../services/storageService';
 import { UploadProgressList } from './UploadProgressList';
 import { ConfirmDialog } from './ConfirmDialog';
 
@@ -92,7 +99,7 @@ const MODE_COPY: Record<
       'Unified private storage for documents, media, source code, ZIP archives, and 3D assets.',
     emptyTitle: 'No files uploaded yet',
     emptyBody:
-      'Drag and drop files here or click Upload Resource to store materials securely in Firebase Storage.',
+      'Drag and drop files here or click Upload Resource to store materials securely in your workspace.',
   },
   downloads: {
     title: 'Downloads',
@@ -170,6 +177,19 @@ export const ResourcesHubView: React.FC<ResourcesHubViewProps> = ({
   });
   const [uploading, setUploading] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [backendStatus, setBackendStatus] = useState<StorageBackendStatus | null>(
+    () => getCachedStorageBackendStatus()
+  );
+
+  useEffect(() => {
+    let active = true;
+    void checkStorageBackendStatus().then((status) => {
+      if (active) setBackendStatus(status);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const [renameTarget, setRenameTarget] = useState<Attachment | null>(null);
   const [renameNameDraft, setRenameNameDraft] = useState('');
@@ -504,10 +524,14 @@ export const ResourcesHubView: React.FC<ResourcesHubViewProps> = ({
               </div>
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-slate-900 dark:text-[#F5F7F6]">
-                  {isDragging ? 'Drop files to upload securely' : 'Drag & drop files into Firebase Storage'}
+                  {isDragging
+                    ? 'Drop files to upload securely'
+                    : backendStatus && !backendStatus.bucketProvisioned
+                      ? 'Drag & drop files to upload (up to 20 MB)'
+                      : 'Drag & drop files into workspace storage'}
                 </p>
                 <p className="text-xs text-slate-500 dark:text-[#929E98] truncate">
-                  Private uploads linked directly to your selected project or idea · Supports PDFs, docs, code, media, ZIP, and 3D files.
+                  Linked directly to your selected project or idea · Supports ZIP, PDF, Office docs, images, videos, JSON, CSV, Markdown, source code, and 3D files.
                 </p>
               </div>
             </div>
@@ -543,6 +567,20 @@ export const ResourcesHubView: React.FC<ResourcesHubViewProps> = ({
               </select>
             </div>
           </div>
+          {backendStatus && !backendStatus.bucketProvisioned && (
+            <div className="mt-3 pt-3 border-t border-slate-200 dark:border-white/[0.08] flex items-start gap-2 text-[11px] text-amber-700 dark:text-amber-300">
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+              <p>
+                Cloud Storage bucket{' '}
+                <span className="font-mono">{backendStatus.bucketName}</span> is not provisioned yet.
+                Files up to {LIMITS.FIRESTORE_STORAGE_MAX_LABEL} are saved reliably in Cloud Firestore storage.
+                To enable uploads up to {LIMITS.MAX_FILE_SIZE_LABEL}, upgrade project{' '}
+                <span className="font-mono">{backendStatus.projectId}</span> to the Blaze plan,
+                create the Storage bucket in Firebase Console, and deploy{' '}
+                <span className="font-mono">storage.rules</span>.
+              </p>
+            </div>
+          )}
         </div>
       )}
 
@@ -904,7 +942,7 @@ export const ResourcesHubView: React.FC<ResourcesHubViewProps> = ({
         title="Delete Resource"
         description={
           deleteTarget
-            ? `Permanently delete "${getResourceDisplayName(deleteTarget, metaMap)}" from Firebase Storage? This action cannot be undone.`
+            ? `Permanently delete "${getResourceDisplayName(deleteTarget, metaMap)}" from workspace storage? This action cannot be undone.`
             : ''
         }
         confirmLabel="Delete"

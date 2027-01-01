@@ -1,5 +1,6 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowRight,
   Box,
   Database,
@@ -8,13 +9,18 @@ import {
   HardDrive,
   Trash2,
 } from 'lucide-react';
-import { Attachment, Idea, NavSection, Project, TrashRecord } from '../types';
+import { Attachment, Idea, LIMITS, NavSection, Project, TrashRecord } from '../types';
 import { formatBytes } from '../utils/validation';
 import {
   RESOURCE_CATEGORY_LABELS,
   ResourceCategory,
   classifyResourceCategory,
 } from '../utils/resourceOrganization';
+import {
+  StorageBackendStatus,
+  checkStorageBackendStatus,
+  getCachedStorageBackendStatus,
+} from '../services/storageService';
 import { StudioSceneRecord } from '../types/studio';
 
 interface StorageManagementViewProps {
@@ -36,6 +42,20 @@ export const StorageManagementView: React.FC<StorageManagementViewProps> = ({
   onNavigate,
   onSelectProject,
 }) => {
+  const [backendStatus, setBackendStatus] = useState<StorageBackendStatus | null>(
+    () => getCachedStorageBackendStatus()
+  );
+
+  useEffect(() => {
+    let active = true;
+    void checkStorageBackendStatus().then((status) => {
+      if (active) setBackendStatus(status);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const stats = useMemo(() => {
     const totalBytes = attachments.reduce((sum, a) => sum + (a.fileSize || 0), 0);
     const byCategory = new Map<ResourceCategory, { count: number; bytes: number }>();
@@ -86,7 +106,7 @@ export const StorageManagementView: React.FC<StorageManagementViewProps> = ({
             Storage Management
           </h1>
           <p className="text-sm text-slate-600 dark:text-[#929E98] mt-1">
-            Real-time storage footprint across Firebase Storage files, project records, and 3D Studio scenes.
+            Real-time storage footprint across workspace files, project records, and 3D Studio scenes.
           </p>
         </div>
         <button
@@ -98,6 +118,23 @@ export const StorageManagementView: React.FC<StorageManagementViewProps> = ({
           Manage Files
         </button>
       </div>
+
+      {backendStatus && !backendStatus.bucketProvisioned && (
+        <div className="dh-card rounded-2xl p-4 border-amber-500/30 bg-amber-500/[0.06] flex items-start gap-3">
+          <AlertTriangle className="w-4 h-4 text-amber-500 dark:text-amber-400 shrink-0 mt-0.5" />
+          <div className="text-xs text-slate-700 dark:text-amber-100/90 space-y-1">
+            <p className="font-semibold text-slate-900 dark:text-amber-200">
+              Active backend: Cloud Firestore Chunked Storage (up to {LIMITS.FIRESTORE_STORAGE_MAX_LABEL} per file)
+            </p>
+            <p className="text-slate-600 dark:text-[#929E98]">
+              Bucket <span className="font-mono">{backendStatus.bucketName}</span> is not provisioned yet for project{' '}
+              <span className="font-mono">{backendStatus.projectId}</span>. Uploads up to {LIMITS.FIRESTORE_STORAGE_MAX_LABEL} persist
+              normally via Firestore. Enable Firebase Cloud Storage on the Blaze plan and deploy{' '}
+              <span className="font-mono">storage.rules</span> to support direct resumable uploads up to {LIMITS.MAX_FILE_SIZE_LABEL}.
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* Primary Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

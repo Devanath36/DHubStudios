@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Download,
   ExternalLink,
@@ -11,13 +11,18 @@ import {
   File as FileIcon,
   Loader2,
 } from 'lucide-react';
-import { Attachment, UploadProgressItem } from '../types';
+import { Attachment, LIMITS, UploadProgressItem } from '../types';
 import {
   formatBytes,
   formatDate,
   isPreviewableMime,
 } from '../utils/validation';
-import { fetchAttachmentBlob } from '../services/storageService';
+import {
+  StorageBackendStatus,
+  checkStorageBackendStatus,
+  fetchAttachmentBlob,
+  getCachedStorageBackendStatus,
+} from '../services/storageService';
 import { MediaUploadControls } from './MediaUploadControls';
 import { UploadProgressList } from './UploadProgressList';
 
@@ -54,6 +59,9 @@ export const AttachmentsSection: React.FC<AttachmentsSectionProps> = ({
 }) => {
   const [uploading, setUploading] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [backendStatus, setBackendStatus] = useState<StorageBackendStatus | null>(
+    () => getCachedStorageBackendStatus()
+  );
   const [previewData, setPreviewData] = useState<{
     attachment: Attachment;
     kind: 'image' | 'pdf' | 'text';
@@ -61,6 +69,16 @@ export const AttachmentsSection: React.FC<AttachmentsSectionProps> = ({
     isObjectUrl?: boolean;
     textContent?: string;
   } | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void checkStorageBackendStatus().then((status) => {
+      if (active) setBackendStatus(status);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleFilesSelected = async (files: File[]) => {
     if (files.length === 0 || !onUploadFiles) return;
@@ -207,7 +225,9 @@ export const AttachmentsSection: React.FC<AttachmentsSectionProps> = ({
             No documents attached yet. Supports ZIP archives, source code, PDF, Office docs, images, videos, JSON, CSV, and Markdown.
           </p>
           <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
-            Maximum file size: 100 GB per file.
+            {backendStatus && !backendStatus.bucketProvisioned
+              ? `Active limit: ${LIMITS.FIRESTORE_STORAGE_MAX_LABEL} per file via Cloud Firestore storage. Enable Firebase Cloud Storage on Blaze for files up to ${LIMITS.MAX_FILE_SIZE_LABEL}.`
+              : `Maximum file size: ${backendStatus?.maxUploadLabel ?? LIMITS.FIRESTORE_STORAGE_MAX_LABEL} per file (${LIMITS.MAX_FILE_SIZE_LABEL} with Firebase Cloud Storage provisioned).`}
           </p>
         </div>
       ) : (

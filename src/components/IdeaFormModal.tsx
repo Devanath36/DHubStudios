@@ -342,7 +342,7 @@ export const IdeaFormModal: React.FC<IdeaFormModalProps> = ({
               />
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400 mb-2">
-              Supports ZIP archives, source code, PDF, Office docs, images, videos, JSON, CSV, and Markdown. Maximum file size: 100 GB per file.
+              Supports ZIP archives, source code, PDF, Office docs, images, videos, JSON, CSV, and Markdown. Active limit: 20 MB per file (up to 100 GB once Firebase Cloud Storage is enabled).
             </p>
             {errors.files && (
               <p className="mb-2 text-xs text-red-600 dark:text-red-400">{errors.files}</p>

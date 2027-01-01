@@ -453,7 +453,7 @@ export function getFriendlyErrorMessage(err: unknown): string {
     const parsed = JSON.parse(err.message);
     if (parsed && typeof parsed.error === 'string') {
       if (parsed.error.includes('Missing or insufficient permissions')) {
-        return 'Permission denied while accessing your workspace data. Please ensure you are signed in with a verified account.';
+        return 'Permission denied while accessing your workspace data. Verify the deployed Firestore security rules and try again.';
       }
       if (parsed.error.includes('Quota exceeded')) {
         return 'Firestore daily free-tier quota exceeded. Quota resets tomorrow.';
