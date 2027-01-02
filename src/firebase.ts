@@ -3,8 +3,22 @@ import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
 import { getStorage } from 'firebase/storage';
 import firebaseConfig from '../firebase-applet-config.json';
 
+const rawDatabaseId = (
+  firebaseConfig as { firestoreDatabaseId?: string }
+).firestoreDatabaseId?.trim();
+
+export const firestoreDatabaseId = rawDatabaseId || '';
+
+if (!firestoreDatabaseId) {
+  console.error(
+    'Firebase configuration error: missing "firestoreDatabaseId" in firebase-applet-config.json. Restore the project database ID (or "(default)" if using the default database).'
+  );
+}
+
 export const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+export const db = firestoreDatabaseId
+  ? getFirestore(app, firestoreDatabaseId)
+  : getFirestore(app);
 export const storage = getStorage(app);
 
 export enum OperationType {

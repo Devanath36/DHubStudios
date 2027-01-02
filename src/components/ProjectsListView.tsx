@@ -251,10 +251,10 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-[#F5F7F6] tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-bold text-[#17231D] dark:text-[#F5F7F6] tracking-tight">
             {title}
           </h1>
-          <p className="text-sm text-slate-600 dark:text-[#929E98] mt-1">{subtitle}</p>
+          <p className="text-sm text-[#526158] dark:text-[#A0ADA6] mt-1">{subtitle}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
           {filteredProjects.length > 0 && (
@@ -292,24 +292,24 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
       <div className="dh-card rounded-2xl p-3.5 sm:p-4 space-y-3">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="relative flex-1 max-w-md">
-            <Search className="w-4 h-4 text-slate-400 dark:text-[#929E98] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-[#718078] dark:text-[#A0ADA6] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search projects by title, problem, or tech..."
-              className="w-full min-h-[42px] pl-10 pr-3 py-2 text-sm bg-slate-50 dark:bg-[#101613] border border-slate-200 dark:border-white/[0.08] rounded-xl text-slate-900 dark:text-[#F5F7F6] placeholder:text-slate-400 dark:placeholder:text-[#929E98]/70 focus:outline-none focus:ring-2 focus:ring-[#00D995]/30 focus:border-[#00D995]/60"
+              className="w-full min-h-[42px] pl-10 pr-3 py-2 text-sm bg-[#F4F7F5] dark:bg-[#101613] border border-[#DCE5DF] dark:border-white/[0.08] rounded-xl text-[#17231D] dark:text-[#F5F7F6] placeholder:text-[#718078] dark:placeholder:text-[#84928B] focus:outline-none focus:ring-2 focus:ring-[#009F70]/25 dark:focus:ring-[#00D995]/30 focus:border-[#009F70] dark:focus:border-[#00D995]/60"
             />
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex items-center gap-1.5 min-h-[42px] px-3 py-2 text-xs font-medium text-slate-700 dark:text-[#F5F7F6] bg-slate-50 dark:bg-[#101613] border border-slate-200 dark:border-white/[0.08] rounded-xl focus-within:ring-2 focus-within:ring-[#00D995]/30 transition-colors">
-              <Filter className="w-3.5 h-3.5 text-slate-400 dark:text-[#929E98] shrink-0" />
+            <div className="inline-flex items-center gap-1.5 min-h-[42px] px-3 py-2 text-xs font-medium text-[#17231D] dark:text-[#F5F7F6] bg-[#F4F7F5] dark:bg-[#101613] border border-[#DCE5DF] dark:border-white/[0.08] rounded-xl focus-within:ring-2 focus-within:ring-[#009F70]/25 dark:focus-within:ring-[#00D995]/30 transition-colors">
+              <Filter className="w-3.5 h-3.5 text-[#526158] dark:text-[#A0ADA6] shrink-0" />
               <select
                 aria-label="Filter by category"
                 value={categoryDropdownValue}
                 onChange={(e) => handleCategoryChange(e.target.value)}
-                className="bg-transparent text-slate-700 dark:text-[#F5F7F6] focus:outline-none cursor-pointer"
+                className="bg-transparent text-[#17231D] dark:text-[#F5F7F6] focus:outline-none cursor-pointer"
               >
                 <option value="">All Categories</option>
                 {!fixedStatusFilter && (
@@ -338,7 +338,7 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
                 setTechFilter(e.target.value);
                 if (!e.target.value) onClearInitialTechFilter?.();
               }}
-              className="min-h-[42px] px-3 py-2 text-xs font-medium bg-slate-50 dark:bg-[#101613] border border-slate-200 dark:border-white/[0.08] rounded-xl text-slate-700 dark:text-[#F5F7F6] focus:outline-none focus:ring-2 focus:ring-[#00D995]/30 cursor-pointer max-w-[170px]"
+              className="min-h-[42px] px-3 py-2 text-xs font-medium bg-[#F4F7F5] dark:bg-[#101613] border border-[#DCE5DF] dark:border-white/[0.08] rounded-xl text-[#17231D] dark:text-[#F5F7F6] focus:outline-none focus:ring-2 focus:ring-[#009F70]/25 dark:focus:ring-[#00D995]/30 cursor-pointer max-w-[170px]"
             >
               <option value="">All Tech</option>
               {availableTechOptions.map((tech) => (
@@ -348,13 +348,13 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
               ))}
             </select>
 
-            <div className="inline-flex items-center gap-1.5 min-h-[42px] px-3 py-2 text-xs font-medium text-slate-700 dark:text-[#F5F7F6] bg-slate-50 dark:bg-[#101613] border border-slate-200 dark:border-white/[0.08] rounded-xl focus-within:ring-2 focus-within:ring-[#00D995]/30 transition-colors">
-              <ArrowUpDown className="w-3.5 h-3.5 text-slate-400 dark:text-[#929E98] shrink-0" />
+            <div className="inline-flex items-center gap-1.5 min-h-[42px] px-3 py-2 text-xs font-medium text-[#17231D] dark:text-[#F5F7F6] bg-[#F4F7F5] dark:bg-[#101613] border border-[#DCE5DF] dark:border-white/[0.08] rounded-xl focus-within:ring-2 focus-within:ring-[#009F70]/25 dark:focus-within:ring-[#00D995]/30 transition-colors">
+              <ArrowUpDown className="w-3.5 h-3.5 text-[#526158] dark:text-[#A0ADA6] shrink-0" />
               <select
                 aria-label="Sort projects"
                 value={sortMode}
                 onChange={(e) => setSortMode(e.target.value as ProjectSortMode)}
-                className="bg-transparent text-slate-700 dark:text-[#F5F7F6] focus:outline-none cursor-pointer"
+                className="bg-transparent text-[#17231D] dark:text-[#F5F7F6] focus:outline-none cursor-pointer"
               >
                 <option value="updated_desc">Recently Updated</option>
                 <option value="newest">Newest First</option>
@@ -546,25 +546,19 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
                 >
                   {/* Visual Emerald Cover Banner */}
                   <div
-                    className="relative h-24 px-4 pt-3.5 pb-3 flex flex-col justify-between overflow-hidden"
-                    style={{ background: coverStyle }}
+                    className={`relative h-24 px-4 pt-3.5 pb-3 flex flex-col justify-between overflow-hidden border-b border-[#DCE5DF] dark:border-white/[0.06] ${coverStyle}`}
                   >
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 opacity-30"
-                      style={{
-                        backgroundImage:
-                          'radial-gradient(rgba(255,255,255,0.22) 1px, transparent 1px)',
-                        backgroundSize: '18px 18px',
-                      }}
+                      className="pointer-events-none absolute inset-0 opacity-45 dark:opacity-30 bg-[radial-gradient(rgba(0,159,112,0.22)_1px,transparent_1px)] dark:bg-[radial-gradient(rgba(255,255,255,0.22)_1px,transparent_1px)] [background-size:18px_18px]"
                     />
                     <div className="relative flex items-center justify-between gap-2">
                       <StatusIndicator status={proj.status} compact />
-                      <span className="text-[11px] font-mono tabular-nums text-white/85 font-semibold">
+                      <span className="text-[11px] font-mono tabular-nums text-[#17231D]/85 dark:text-white/85 font-semibold">
                         {progress}%
                       </span>
                     </div>
-                    <h2 className="relative text-base font-bold text-white tracking-tight line-clamp-1 group-hover:text-[#A4FFE0] transition-colors">
+                    <h2 className="relative text-base font-bold text-[#17231D] dark:text-white tracking-tight line-clamp-1 group-hover:text-[#007B56] dark:group-hover:text-[#A4FFE0] transition-colors">
                       {proj.title}
                     </h2>
                   </div>
@@ -572,7 +566,7 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
                   {/* Body */}
                   <div className="p-4 flex-1 flex flex-col justify-between gap-4">
                     <div className="space-y-3">
-                      <p className="text-xs text-slate-600 dark:text-[#929E98] line-clamp-2 leading-relaxed">
+                      <p className="text-xs text-[#526158] dark:text-[#A0ADA6] line-clamp-2 leading-relaxed">
                         {proj.description || 'No description added yet.'}
                       </p>
 
@@ -586,7 +580,7 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
                       />
 
                       {proj.technologies.length > 0 && (
-                        <p className="text-[11px] font-mono text-slate-500 dark:text-[#929E98] truncate">
+                        <p className="text-[11px] font-mono text-[#526158] dark:text-[#A0ADA6] truncate">
                           {proj.technologies.slice(0, 4).join(' · ')}
                           {proj.technologies.length > 4
                             ? ` +${proj.technologies.length - 4}`
@@ -595,8 +589,8 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
                       )}
                     </div>
 
-                    <div className="space-y-2.5 pt-3 border-t border-slate-100 dark:border-white/[0.06]">
-                      <div className="flex items-center justify-between text-[11px] font-mono tabular-nums text-slate-500 dark:text-[#929E98]">
+                    <div className="space-y-2.5 pt-3 border-t border-[#DCE5DF] dark:border-white/[0.06]">
+                      <div className="flex items-center justify-between text-[11px] font-mono tabular-nums text-[#718078] dark:text-[#A0ADA6]">
                         <span>Created {formatDate(proj.createdAt)}</span>
                         <span>Updated {formatDate(proj.updatedAt ?? proj.createdAt)}</span>
                       </div>
@@ -610,7 +604,7 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
                           disabled={updatingId === proj.id}
                           value={proj.status}
                           onChange={(e) => handleStatusSelect(e, proj.id)}
-                          className="min-h-[34px] text-xs font-medium bg-slate-50 dark:bg-[#101613] border border-slate-200 dark:border-white/[0.08] rounded-lg px-2 py-1 text-slate-800 dark:text-[#F5F7F6] cursor-pointer disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-[#00D995]/30"
+                          className="min-h-[34px] text-xs font-medium bg-[#F4F7F5] dark:bg-[#101613] border border-[#DCE5DF] dark:border-white/[0.08] rounded-lg px-2 py-1 text-[#17231D] dark:text-[#F5F7F6] cursor-pointer disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-[#009F70]/25 dark:focus:ring-[#00D995]/30"
                         >
                           {PROJECT_STATUS_OPTIONS.map((st) => (
                             <option key={st} value={st}>
@@ -619,14 +613,14 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
                           ))}
                         </select>
 
-                        <div className="flex items-center gap-2.5 text-xs text-slate-500 dark:text-[#929E98]">
+                        <div className="flex items-center gap-2.5 text-xs text-[#526158] dark:text-[#A0ADA6]">
                           {proj.githubUrl && (
                             <a
                               href={proj.githubUrl}
                               target="_blank"
                               rel="noopener noreferrer"
                               title="Open GitHub"
-                              className="hover:text-[#00825A] dark:hover:text-[#00D995] transition-colors"
+                              className="hover:text-[#009F70] dark:hover:text-[#00D995] transition-colors"
                             >
                               <ExternalLink className="w-3.5 h-3.5" />
                             </a>
@@ -650,7 +644,7 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="border-b border-slate-200 dark:border-white/[0.06] bg-slate-50/80 dark:bg-[#101613]/90 text-xs font-semibold text-slate-600 dark:text-[#929E98]">
+                    <tr className="border-b border-[#DCE5DF] dark:border-white/[0.06] bg-[#F4F7F5] dark:bg-[#101613]/90 text-xs font-semibold text-[#526158] dark:text-[#A0ADA6]">
                       <th className="py-3.5 px-5">Project</th>
                       <th className="py-3.5 px-4 whitespace-nowrap">Progress</th>
                       <th className="py-3.5 px-4 whitespace-nowrap">Status</th>
@@ -665,7 +659,7 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-200/80 dark:divide-white/[0.05]">
+                  <tbody className="divide-y divide-[#DCE5DF] dark:divide-white/[0.05]">
                     {filteredProjects.map((proj) => {
                       const attCount = attachmentCounts.get(proj.id) ?? 0;
                       const progress = getDisplayProgress(proj);
@@ -673,17 +667,17 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
                         <tr
                           key={proj.id}
                           onClick={() => onSelectProject(proj.id)}
-                          className="hover:bg-slate-50 dark:hover:bg-white/[0.03] transition-colors cursor-pointer"
+                          className="hover:bg-[#E1F7EE]/55 dark:hover:bg-white/[0.03] transition-colors cursor-pointer"
                         >
                           <td className="py-4 px-5 max-w-sm">
-                            <p className="text-sm font-semibold text-slate-900 dark:text-[#F5F7F6] truncate">
+                            <p className="text-sm font-semibold text-[#17231D] dark:text-[#F5F7F6] truncate">
                               {proj.title}
                             </p>
-                            <p className="text-xs text-slate-500 dark:text-[#929E98] mt-0.5 line-clamp-1">
+                            <p className="text-xs text-[#526158] dark:text-[#A0ADA6] mt-0.5 line-clamp-1">
                               {proj.description}
                             </p>
                             {proj.technologies.length > 0 && (
-                              <p className="mt-1 text-[11px] font-mono text-slate-500 dark:text-[#929E98]/80 truncate">
+                              <p className="mt-1 text-[11px] font-mono text-[#718078] dark:text-[#A0ADA6]/80 truncate">
                                 {proj.technologies.slice(0, 4).join(' · ')}
                                 {proj.technologies.length > 4
                                   ? ` +${proj.technologies.length - 4}`
@@ -714,7 +708,7 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
                                 disabled={updatingId === proj.id}
                                 value={proj.status}
                                 onChange={(e) => handleStatusSelect(e, proj.id)}
-                                className="text-xs bg-slate-50 dark:bg-[#101613] border border-slate-200 dark:border-white/[0.08] rounded-lg px-2 py-1 text-slate-700 dark:text-[#F5F7F6] focus:outline-none focus:ring-2 focus:ring-[#00D995]/30 cursor-pointer disabled:opacity-50"
+                                className="text-xs bg-[#F4F7F5] dark:bg-[#101613] border border-[#DCE5DF] dark:border-white/[0.08] rounded-lg px-2 py-1 text-[#17231D] dark:text-[#F5F7F6] focus:outline-none focus:ring-2 focus:ring-[#009F70]/25 dark:focus:ring-[#00D995]/30 cursor-pointer disabled:opacity-50"
                               >
                                 {PROJECT_STATUS_OPTIONS.map((st) => (
                                   <option key={st} value={st}>
@@ -729,13 +723,13 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
                             className="py-4 px-4 hidden lg:table-cell whitespace-nowrap"
                             onClick={(e) => e.stopPropagation()}
                           >
-                            <div className="flex items-center gap-3 text-xs text-slate-600 dark:text-[#929E98]">
+                            <div className="flex items-center gap-3 text-xs text-[#526158] dark:text-[#A0ADA6]">
                               {proj.githubUrl && (
                                 <a
                                   href={proj.githubUrl}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1 hover:text-[#00825A] dark:hover:text-[#00D995] transition-colors"
+                                  className="inline-flex items-center gap-1 hover:text-[#009F70] dark:hover:text-[#00D995] transition-colors"
                                 >
                                   GitHub
                                   <ExternalLink className="w-3 h-3" />
@@ -746,7 +740,7 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
                                   href={proj.deploymentUrl}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1 hover:text-[#00825A] dark:hover:text-[#00D995] transition-colors"
+                                  className="inline-flex items-center gap-1 hover:text-[#009F70] dark:hover:text-[#00D995] transition-colors"
                                 >
                                   Live
                                   <ExternalLink className="w-3 h-3" />
@@ -757,7 +751,7 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
                                   href={proj.driveUrl}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1 hover:text-[#00825A] dark:hover:text-[#00D995] transition-colors"
+                                  className="inline-flex items-center gap-1 hover:text-[#009F70] dark:hover:text-[#00D995] transition-colors"
                                 >
                                   Drive
                                   <ExternalLink className="w-3 h-3" />
@@ -770,11 +764,11 @@ export const ProjectsListView: React.FC<ProjectsListViewProps> = ({
                             </div>
                           </td>
 
-                          <td className="py-4 px-4 text-right text-xs text-slate-500 dark:text-[#929E98] font-mono tabular-nums whitespace-nowrap">
+                          <td className="py-4 px-4 text-right text-xs text-[#718078] dark:text-[#A0ADA6] font-mono tabular-nums whitespace-nowrap">
                             {formatDate(proj.createdAt)}
                           </td>
 
-                          <td className="py-4 px-4 text-right text-xs text-slate-500 dark:text-[#929E98] font-mono tabular-nums whitespace-nowrap">
+                          <td className="py-4 px-4 text-right text-xs text-[#718078] dark:text-[#A0ADA6] font-mono tabular-nums whitespace-nowrap">
                             {formatDate(proj.updatedAt ?? proj.createdAt)}
                           </td>
                         </tr>

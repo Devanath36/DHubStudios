@@ -284,16 +284,6 @@ export function verifyStorageServices(): StorageServicesCheckResult {
       };
     }
 
-    if (!cloudStorageReady) {
-      return {
-        ok: false,
-        firebaseAppReady,
-        firestoreReady,
-        cloudStorageReady,
-        error: 'Firebase Cloud Storage bucket is not configured.',
-      };
-    }
-
     return {
       ok: true,
       firebaseAppReady,

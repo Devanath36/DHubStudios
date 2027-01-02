@@ -226,8 +226,8 @@ export const AttachmentsSection: React.FC<AttachmentsSectionProps> = ({
           </p>
           <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
             {backendStatus && !backendStatus.bucketProvisioned
-              ? `Active limit: ${LIMITS.FIRESTORE_STORAGE_MAX_LABEL} per file via Cloud Firestore storage. Enable Firebase Cloud Storage on Blaze for files up to ${LIMITS.MAX_FILE_SIZE_LABEL}.`
-              : `Maximum file size: ${backendStatus?.maxUploadLabel ?? LIMITS.FIRESTORE_STORAGE_MAX_LABEL} per file (${LIMITS.MAX_FILE_SIZE_LABEL} with Firebase Cloud Storage provisioned).`}
+              ? `Firebase Storage bucket not provisioned yet (${backendStatus.httpStatus ? `HTTP ${backendStatus.httpStatus}` : 'unavailable'}). Target limit: ${LIMITS.MAX_FILE_SIZE_LABEL} per file. Firestore stores metadata only.`
+              : `Firebase Storage · Maximum ${LIMITS.MAX_FILE_SIZE_LABEL} per file · Metadata stored in Firestore.`}
           </p>
         </div>
       ) : (

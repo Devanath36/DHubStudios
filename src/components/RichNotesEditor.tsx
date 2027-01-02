@@ -11,6 +11,8 @@ import {
   Quote,
 } from 'lucide-react';
 import { LIMITS } from '../types';
+import { motion } from 'motion/react';
+import { AnimatedChecklistMark } from './ProjectTaskChecklist';
 
 interface RichNotesEditorProps {
   id?: string;
@@ -150,7 +152,7 @@ export const RichNotesViewer: React.FC<{ content: string }> = ({ content }) => {
           className="rounded-xl border border-slate-800 bg-slate-900 text-slate-100 overflow-hidden my-1"
         >
           {lang && (
-            <div className="px-3 py-1.5 border-b border-slate-800 text-[11px] font-mono uppercase tracking-wider text-slate-400 dark:text-slate-500 bg-slate-950/60">
+            <div className="px-3 py-1.5 border-b border-slate-800 text-[11px] font-mono uppercase tracking-wider text-slate-300 bg-slate-950/60">
               {lang}
             </div>
           )}
@@ -233,10 +235,61 @@ export const RichNotesViewer: React.FC<{ content: string }> = ({ content }) => {
       continue;
     }
 
+    // Task checklist (- [ ] or - [x])
+    if (/^[-*]\s+\[[ xX]\]\s+/.test(trimmed)) {
+      const items: { checked: boolean; text: string }[] = [];
+      while (i < lines.length && /^[-*]\s+\[[ xX]\]\s+/.test(lines[i].trim())) {
+        const m = /^[-*]\s+\[([ xX])\]\s+(.*)$/.exec(lines[i].trim());
+        if (m) {
+          items.push({ checked: m[1].toLowerCase() === 'x', text: m[2] });
+        }
+        i++;
+      }
+      blocks.push(
+        <ul
+          key={`chk-${blockKey++}`}
+          className="space-y-1.5 text-sm text-[#17231D] dark:text-slate-200 my-1"
+        >
+          {items.map((item, idx) => (
+            <motion.li
+              key={idx}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{
+                type: 'spring',
+                stiffness: 420,
+                damping: 28,
+                delay: Math.min(idx * 0.03, 0.2),
+              }}
+              className="flex items-start gap-2.5 leading-relaxed"
+            >
+              <span className="mt-0.5 shrink-0">
+                <AnimatedChecklistMark checked={item.checked} size="sm" />
+              </span>
+              <span
+                className={
+                  item.checked
+                    ? 'line-through text-[#718078] dark:text-[#84928B]'
+                    : 'text-[#17231D] dark:text-slate-200'
+                }
+              >
+                {renderInlineNodes(item.text, `chk-${blockKey}-${idx}`)}
+              </span>
+            </motion.li>
+          ))}
+        </ul>
+      );
+      continue;
+    }
+
     // Bullet list (- or *)
     if (/^[-*]\s+/.test(trimmed)) {
       const items: string[] = [];
-      while (i < lines.length && /^[-*]\s+/.test(lines[i].trim())) {
+      while (
+        i < lines.length &&
+        /^[-*]\s+/.test(lines[i].trim()) &&
+        !/^[-*]\s+\[[ xX]\]\s+/.test(lines[i].trim())
+      ) {
         items.push(lines[i].trim().replace(/^[-*]\s+/, ''));
         i++;
       }

@@ -38,12 +38,17 @@
   :root {
     color-scheme: light;
     --dh-surface-bg: #f4f7f5;
-    --dh-surface-secondary: #ebf1ed;
+    --dh-surface-secondary: #ffffff;
     --dh-surface-card: #ffffff;
-    --dh-border-subtle: rgba(16, 22, 19, 0.1);
-    --dh-border-strong: rgba(0, 145, 98, 0.25);
-    --dh-text-primary: #0e1713;
-    --dh-text-secondary: #4e5e57;
+    --dh-surface-inset: #eef3f0;
+    --dh-border-subtle: #dce5df;
+    --dh-border-strong: rgba(0, 159, 112, 0.34);
+    --dh-text-primary: #17231d;
+    --dh-text-secondary: #526158;
+    --dh-text-muted: #718078;
+    --dh-accent: #009f70;
+    --dh-accent-bg: #e1f7ee;
+    --dh-accent-hover: #00855e;
   }
 
   :root.dark {
@@ -51,17 +56,30 @@
     --dh-surface-bg: #080b0a;
     --dh-surface-secondary: #101613;
     --dh-surface-card: #141d19;
+    --dh-surface-inset: #101613;
     --dh-border-subtle: rgba(255, 255, 255, 0.08);
-    --dh-border-strong: rgba(0, 217, 149, 0.26);
+    --dh-border-strong: rgba(0, 217, 149, 0.28);
     --dh-text-primary: #f5f7f6;
-    --dh-text-secondary: #929e98;
+    --dh-text-secondary: #a0ada6;
+    --dh-text-muted: #84928b;
+    --dh-accent: #00d995;
+    --dh-accent-bg: rgba(0, 217, 149, 0.12);
+    --dh-accent-hover: #1ceba8;
   }
 
   html,
   body {
     font-family: var(--font-sans);
+    background-color: var(--dh-surface-bg);
+    color: var(--dh-text-primary);
     overflow-x: clip;
     scroll-behavior: smooth;
+  }
+
+  select option,
+  select optgroup {
+    background-color: var(--dh-surface-card);
+    color: var(--dh-text-primary);
   }
 }
 
@@ -71,10 +89,10 @@
 
 /* D Hub Studio Glassmorphism & Surface Utilities */
 .dh-glass {
-  background: rgba(255, 255, 255, 0.78);
+  background: rgba(255, 255, 255, 0.88);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(16, 22, 19, 0.09);
+  border: 1px solid var(--dh-border-subtle);
 }
 
 :root.dark .dh-glass {
@@ -83,13 +101,14 @@
 }
 
 .dh-card {
-  background: #ffffff;
-  border: 1px solid rgba(16, 22, 19, 0.09);
-  box-shadow: 0 2px 12px rgba(8, 11, 10, 0.04);
+  background: var(--dh-surface-card);
+  border: 1px solid var(--dh-border-subtle);
+  color: var(--dh-text-primary);
+  box-shadow: 0 2px 12px rgba(23, 35, 29, 0.05);
 }
 
 :root.dark .dh-card {
-  background: #141d19;
+  background: var(--dh-surface-card);
   border: 1px solid rgba(255, 255, 255, 0.07);
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.24);
 }
@@ -103,8 +122,8 @@
 }
 
 .dh-card-interactive:hover {
-  border-color: rgba(0, 145, 98, 0.35);
-  box-shadow: 0 12px 32px rgba(0, 145, 98, 0.08);
+  border-color: rgba(0, 159, 112, 0.42);
+  box-shadow: 0 12px 32px rgba(23, 35, 29, 0.09);
 }
 
 :root.dark .dh-card-interactive:hover {
@@ -562,5 +581,291 @@
     background-image: none;
     color: #e2fef0;
     filter: drop-shadow(0 0 8px rgba(6, 222, 149, 0.32));
+  }
+}
+
+/* Seven-Segment LED Live Digital Clock (pure CSS geometry, theme-aware) */
+.dh-clock-frame {
+  container-type: inline-size;
+  --dh-seg-w: clamp(13px, 5.5cqw, 26px);
+  --dh-seg-h: calc(var(--dh-seg-w) * 1.76);
+  --dh-seg-t: calc(var(--dh-seg-w) * 0.175);
+  --dh-seg-th: calc(var(--dh-seg-t) * 0.5);
+  --dh-seg-gap: clamp(0.9px, calc(var(--dh-seg-w) * 0.045), 2px);
+  --dh-digit-pair-gap: clamp(2.5px, 1.1cqw, 6px);
+  --dh-colon-gap: clamp(3.5px, 1.6cqw, 9px);
+}
+
+.dh-seg-digit {
+  position: relative;
+  width: var(--dh-seg-w);
+  height: var(--dh-seg-h);
+  flex-shrink: 0;
+}
+
+.dh-seg {
+  position: absolute;
+  background-color: #e4ece7;
+  transition: background-color 60ms linear;
+}
+
+:root.dark .dh-seg {
+  background-color: #161f1b;
+}
+
+.dh-seg.is-on {
+  background-color: #17231d;
+}
+
+:root.dark .dh-seg.is-on {
+  background-color: #f5f7f6;
+  filter: drop-shadow(0 0 calc(var(--dh-seg-t) * 0.72) rgba(245, 247, 246, 0.3));
+}
+
+.dh-seg.is-on.is-accent {
+  background-color: #009f70;
+}
+
+:root.dark .dh-seg.is-on.is-accent {
+  background-color: #00d995;
+  filter: drop-shadow(0 0 calc(var(--dh-seg-t) * 0.85) rgba(0, 217, 149, 0.48));
+}
+
+/* Horizontal segments: a (top), g (mid), d (bottom) */
+.dh-seg-a,
+.dh-seg-d,
+.dh-seg-g {
+  left: calc(var(--dh-seg-gap) * 0.9);
+  right: calc(var(--dh-seg-gap) * 0.9);
+  height: var(--dh-seg-t);
+}
+
+.dh-seg-a {
+  top: 0;
+  clip-path: polygon(
+    0% 0%,
+    100% 0%,
+    calc(100% - var(--dh-seg-t)) 100%,
+    var(--dh-seg-t) 100%
+  );
+}
+
+.dh-seg-d {
+  bottom: 0;
+  clip-path: polygon(
+    var(--dh-seg-t) 0%,
+    calc(100% - var(--dh-seg-t)) 0%,
+    100% 100%,
+    0% 100%
+  );
+}
+
+.dh-seg-g {
+  top: calc(50% - var(--dh-seg-th));
+  clip-path: polygon(
+    var(--dh-seg-t) 0%,
+    calc(100% - var(--dh-seg-t)) 0%,
+    100% 50%,
+    calc(100% - var(--dh-seg-t)) 100%,
+    var(--dh-seg-t) 100%,
+    0% 50%
+  );
+}
+
+/* Vertical segments: f/b (upper), e/c (lower) */
+.dh-seg-f,
+.dh-seg-b,
+.dh-seg-e,
+.dh-seg-c {
+  width: var(--dh-seg-t);
+}
+
+.dh-seg-f,
+.dh-seg-b {
+  top: calc(var(--dh-seg-gap) * 0.85);
+  bottom: calc(50% + var(--dh-seg-gap) * 0.55);
+}
+
+.dh-seg-e,
+.dh-seg-c {
+  top: calc(50% + var(--dh-seg-gap) * 0.55);
+  bottom: calc(var(--dh-seg-gap) * 0.85);
+}
+
+.dh-seg-f {
+  left: 0;
+  clip-path: polygon(
+    0% 0%,
+    100% var(--dh-seg-t),
+    100% calc(100% - var(--dh-seg-th)),
+    0% 100%
+  );
+}
+
+.dh-seg-b {
+  right: 0;
+  clip-path: polygon(
+    100% 0%,
+    100% 100%,
+    0% calc(100% - var(--dh-seg-th)),
+    0% var(--dh-seg-t)
+  );
+}
+
+.dh-seg-e {
+  left: 0;
+  clip-path: polygon(
+    0% 0%,
+    100% var(--dh-seg-th),
+    100% calc(100% - var(--dh-seg-t)),
+    0% 100%
+  );
+}
+
+.dh-seg-c {
+  right: 0;
+  clip-path: polygon(
+    100% 0%,
+    100% 100%,
+    0% calc(100% - var(--dh-seg-t)),
+    0% var(--dh-seg-th)
+  );
+}
+
+.dh-clock-colon {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  height: var(--dh-seg-h);
+  gap: calc(var(--dh-seg-h) * 0.24);
+  margin-inline: var(--dh-colon-gap);
+  flex-shrink: 0;
+}
+
+@keyframes dhColonGlowLight {
+  0%, 100% {
+    opacity: 1;
+    filter: drop-shadow(
+      0 0 var(--dh-colon-glow-light-radius, calc(var(--dh-seg-t) * 0.75))
+      var(--dh-colon-glow-light-peak, rgba(0, 159, 112, 0.58))
+    );
+    transform: scale(1.06);
+  }
+  50% {
+    opacity: 0.38;
+    filter: drop-shadow(
+      0 0 1px var(--dh-colon-glow-light-soft, rgba(0, 159, 112, 0.12))
+    );
+    transform: scale(0.94);
+  }
+}
+
+@keyframes dhColonGlowDark {
+  0%, 100% {
+    opacity: 1;
+    filter:
+      drop-shadow(
+        0 0 var(--dh-colon-glow-dark-radius, calc(var(--dh-seg-t) * 0.9))
+        var(--dh-colon-glow-dark-peak, rgba(0, 217, 149, 0.85))
+      )
+      drop-shadow(
+        0 0 var(--dh-colon-glow-dark-outer-radius, calc(var(--dh-seg-t) * 1.9))
+        var(--dh-colon-glow-dark-outer, rgba(0, 217, 149, 0.38))
+      );
+    transform: scale(1.08);
+  }
+  50% {
+    opacity: 0.42;
+    filter: drop-shadow(
+      0 0 calc(var(--dh-seg-t) * 0.35)
+      var(--dh-colon-glow-dark-soft, rgba(0, 217, 149, 0.2))
+    );
+    transform: scale(0.94);
+  }
+}
+
+@keyframes dhSecondHandGlowLight {
+  0%, 100% {
+    filter: drop-shadow(0 0 3.5px rgba(0, 159, 112, 0.7));
+    opacity: 1;
+  }
+  50% {
+    filter: drop-shadow(0 0 1px rgba(0, 159, 112, 0.22));
+    opacity: 0.82;
+  }
+}
+
+@keyframes dhSecondHandGlowDark {
+  0%, 100% {
+    filter:
+      drop-shadow(0 0 4px rgba(0, 217, 149, 0.92))
+      drop-shadow(0 0 9px rgba(0, 217, 149, 0.45));
+    opacity: 1;
+  }
+  50% {
+    filter:
+      drop-shadow(0 0 1.8px rgba(0, 217, 149, 0.42))
+      drop-shadow(0 0 3px rgba(0, 217, 149, 0.16));
+    opacity: 0.84;
+  }
+}
+
+.dh-clock-colon-dot {
+  width: clamp(3px, calc(var(--dh-seg-t) * 0.9), 8px);
+  height: clamp(3px, calc(var(--dh-seg-t) * 0.9), 8px);
+  background-color: var(--dh-colon-color-light, #009f70);
+  border-radius: 1px;
+  will-change: opacity, filter, transform;
+  animation: dhColonGlowLight 1s ease-in-out infinite;
+}
+
+:root.dark .dh-clock-colon-dot {
+  background-color: var(--dh-colon-color-dark, #00d995);
+  animation: dhColonGlowDark 1s ease-in-out infinite;
+}
+
+:root[data-clock-colon-glow='off'] .dh-clock-colon-dot {
+  animation: none;
+  filter: none;
+  opacity: 0.9;
+  transform: none;
+}
+
+.dh-analog-second-hand {
+  will-change: opacity, filter;
+  animation: dhSecondHandGlowLight 1s ease-in-out infinite;
+}
+
+:root.dark .dh-analog-second-hand {
+  animation: dhSecondHandGlowDark 1s ease-in-out infinite;
+}
+
+.dh-clock-unit-label {
+  font-family: var(--font-mono);
+  font-size: clamp(9px, 1.8cqw, 12px);
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  padding-left: 0.2em;
+  color: var(--dh-text-secondary);
+  text-transform: uppercase;
+  line-height: 1;
+}
+
+.dh-analog-face {
+  fill: url(#dhAnalogFaceLight);
+}
+
+:root.dark .dh-analog-face {
+  fill: url(#dhAnalogFaceDark);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dh-seg,
+  .dh-clock-colon-dot,
+  .dh-analog-second-hand {
+    transition: none !important;
+    animation: none !important;
+    transform: none !important;
   }
 }

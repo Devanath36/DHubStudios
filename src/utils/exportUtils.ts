@@ -202,7 +202,7 @@ export function exportWorkspaceBackupJson(params: {
       fileName: att.fileName,
       mimeType: att.mimeType,
       fileSize: att.fileSize,
-      storageBackend: att.storageBackend ?? 'firestore_chunks',
+      storageBackend: att.storageBackend ?? 'firebase_storage',
       createdAt: att.createdAt ? att.createdAt.toDate().toISOString() : null,
     })),
   };

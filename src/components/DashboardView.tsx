@@ -22,7 +22,6 @@ import {
   Loader2,
   Paperclip,
   Plus,
-  Search,
   Upload,
   X,
   XCircle,
@@ -50,7 +49,8 @@ import {
 } from '../utils/resourceOrganization';
 import { fetchAttachmentBlob } from '../services/storageService';
 import { StatusIndicator } from './StatusIndicator';
-import { LiveClockWidget } from './LiveClockWidget';
+import { UnifiedStudioClock } from './UnifiedStudioClock';
+import { DailyInspirationCard } from './DailyInspirationCard';
 import { CircularMilestoneProgress } from './CircularMilestoneProgress';
 import { CompletionTrendSparkline } from './CompletionTrendSparkline';
 import { useAnimatedNumber } from '../hooks/useAnimatedNumber';
@@ -66,7 +66,6 @@ interface DashboardViewProps {
   onAddProject: () => void;
   onAddIdea: () => void;
   onUploadResource: () => void;
-  onOpenSearch: () => void;
   onError: (msg: string) => void;
 }
 
@@ -83,7 +82,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onAddProject,
   onAddIdea,
   onUploadResource,
-  onOpenSearch,
   onError,
 }) => {
   const [busyResourceId, setBusyResourceId] = useState<string | null>(null);
@@ -256,22 +254,22 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const renderResourceIcon = (cat: ResourceCategory) => {
     switch (cat) {
       case 'images':
-        return <ImageIcon className="w-4 h-4 text-[#00D995]" />;
+        return <ImageIcon className="w-4 h-4 text-[#009F70] dark:text-[#00D995]" />;
       case 'videos':
-        return <Film className="w-4 h-4 text-sky-400" />;
+        return <Film className="w-4 h-4 text-sky-700 dark:text-sky-400" />;
       case 'code':
-        return <Code2 className="w-4 h-4 text-[#00BFA5]" />;
+        return <Code2 className="w-4 h-4 text-[#008A77] dark:text-[#00BFA5]" />;
       case 'archives':
-        return <Archive className="w-4 h-4 text-amber-400" />;
+        return <Archive className="w-4 h-4 text-amber-700 dark:text-amber-400" />;
       case 'models_3d':
-        return <Box className="w-4 h-4 text-teal-300" />;
+        return <Box className="w-4 h-4 text-teal-700 dark:text-teal-300" />;
       case 'pdfs':
       case 'documentation':
-        return <FileText className="w-4 h-4 text-emerald-400" />;
+        return <FileText className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />;
       case 'research':
-        return <BookOpen className="w-4 h-4 text-cyan-400" />;
+        return <BookOpen className="w-4 h-4 text-cyan-700 dark:text-cyan-400" />;
       default:
-        return <FileIcon className="w-4 h-4 text-slate-400" />;
+        return <FileIcon className="w-4 h-4 text-[#526158] dark:text-[#A0ADA6]" />;
     }
   };
 
@@ -386,41 +384,22 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           style={{ background: 'radial-gradient(circle, #00D995 0%, transparent 70%)' }}
         />
 
-        <div className="relative flex flex-col gap-5">
-          <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+        <div className="relative flex flex-col xl:flex-row xl:items-center xl:justify-between gap-5">
+          <div className="min-w-0 flex-1 space-y-4">
             <div className="min-w-0">
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-[#F5F7F6]">
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#17231D] dark:text-[#F5F7F6]">
                 Welcome to D Hub Studio
               </h1>
-              <p className="text-sm sm:text-[15px] text-slate-600 dark:text-[#929E98] mt-1.5 max-w-xl">
+              <p className="text-sm sm:text-[15px] text-[#526158] dark:text-[#A0ADA6] mt-1.5 max-w-xl">
                 Your personal workspace for projects, ideas and innovation.
               </p>
             </div>
-            <div className="shrink-0 self-start">
-              <LiveClockWidget />
-            </div>
-          </div>
 
-          <div className="flex flex-col md:flex-row md:items-center gap-3 pt-1">
-            <button
-              type="button"
-              onClick={onOpenSearch}
-              className="flex-1 md:max-w-md flex items-center justify-between gap-3 px-4 min-h-[44px] text-sm text-slate-500 dark:text-[#929E98] bg-white/80 dark:bg-[#080B0A]/65 border border-slate-200 dark:border-white/[0.08] rounded-xl hover:border-[#00D995]/40 transition-colors cursor-pointer"
-            >
-              <span className="inline-flex items-center gap-2.5 truncate">
-                <Search className="w-4 h-4 text-[#00825A] dark:text-[#00D995] shrink-0" />
-                <span className="truncate">Quick search projects, ideas, files...</span>
-              </span>
-              <kbd className="hidden sm:inline-block text-[11px] font-mono px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/[0.06] text-slate-500 dark:text-[#929E98]">
-                Ctrl K
-              </kbd>
-            </button>
-
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <div className="flex flex-wrap items-center gap-2.5">
               <button
                 type="button"
                 onClick={onAddProject}
-                className="inline-flex items-center justify-center gap-1.5 px-4 min-h-[44px] text-xs font-bold text-[#051510] bg-[#00D995] hover:bg-[#1ceba8] rounded-xl transition-colors cursor-pointer whitespace-nowrap shadow-[0_0_24px_rgba(0,217,149,0.2)]"
+                className="inline-flex items-center justify-center gap-1.5 px-4 min-h-[42px] text-xs font-bold text-[#051510] bg-[#00D995] hover:bg-[#1ceba8] rounded-xl transition-colors cursor-pointer whitespace-nowrap shadow-[0_0_24px_rgba(0,217,149,0.2)]"
               >
                 <Plus className="w-4 h-4" />
                 Add Project
@@ -428,20 +407,24 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <button
                 type="button"
                 onClick={onAddIdea}
-                className="inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[44px] text-xs font-semibold text-slate-800 dark:text-[#F5F7F6] bg-white dark:bg-[#101613] border border-slate-200 dark:border-white/[0.1] hover:border-[#00D995]/40 rounded-xl transition-colors cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[42px] text-xs font-semibold text-[#17231D] dark:text-[#F5F7F6] bg-white dark:bg-[#101613] border border-[#DCE5DF] dark:border-white/[0.1] hover:border-[#009F70]/50 dark:hover:border-[#00D995]/40 rounded-xl transition-colors cursor-pointer whitespace-nowrap"
               >
-                <Lightbulb className="w-3.5 h-3.5 text-[#00825A] dark:text-[#00BFA5]" />
+                <Lightbulb className="w-3.5 h-3.5 text-[#009F70] dark:text-[#00BFA5]" />
                 Add Idea
               </button>
               <button
                 type="button"
                 onClick={onUploadResource}
-                className="inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[44px] text-xs font-semibold text-slate-800 dark:text-[#F5F7F6] bg-white dark:bg-[#101613] border border-slate-200 dark:border-white/[0.1] hover:border-[#00D995]/40 rounded-xl transition-colors cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[42px] text-xs font-semibold text-[#17231D] dark:text-[#F5F7F6] bg-white dark:bg-[#101613] border border-[#DCE5DF] dark:border-white/[0.1] hover:border-[#009F70]/50 dark:hover:border-[#00D995]/40 rounded-xl transition-colors cursor-pointer whitespace-nowrap"
               >
-                <Upload className="w-3.5 h-3.5 text-[#00825A] dark:text-[#00D995]" />
+                <Upload className="w-3.5 h-3.5 text-[#009F70] dark:text-[#00D995]" />
                 Upload Resource
               </button>
             </div>
+          </div>
+
+          <div className="w-full xl:w-auto shrink-0 self-start xl:self-center">
+            <UnifiedStudioClock />
           </div>
         </div>
       </motion.section>
@@ -483,6 +466,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           })}
         </div>
       </section>
+
+      {/* Daily Inspiration */}
+      <DailyInspirationCard />
 
       {/* Quick Access Shortcuts */}
       <section aria-label="Quick access shortcuts">

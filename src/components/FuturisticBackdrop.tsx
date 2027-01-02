@@ -272,7 +272,7 @@ export const FuturisticBackdrop: React.FC<FuturisticBackdropProps> = ({
     <div
       aria-hidden="true"
       className={`pointer-events-none fixed inset-0 overflow-hidden select-none ${
-        isCinematic ? 'bg-[#070812]' : 'bg-slate-50 dark:bg-slate-950'
+        isCinematic ? 'bg-[#070812]' : 'bg-[#F4F7F5] dark:bg-[#080B0A]'
       } ${className}`}
     >
       {/* Multi-Spectrum Animated Gradient Layer: Red, Blue, Warm Brown, Purple & Gold */}

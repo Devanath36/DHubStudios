@@ -1,15 +1,25 @@
-import React, { useEffect, useState } from 'react';
-import { Loader2, Paperclip, Trash2, X } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Loader2,
+  Paperclip,
+  Trash2,
+  Upload,
+  X,
+} from 'lucide-react';
 import {
   Attachment,
   Idea,
   LIMITS,
+  ParentType,
   Project,
   ProjectFormInput,
   ProjectStatus,
   UploadProgressItem,
 } from '../types';
 import {
+  ACCEPTED_FILE_EXTENSIONS,
   PROJECT_STATUS_OPTIONS,
   STATUS_META,
   clampProgress,
@@ -18,6 +28,11 @@ import {
   validateFileForUpload,
   validateProjectFormInput,
 } from '../utils/validation';
+import {
+  StorageBackendStatus,
+  checkStorageBackendStatus,
+  getCachedStorageBackendStatus,
+} from '../services/storageService';
 import { StringListInput, StringListSuggestion } from './StringListInput';
 import { RichNotesEditor } from './RichNotesEditor';
 import { MediaUploadControls } from './MediaUploadControls';
@@ -29,9 +44,16 @@ interface ProjectFormModalProps {
   initialProject?: Project;
   sourceIdea?: Idea;
   defaultStatus?: ProjectStatus;
+  allAttachments?: Attachment[];
   carriedAttachments?: Attachment[];
   techSuggestions?: StringListSuggestion[];
   uploadProgress?: UploadProgressItem[];
+  onUploadFilesImmediate?: (
+    parentType: ParentType,
+    parentId: string,
+    files: File[]
+  ) => Promise<{ succeeded: string[]; failed: Array<{ file: File; error: string }> }>;
+  onDetachAttachment?: (attachmentId: string) => Promise<void>;
   onPauseUpload?: (fileKey: string) => void;
   onResumeUpload?: (fileKey: string) => void;
   onCancelUpload?: (fileKey: string) => void;
@@ -40,7 +62,7 @@ interface ProjectFormModalProps {
   onClose: () => void;
   onSubmit: (
     input: ProjectFormInput,
-    newFiles: File[],
+    associatedAttachmentIds: string[],
     selectedCarriedAttachments: Attachment[]
   ) => Promise<void>;
 }
@@ -51,9 +73,12 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
   initialProject,
   sourceIdea,
   defaultStatus = 'in_progress',
+  allAttachments = [],
   carriedAttachments = [],
   techSuggestions = [],
   uploadProgress = [],
+  onUploadFilesImmediate,
+  onDetachAttachment,
   onPauseUpload,
   onResumeUpload,
   onCancelUpload,
@@ -62,6 +87,10 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
   onClose,
   onSubmit,
 }) => {
+  const uploadFileInputRef = useRef<HTMLInputElement | null>(null);
+  const [backendStatus, setBackendStatus] = useState<StorageBackendStatus | null>(
+    () => getCachedStorageBackendStatus()
+  );
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [problemStatement, setProblemStatement] = useState('');
@@ -81,10 +110,23 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
   const [startDate, setStartDate] = useState('');
   const [expectedCompletionDate, setExpectedCompletionDate] = useState('');
   const [actualCompletionDate, setActualCompletionDate] = useState('');
-  const [newFiles, setNewFiles] = useState<File[]>([]);
+  const [uploadedAttachmentIds, setUploadedAttachmentIds] = useState<string[]>([]);
+  const [uploadingFiles, setUploadingFiles] = useState(false);
+  const [uploadSuccessNotice, setUploadSuccessNotice] = useState<string | null>(null);
   const [keptCarriedIds, setKeptCarriedIds] = useState<Set<string>>(new Set());
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    let active = true;
+    void checkStorageBackendStatus().then((status) => {
+      if (active) setBackendStatus(status);
+    });
+    return () => {
+      active = false;
+    };
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -166,25 +208,63 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
       setActualCompletionDate('');
       setKeptCarriedIds(new Set());
     }
-    setNewFiles([]);
+    setUploadedAttachmentIds([]);
+    setUploadSuccessNotice(null);
     setErrors({});
   }, [open, mode, initialProject, sourceIdea, defaultStatus, carriedAttachments]);
 
+  const projectExistingAttachments = useMemo(
+    () =>
+      mode === 'edit' && initialProject
+        ? allAttachments.filter(
+            (a) => a.parentType === 'project' && a.parentId === initialProject.id
+          )
+        : [],
+    [allAttachments, mode, initialProject]
+  );
+
+  const newlyUploadedAttachments = useMemo(() => {
+    if (uploadedAttachmentIds.length === 0) return [];
+    const idSet = new Set(uploadedAttachmentIds);
+    return allAttachments.filter((a) => idSet.has(a.id));
+  }, [allAttachments, uploadedAttachmentIds]);
+
+  const visibleProjectFiles = useMemo(() => {
+    const map = new Map<string, Attachment>();
+    for (const a of projectExistingAttachments) map.set(a.id, a);
+    for (const a of newlyUploadedAttachments) map.set(a.id, a);
+    return Array.from(map.values());
+  }, [projectExistingAttachments, newlyUploadedAttachments]);
+
   if (!open) return null;
 
-  const handleFilesSelected = (picked: File[]) => {
+  const handleFilesSelected = async (picked: File[]) => {
     if (picked.length === 0) return;
 
     const validFiles: File[] = [];
+    const existingKeys = new Set(
+      visibleProjectFiles.map((a) => a.fileKey || `${a.fileName}__${a.fileSize}`)
+    );
     let fileErr: string | null = null;
+
     for (const f of picked) {
       const err = validateFileForUpload(f);
       if (err) {
         fileErr = err;
-      } else {
-        validFiles.push(f);
+        continue;
       }
+      const key = `${f.name.trim().replace(/\s+/g, '_').slice(0, 180)}__${f.size}__${f.lastModified}`;
+      const nameSizeMatch = visibleProjectFiles.some(
+        (a) => a.fileName === f.name.trim() && a.fileSize === f.size
+      );
+      if (existingKeys.has(key) || nameSizeMatch) {
+        fileErr = `"${f.name}" is already uploaded in this project's files.`;
+        continue;
+      }
+      existingKeys.add(key);
+      validFiles.push(f);
     }
+
     if (fileErr) {
       setErrors((prev) => ({ ...prev, files: fileErr! }));
     } else {
@@ -194,16 +274,51 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
         return next;
       });
     }
-    if (validFiles.length > 0) {
-      setNewFiles((prev) => {
-        const existingKeys = new Set(
-          prev.map((f) => `${f.name}__${f.size}__${f.lastModified}`)
+
+    if (validFiles.length === 0 || !onUploadFilesImmediate) return;
+
+    // Upload immediately to Firebase Storage — independent of Save Project
+    const targetParentType: ParentType =
+      mode === 'edit' && initialProject ? 'project' : 'standalone';
+    const targetParentId =
+      mode === 'edit' && initialProject ? initialProject.id : '';
+
+    setUploadingFiles(true);
+    setUploadSuccessNotice(null);
+    try {
+      const result = await onUploadFilesImmediate(
+        targetParentType,
+        targetParentId,
+        validFiles
+      );
+      if (result.succeeded.length > 0) {
+        if (targetParentType === 'standalone') {
+          setUploadedAttachmentIds((prev) =>
+            Array.from(new Set([...prev, ...result.succeeded]))
+          );
+        }
+        setUploadSuccessNotice(
+          result.succeeded.length === 1
+            ? 'File uploaded to Firebase Storage and ready to associate.'
+            : `${result.succeeded.length} files uploaded to Firebase Storage and ready to associate.`
         );
-        const deduped = validFiles.filter(
-          (f) => !existingKeys.has(`${f.name}__${f.size}__${f.lastModified}`)
-        );
-        return [...prev, ...deduped];
-      });
+      }
+      if (result.failed.length > 0) {
+        setErrors((prev) => ({
+          ...prev,
+          files: result.failed[0].error,
+        }));
+      }
+    } finally {
+      setUploadingFiles(false);
+    }
+  };
+
+  const handleRemoveFileReference = async (att: Attachment) => {
+    // Removing a reference keeps the uploaded file safely stored in Firebase Storage
+    setUploadedAttachmentIds((prev) => prev.filter((id) => id !== att.id));
+    if (att.parentType === 'project' && onDetachAttachment) {
+      await onDetachAttachment(att.id);
     }
   };
 
@@ -265,7 +380,7 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
           expectedCompletionDate,
           actualCompletionDate,
         },
-        newFiles,
+        uploadedAttachmentIds,
         selectedCarried
       );
     } catch (err) {
@@ -768,50 +883,76 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
             </div>
           )}
 
-          {/* New Attachment Uploads */}
-          <div>
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">
-                Upload Attachment Documents &amp; Photos (Optional)
-              </label>
-              <MediaUploadControls
-                disabled={submitting}
-                onFilesSelected={handleFilesSelected}
-              />
+          {/* Independent Firebase Storage Project Files */}
+          <div className="p-4 rounded-xl bg-slate-50/70 dark:bg-[#101613]/70 border border-slate-200 dark:border-white/[0.08] space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <label className="block text-sm font-semibold text-slate-900 dark:text-[#F5F7F6]">
+                  Project Files
+                </label>
+                <p className="text-[11px] text-slate-500 dark:text-[#929E98]">
+                  Uploads immediately to Firebase Storage — no need to wait for Save Project.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  ref={uploadFileInputRef}
+                  type="file"
+                  multiple
+                  accept={ACCEPTED_FILE_EXTENSIONS}
+                  disabled={submitting || uploadingFiles}
+                  onChange={(e) => {
+                    const picked = e.target.files ? Array.from(e.target.files) : [];
+                    e.target.value = '';
+                    void handleFilesSelected(picked);
+                  }}
+                  className="sr-only"
+                />
+                <button
+                  type="button"
+                  disabled={submitting || uploadingFiles}
+                  onClick={() => uploadFileInputRef.current?.click()}
+                  className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-1.5 text-xs font-bold text-[#051510] bg-[#00D995] hover:bg-[#1ceba8] rounded-lg transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                >
+                  {uploadingFiles ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Upload className="w-3.5 h-3.5" />
+                  )}
+                  <span>{uploadingFiles ? 'Uploading...' : 'Upload File'}</span>
+                </button>
+                <MediaUploadControls
+                  disabled={submitting}
+                  busy={uploadingFiles}
+                  onFilesSelected={handleFilesSelected}
+                />
+              </div>
             </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mb-2">
-              Supports ZIP archives, source code, PDF, Office docs, images, videos, JSON, CSV, and Markdown. Active limit: 20 MB per file (up to 100 GB once Firebase Cloud Storage is enabled).
+
+            <p className="text-xs text-slate-500 dark:text-[#929E98]">
+              {backendStatus?.bucketProvisioned
+                ? `Max ${LIMITS.MAX_FILE_SIZE_LABEL} per file · Stored in Firebase Storage (metadata in Firestore). Supports ZIP, PDF, Office docs, images, MP4, JSON, CSV, Markdown, and source code files.`
+                : `Firebase Storage bucket setup required before uploading (target limit: ${LIMITS.MAX_FILE_SIZE_LABEL} per file). Firestore stores metadata only—no file contents are saved in Firestore.`}
             </p>
+
+            {backendStatus && !backendStatus.bucketProvisioned && (
+              <div className="flex items-start gap-2 p-2.5 rounded-lg bg-amber-500/[0.08] border border-amber-500/25 text-[11px] text-amber-800 dark:text-amber-200">
+                <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-500 dark:text-amber-400" />
+                <span>{backendStatus.message}</span>
+              </div>
+            )}
+
+            {uploadSuccessNotice && (
+              <div className="flex items-center gap-2 p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/25 text-xs text-emerald-800 dark:text-emerald-300">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>{uploadSuccessNotice}</span>
+              </div>
+            )}
+
             {errors.files && (
-              <p className="mb-2 text-xs text-red-600 dark:text-red-400">{errors.files}</p>
+              <p className="text-xs text-red-600 dark:text-red-400">{errors.files}</p>
             )}
-            {newFiles.length > 0 && (
-              <ul className="divide-y divide-slate-200 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-lg">
-                {newFiles.map((file, idx) => (
-                  <li
-                    key={`${file.name}-${idx}`}
-                    className="flex items-center justify-between px-3 py-2 text-xs"
-                  >
-                    <span className="text-slate-800 dark:text-slate-200 truncate">
-                      {file.name}{' '}
-                      <span className="text-slate-400 dark:text-slate-500 tabular-nums">
-                        ({formatBytes(file.size)})
-                      </span>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setNewFiles((prev) => prev.filter((_, i) => i !== idx))
-                      }
-                      aria-label={`Remove ${file.name}`}
-                      className="text-slate-400 dark:text-slate-500 hover:text-red-600 dark:hover:text-red-400 cursor-pointer p-1.5"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
+
             <UploadProgressList
               items={uploadProgress}
               onPause={onPauseUpload}
@@ -819,8 +960,43 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
               onCancel={onCancelUpload}
               onRetry={onRetryUpload}
               onDismiss={onDismissUpload}
-              className="mt-3"
             />
+
+            {visibleProjectFiles.length > 0 && (
+              <div className="space-y-1.5 pt-1">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-[#929E98]">
+                  Uploaded Files ({visibleProjectFiles.length})
+                </p>
+                <ul className="divide-y divide-slate-200 dark:divide-white/[0.06] border border-slate-200 dark:border-white/[0.08] rounded-lg bg-white dark:bg-[#141D19]">
+                  {visibleProjectFiles.map((att) => (
+                    <li
+                      key={att.id}
+                      className="flex items-center justify-between gap-3 px-3 py-2 text-xs"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-[#00D995] shrink-0" />
+                        <span className="text-slate-800 dark:text-[#F5F7F6] truncate font-medium">
+                          {att.fileName}
+                        </span>
+                        <span className="text-slate-400 dark:text-[#929E98] font-mono tabular-nums shrink-0">
+                          ({formatBytes(att.fileSize)})
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => void handleRemoveFileReference(att)}
+                        title="Remove file reference (keeps file stored in cloud)"
+                        aria-label={`Remove reference to ${att.fileName}`}
+                        className="inline-flex items-center gap-1 text-[11px] text-slate-500 dark:text-[#929E98] hover:text-red-600 dark:hover:text-red-400 cursor-pointer px-2 py-1 rounded hover:bg-red-50 dark:hover:bg-red-950/50 shrink-0"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span className="hidden sm:inline">Remove</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
 
           {/* Additional Notes */}

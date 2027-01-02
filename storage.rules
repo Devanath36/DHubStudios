@@ -1,32 +1,43 @@
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
-    // Global safety net: deny all other paths
+    // Global safety net: deny all paths outside the personal workspace directory
     match /{allPaths=**} {
       allow read, write: if false;
     }
 
-    // Personal workspace attachments directory (no authentication required)
-    // Preserves access to existing objects under previous owner folders as well
-    // as new uploads under /users/dhub-personal-workspace/...
-    match /users/{ownerId}/{parentFolder}/{parentId}/{fileName} {
-      allow read: if parentFolder in ['projects', 'ideas']
-        && ownerId.matches('^[a-zA-Z0-9_\\-]{1,128}$')
-        && parentId.matches('^[a-zA-Z0-9_\\-]{1,128}$')
-        && fileName.matches('^[^/\\\\]{1,200}$');
+    // Personal workspace attachments directory (projects, ideas, and standalone uploads)
+    // Maximum 2 GB per file (2,147,483,648 bytes).
+    //
+    // SECURITY NOTE: This app currently runs in single-owner personal-use mode
+    // without Firebase Authentication (no login/signup flow). Because there is
+    // no `request.auth` identity token, these rules restrict paths strictly to
+    // the personal workspace prefix, forbid overwrites (`allow update: if false`),
+    // enforce the 2 GB size limit, and validate filename/contentType metadata.
+    // Before sharing this app broadly or storing sensitive files, enable
+    // Firebase Authentication (and/or Firebase App Check) and add:
+    //   `&& request.auth != null && request.auth.token.email == 'devanathdevanath36@gmail.com'`
+    match /users/dhub-personal-workspace/{parentFolder}/{parentId}/{fileName} {
+      function isValidWorkspacePath() {
+        return parentFolder in ['projects', 'ideas', 'uploads']
+          && parentId.matches('^[a-zA-Z0-9_\\-]{1,128}$')
+          && fileName.matches('^[a-zA-Z0-9._\\-]{1,200}$');
+      }
 
-      allow write: if parentFolder in ['projects', 'ideas']
-        && ownerId.matches('^[a-zA-Z0-9_\\-]{1,128}$')
-        && parentId.matches('^[a-zA-Z0-9_\\-]{1,128}$')
-        && fileName.matches('^[^/\\\\]{1,200}$')
+      allow read: if isValidWorkspacePath();
+
+      // Create only — prevents overwriting existing stored files
+      allow create: if isValidWorkspacePath()
         && request.resource != null
         && request.resource.size > 0
-        && request.resource.size <= 100 * 1024 * 1024 * 1024;
+        && request.resource.size <= 2 * 1024 * 1024 * 1024
+        && request.resource.contentType is string
+        && request.resource.contentType.size() >= 1
+        && request.resource.contentType.size() <= 150;
 
-      allow delete: if parentFolder in ['projects', 'ideas']
-        && ownerId.matches('^[a-zA-Z0-9_\\-]{1,128}$')
-        && parentId.matches('^[a-zA-Z0-9_\\-]{1,128}$')
-        && fileName.matches('^[^/\\\\]{1,200}$');
+      allow update: if false;
+
+      allow delete: if isValidWorkspacePath();
     }
   }
 }

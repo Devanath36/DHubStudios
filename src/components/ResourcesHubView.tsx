@@ -55,6 +55,7 @@ import {
   fetchAttachmentBlob,
   getCachedStorageBackendStatus,
 } from '../services/storageService';
+import { StorageStatusPanel } from './StorageStatusPanel';
 import { UploadProgressList } from './UploadProgressList';
 import { ConfirmDialog } from './ConfirmDialog';
 
@@ -180,11 +181,26 @@ export const ResourcesHubView: React.FC<ResourcesHubViewProps> = ({
   const [backendStatus, setBackendStatus] = useState<StorageBackendStatus | null>(
     () => getCachedStorageBackendStatus()
   );
+  const [checkingStatus, setCheckingStatus] = useState(false);
+
+  const refreshStorageStatus = async (force = true) => {
+    setCheckingStatus(true);
+    try {
+      const status = await checkStorageBackendStatus(force);
+      setBackendStatus(status);
+    } finally {
+      setCheckingStatus(false);
+    }
+  };
 
   useEffect(() => {
     let active = true;
+    setCheckingStatus(true);
     void checkStorageBackendStatus().then((status) => {
-      if (active) setBackendStatus(status);
+      if (active) {
+        setBackendStatus(status);
+        setCheckingStatus(false);
+      }
     });
     return () => {
       active = false;
@@ -244,7 +260,9 @@ export const ResourcesHubView: React.FC<ResourcesHubViewProps> = ({
           return false;
         }
         if (projectFilter !== 'all') {
-          if (att.parentType !== 'project' || att.parentId !== projectFilter) {
+          if (projectFilter === 'standalone') {
+            if (att.parentType !== 'standalone') return false;
+          } else if (att.parentType !== 'project' || att.parentId !== projectFilter) {
             return false;
           }
         }
@@ -273,7 +291,10 @@ export const ResourcesHubView: React.FC<ResourcesHubViewProps> = ({
     [modeAttachments]
   );
 
-  const resolveUploadParent = (): { type: ParentType; id: string } | null => {
+  const resolveUploadParent = (): { type: ParentType; id: string } => {
+    if (uploadTarget === 'standalone') {
+      return { type: 'standalone', id: '' };
+    }
     if (uploadTarget.includes(':')) {
       const [type, id] = uploadTarget.split(':');
       if ((type === 'project' && projectMap.has(id)) || (type === 'idea' && ideaMap.has(id))) {
@@ -282,16 +303,12 @@ export const ResourcesHubView: React.FC<ResourcesHubViewProps> = ({
     }
     if (projects.length > 0) return { type: 'project', id: projects[0].id };
     if (ideas.length > 0) return { type: 'idea', id: ideas[0].id };
-    return null;
+    return { type: 'standalone', id: '' };
   };
 
   const handleUploadFiles = async (files: File[]) => {
     if (files.length === 0) return;
     const parent = resolveUploadParent();
-    if (!parent) {
-      onError('Create a project or idea first so uploaded files stay securely linked in storage.');
-      return;
-    }
     setUploading(true);
     try {
       await onUploadToParent(parent.type, parent.id, files);
@@ -424,22 +441,22 @@ export const ResourcesHubView: React.FC<ResourcesHubViewProps> = ({
   const renderCategoryIcon = (cat: ResourceCategory) => {
     switch (cat) {
       case 'images':
-        return <ImageIcon className="w-4 h-4 text-[#00D995]" />;
+        return <ImageIcon className="w-4 h-4 text-[#009F70] dark:text-[#00D995]" />;
       case 'videos':
-        return <Film className="w-4 h-4 text-sky-400" />;
+        return <Film className="w-4 h-4 text-sky-700 dark:text-sky-400" />;
       case 'code':
-        return <Code2 className="w-4 h-4 text-[#00BFA5]" />;
+        return <Code2 className="w-4 h-4 text-[#008A77] dark:text-[#00BFA5]" />;
       case 'archives':
-        return <Archive className="w-4 h-4 text-amber-400" />;
+        return <Archive className="w-4 h-4 text-amber-700 dark:text-amber-400" />;
       case 'models_3d':
-        return <Box className="w-4 h-4 text-teal-300" />;
+        return <Box className="w-4 h-4 text-teal-700 dark:text-teal-300" />;
       case 'pdfs':
       case 'documentation':
-        return <FileText className="w-4 h-4 text-emerald-400" />;
+        return <FileText className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />;
       case 'research':
-        return <BookOpen className="w-4 h-4 text-cyan-400" />;
+        return <BookOpen className="w-4 h-4 text-cyan-700 dark:text-cyan-400" />;
       default:
-        return <FileIcon className="w-4 h-4 text-slate-400" />;
+        return <FileIcon className="w-4 h-4 text-[#526158] dark:text-[#A0ADA6]" />;
     }
   };
 
@@ -474,31 +491,39 @@ export const ResourcesHubView: React.FC<ResourcesHubViewProps> = ({
               void handleUploadFiles(selected);
             }}
           />
-          {hasTargets ? (
-            <button
-              type="button"
-              disabled={uploading}
-              onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-2 px-4 min-h-[42px] text-xs font-bold text-[#051510] bg-[#00D995] hover:bg-[#1ceba8] disabled:opacity-60 rounded-xl transition-colors cursor-pointer whitespace-nowrap shadow-[0_0_24px_rgba(0,217,149,0.2)]"
-            >
-              {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
-              Upload Resource
-            </button>
-          ) : (
+          <button
+            type="button"
+            disabled={uploading}
+            onClick={() => fileInputRef.current?.click()}
+            className="inline-flex items-center gap-2 px-4 min-h-[42px] text-xs font-bold text-[#051510] bg-[#00D995] hover:bg-[#1ceba8] disabled:opacity-60 rounded-xl transition-colors cursor-pointer whitespace-nowrap shadow-[0_0_24px_rgba(0,217,149,0.2)]"
+          >
+            {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
+            Upload File
+          </button>
+          {!hasTargets && (
             <button
               type="button"
               onClick={onCreateProject}
-              className="inline-flex items-center gap-2 px-4 min-h-[42px] text-xs font-bold text-[#051510] bg-[#00D995] hover:bg-[#1ceba8] rounded-xl transition-colors cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-2 px-3.5 min-h-[42px] text-xs font-medium text-slate-700 dark:text-[#F5F7F6] bg-white dark:bg-[#141D19] border border-slate-200 dark:border-white/[0.1] hover:border-[#00D995]/40 rounded-xl transition-colors cursor-pointer whitespace-nowrap"
             >
               <FolderPlus className="w-4 h-4" />
-              Create Project First
+              New Project
             </button>
           )}
         </div>
       </div>
 
+      {/* Accurate Storage Connection Status */}
+      <StorageStatusPanel
+        status={backendStatus}
+        usedBytes={totalStorageBytes}
+        fileCount={modeAttachments.length}
+        checking={checkingStatus}
+        onRefresh={() => void refreshStorageStatus(true)}
+      />
+
       {/* Drag & Drop Upload Zone */}
-      {hasTargets && mode !== 'downloads' && (
+      {mode !== 'downloads' && (
         <div
           onDragOver={(e) => {
             e.preventDefault();
@@ -525,13 +550,15 @@ export const ResourcesHubView: React.FC<ResourcesHubViewProps> = ({
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-slate-900 dark:text-[#F5F7F6]">
                   {isDragging
-                    ? 'Drop files to upload securely'
-                    : backendStatus && !backendStatus.bucketProvisioned
-                      ? 'Drag & drop files to upload (up to 20 MB)'
-                      : 'Drag & drop files into workspace storage'}
+                    ? 'Drop files to upload to Firebase Storage'
+                    : backendStatus?.bucketProvisioned
+                      ? `Drag & drop files to Firebase Storage (up to ${LIMITS.MAX_FILE_SIZE_LABEL})`
+                      : 'Drag & drop files to Firebase Storage'}
                 </p>
                 <p className="text-xs text-slate-500 dark:text-[#929E98] truncate">
-                  Linked directly to your selected project or idea · Supports ZIP, PDF, Office docs, images, videos, JSON, CSV, Markdown, source code, and 3D files.
+                  {backendStatus?.bucketProvisioned
+                    ? `Maximum ${LIMITS.MAX_FILE_SIZE_LABEL} per file · Resumable uploads with progress, pause, cancel, and retry.`
+                    : `Firebase Storage bucket setup required before uploading · Target limit: ${LIMITS.MAX_FILE_SIZE_LABEL} per file.`}
                 </p>
               </div>
             </div>
@@ -544,8 +571,9 @@ export const ResourcesHubView: React.FC<ResourcesHubViewProps> = ({
                 id="dh-upload-target"
                 value={uploadTarget}
                 onChange={(e) => setUploadTarget(e.target.value)}
-                className="min-h-[38px] max-w-[210px] px-3 text-xs font-medium bg-white dark:bg-[#101613] text-slate-900 dark:text-[#F5F7F6] border border-slate-300 dark:border-white/[0.1] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#00D995]/40"
+                className="min-h-[38px] max-w-[220px] px-3 text-xs font-medium bg-white dark:bg-[#101613] text-slate-900 dark:text-[#F5F7F6] border border-slate-300 dark:border-white/[0.1] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#00D995]/40"
               >
+                <option value="standalone">Unassigned / Uploaded Files</option>
                 {projects.length > 0 && (
                   <optgroup label="Projects">
                     {projects.map((p) => (
@@ -567,20 +595,6 @@ export const ResourcesHubView: React.FC<ResourcesHubViewProps> = ({
               </select>
             </div>
           </div>
-          {backendStatus && !backendStatus.bucketProvisioned && (
-            <div className="mt-3 pt-3 border-t border-slate-200 dark:border-white/[0.08] flex items-start gap-2 text-[11px] text-amber-700 dark:text-amber-300">
-              <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-              <p>
-                Cloud Storage bucket{' '}
-                <span className="font-mono">{backendStatus.bucketName}</span> is not provisioned yet.
-                Files up to {LIMITS.FIRESTORE_STORAGE_MAX_LABEL} are saved reliably in Cloud Firestore storage.
-                To enable uploads up to {LIMITS.MAX_FILE_SIZE_LABEL}, upgrade project{' '}
-                <span className="font-mono">{backendStatus.projectId}</span> to the Blaze plan,
-                create the Storage bucket in Firebase Console, and deploy{' '}
-                <span className="font-mono">storage.rules</span>.
-              </p>
-            </div>
-          )}
         </div>
       )}
 
@@ -638,7 +652,7 @@ export const ResourcesHubView: React.FC<ResourcesHubViewProps> = ({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search files, folders, or linked projects..."
-            className="w-full min-h-[42px] pl-10 pr-4 text-sm bg-white dark:bg-[#101613] text-slate-900 dark:text-[#F5F7F6] placeholder:text-slate-400 dark:placeholder:text-[#929E98]/70 border border-slate-200 dark:border-white/[0.08] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#00D995]/35"
+            className="w-full min-h-[42px] pl-10 pr-4 text-sm bg-white dark:bg-[#101613] text-[#17231D] dark:text-[#F5F7F6] placeholder:text-[#718078] dark:placeholder:text-[#84928B] border border-[#DCE5DF] dark:border-white/[0.08] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#009F70]/25 dark:focus:ring-[#00D995]/35"
           />
         </div>
         <select
@@ -661,6 +675,7 @@ export const ResourcesHubView: React.FC<ResourcesHubViewProps> = ({
           className="min-h-[42px] px-3 text-xs font-medium bg-white dark:bg-[#101613] text-slate-700 dark:text-[#F5F7F6] border border-slate-200 dark:border-white/[0.08] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#00D995]/35 max-w-full sm:max-w-[200px]"
         >
           <option value="all">All Projects</option>
+          <option value="standalone">Unassigned / Uploaded Files</option>
           {projects.map((p) => (
             <option key={p.id} value={p.id}>
               {p.title}
@@ -720,7 +735,14 @@ export const ResourcesHubView: React.FC<ResourcesHubViewProps> = ({
                     </p>
                     <p className="text-[11px] text-slate-500 dark:text-[#929E98] mt-1 truncate">
                       <span>{folder}</span>
-                      {(parentProj || parentIdea) && (
+                      {att.parentType === 'standalone' ? (
+                        <>
+                          <span aria-hidden="true"> · </span>
+                          <span className="text-amber-600 dark:text-amber-300 font-medium">
+                            Unassigned upload
+                          </span>
+                        </>
+                      ) : (parentProj || parentIdea) ? (
                         <>
                           <span aria-hidden="true"> · </span>
                           <button
@@ -735,7 +757,7 @@ export const ResourcesHubView: React.FC<ResourcesHubViewProps> = ({
                             {parentProj?.title || parentIdea?.title}
                           </button>
                         </>
-                      )}
+                      ) : null}
                     </p>
                   </div>
                 </div>

@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   Activity,
   ArrowRight,
@@ -90,10 +91,10 @@ export const TasksActivitiesView: React.FC<TasksActivitiesViewProps> = ({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
+        <h1 className="text-2xl font-bold text-[#17231D] dark:text-[#F5F7F6] tracking-tight">
           Tasks &amp; Activities
         </h1>
-        <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
+        <p className="text-sm text-[#526158] dark:text-[#A0ADA6] mt-1">
           Active build milestones, pending project queue, and the complete audit trail of workspace activities.
         </p>
       </div>
@@ -142,80 +143,92 @@ export const TasksActivitiesView: React.FC<TasksActivitiesViewProps> = ({
           </div>
 
           {actionableTasks.length === 0 ? (
-            <div className="p-8 text-center text-sm text-slate-500 dark:text-slate-400">
+            <div className="p-8 text-center text-sm text-[#526158] dark:text-[#A0ADA6]">
               No active or pending project milestones right now.
             </div>
           ) : (
-            <ul className="divide-y divide-slate-200 dark:divide-slate-800">
-              {actionableTasks.map(({ project, progress, daysLeft, overdue }) => (
-                <li
-                  key={project.id}
-                  className="px-5 py-4 hover:bg-slate-50/70 dark:hover:bg-slate-800/80 transition-colors flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
-                >
-                  <button
-                    type="button"
-                    onClick={() => onSelectProject(project.id)}
-                    className="flex items-center gap-3 min-w-0 text-left cursor-pointer"
+            <ul className="divide-y divide-[#DCE5DF] dark:divide-slate-800">
+              <AnimatePresence initial={false} mode="popLayout">
+                {actionableTasks.map(({ project, progress, daysLeft, overdue }) => (
+                  <motion.li
+                    key={project.id}
+                    layout
+                    initial={{ opacity: 0, y: 12, scale: 0.98 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, x: -20, scale: 0.96 }}
+                    transition={{
+                      type: 'spring',
+                      stiffness: 400,
+                      damping: 30,
+                      mass: 0.85,
+                    }}
+                    className="px-5 py-4 hover:bg-[#E1F7EE]/55 dark:hover:bg-slate-800/80 transition-colors flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
                   >
-                    <CircularMilestoneProgress
-                      progress={progress}
-                      status={project.status}
-                      milestone={project.currentMilestone}
-                      size="sm"
-                    />
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
-                        {project.title}
-                      </p>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                        {project.currentMilestone || STATUS_META[project.status].label}
-                      </p>
-                      {project.expectedCompletionDate && (
-                        <p
-                          className={`text-[11px] font-mono tabular-nums mt-0.5 inline-flex items-center gap-1 ${
-                            overdue ? 'text-red-600 dark:text-red-400 font-semibold' : 'text-slate-500 dark:text-slate-400'
-                          }`}
-                        >
-                          <CalendarClock className="w-3 h-3" />
-                          {formatIsoDate(project.expectedCompletionDate)}
-                          {daysLeft !== null &&
-                            (overdue
-                              ? ` (${Math.abs(daysLeft)}d overdue)`
-                              : daysLeft === 0
-                                ? ' (Due today)'
-                                : ` (${daysLeft}d left)`)}
+                    <button
+                      type="button"
+                      onClick={() => onSelectProject(project.id)}
+                      className="flex items-center gap-3 min-w-0 text-left cursor-pointer"
+                    >
+                      <CircularMilestoneProgress
+                        progress={progress}
+                        status={project.status}
+                        milestone={project.currentMilestone}
+                        size="sm"
+                      />
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-[#17231D] dark:text-slate-100 truncate">
+                          {project.title}
                         </p>
+                        <p className="text-xs text-[#526158] dark:text-[#A0ADA6] truncate mt-0.5">
+                          {project.currentMilestone || STATUS_META[project.status].label}
+                        </p>
+                        {project.expectedCompletionDate && (
+                          <p
+                            className={`text-[11px] font-mono tabular-nums mt-0.5 inline-flex items-center gap-1 ${
+                              overdue ? 'text-red-600 dark:text-red-400 font-semibold' : 'text-[#718078] dark:text-[#A0ADA6]'
+                            }`}
+                          >
+                            <CalendarClock className="w-3 h-3" />
+                            {formatIsoDate(project.expectedCompletionDate)}
+                            {daysLeft !== null &&
+                              (overdue
+                                ? ` (${Math.abs(daysLeft)}d overdue)`
+                                : daysLeft === 0
+                                  ? ' (Due today)'
+                                  : ` (${daysLeft}d left)`)}
+                          </p>
+                        )}
+                      </div>
+                    </button>
+
+                    <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                      <StatusIndicator status={project.status} compact />
+                      {project.status === 'upcoming' ? (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void onQuickStatusChange(project.id, 'in_progress')
+                          }
+                          className="px-2.5 py-1 text-xs font-medium text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/50 hover:bg-blue-100 dark:hover:bg-blue-900/60 rounded-lg transition-colors cursor-pointer"
+                        >
+                          Start
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void onQuickStatusChange(project.id, 'completed')
+                          }
+                          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-[#007B56] dark:text-emerald-300 bg-[#E1F7EE] dark:bg-emerald-950/50 hover:bg-[#CDEEE1] dark:hover:bg-emerald-900/60 rounded-lg transition-colors cursor-pointer"
+                        >
+                          <CheckCircle2 className="w-3 h-3" />
+                          Complete
+                        </button>
                       )}
                     </div>
-                  </button>
-
-                  <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
-                    <StatusIndicator status={project.status} compact />
-                    {project.status === 'upcoming' ? (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          void onQuickStatusChange(project.id, 'in_progress')
-                        }
-                        className="px-2.5 py-1 text-xs font-medium text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/50 hover:bg-blue-100 dark:hover:bg-blue-900/60 rounded-lg transition-colors cursor-pointer"
-                      >
-                        Start
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          void onQuickStatusChange(project.id, 'completed')
-                        }
-                        className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 rounded-lg transition-colors cursor-pointer"
-                      >
-                        <CheckCircle2 className="w-3 h-3" />
-                        Complete
-                      </button>
-                    )}
-                  </div>
-                </li>
-              ))}
+                  </motion.li>
+                ))}
+              </AnimatePresence>
             </ul>
           )}
         </section>

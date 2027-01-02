@@ -241,7 +241,7 @@
     },
     "Attachment": {
       "title": "Attachment",
-      "description": "Metadata linking a Firebase Cloud Storage object (up to 100 GB via direct resumable upload when bucket is provisioned) or a Firestore chunk blob (up to 20 MB active fallback, max 42 chunks) to a project or idea.",
+      "description": "Metadata linking a Firebase Storage object (up to 2 GB via resumable upload) to a project, idea, or standalone workspace upload. Firestore stores metadata only.",
       "type": "object",
       "properties": {
         "ownerId": {
@@ -252,17 +252,15 @@
         },
         "parentType": {
           "type": "string",
-          "enum": ["project", "idea"]
+          "enum": ["project", "idea", "standalone"]
         },
         "parentId": {
           "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
+          "maxLength": 128
         },
         "storageBackend": {
           "type": "string",
-          "enum": ["firebase_storage", "firestore_chunks"]
+          "enum": ["firebase_storage"]
         },
         "storagePath": {
           "type": "string",
@@ -316,69 +314,6 @@
         "chunkCount",
         "createdAt"
       ]
-    },
-    "FileBlob": {
-      "title": "FileBlob",
-      "description": "Persistent file blob header owning base64 chunks in a subcollection (up to 20 MB, 1..42 chunks).",
-      "type": "object",
-      "properties": {
-        "ownerId": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
-        },
-        "fileName": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 255
-        },
-        "mimeType": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 150
-        },
-        "fileSize": {
-          "type": "integer"
-        },
-        "chunkCount": {
-          "type": "integer"
-        },
-        "createdAt": {
-          "type": "string",
-          "format": "date-time"
-        }
-      },
-      "required": [
-        "ownerId",
-        "fileName",
-        "mimeType",
-        "fileSize",
-        "chunkCount",
-        "createdAt"
-      ]
-    },
-    "FileChunk": {
-      "title": "FileChunk",
-      "description": "Base64-encoded chunk of a stored attachment file (index 0..41, max 750000 chars).",
-      "type": "object",
-      "properties": {
-        "ownerId": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 128,
-          "pattern": "^[a-zA-Z0-9_\\-]+$"
-        },
-        "index": {
-          "type": "integer"
-        },
-        "data": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 750000
-        }
-      },
-      "required": ["ownerId", "index", "data"]
     },
     "Activity": {
       "title": "Activity",
@@ -872,15 +807,7 @@
     },
     "/attachments/{attachmentId}": {
       "schema": { "$ref": "#/entities/Attachment" },
-      "description": "Attachment links connecting projects or ideas to stored file blobs."
-    },
-    "/fileBlobs/{blobId}": {
-      "schema": { "$ref": "#/entities/FileBlob" },
-      "description": "Persistent file metadata headers."
-    },
-    "/fileBlobs/{blobId}/chunks/{chunkId}": {
-      "schema": { "$ref": "#/entities/FileChunk" },
-      "description": "Base64 binary chunks belonging to a FileBlob."
+      "description": "Metadata records linking projects, ideas, or standalone uploads to Firebase Storage objects."
     },
     "/activities/{activityId}": {
       "schema": { "$ref": "#/entities/Activity" },

@@ -48,6 +48,7 @@ import {
   Idea,
   IdeaFormInput,
   NavSection,
+  ParentType,
   Project,
   ProjectFormInput,
   ProjectStatus,
@@ -84,6 +85,7 @@ import {
   buildFileKey,
   cancelUpload,
   deleteAttachmentRecord,
+  detachAttachmentReference,
   pauseUpload,
   resumeUpload,
   subscribeAttachments,
@@ -344,7 +346,7 @@ function DevTrackWorkspace() {
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [uploadProgress, setUploadProgress] = useState<UploadProgressItem[]>([]);
   const uploadFilesRef = useRef<
-    Map<string, { file: File; parentType: 'project' | 'idea'; parentId: string }>
+    Map<string, { file: File; parentType: ParentType; parentId: string }>
   >(new Map());
   const [confettiBurstKey, setConfettiBurstKey] = useState(0);
 
@@ -746,9 +748,13 @@ function DevTrackWorkspace() {
       // REAL INITIALIZATION (runs immediately at t = 0, never delayed by cinematic stages)
       const configCheck = validateFirebaseConfig();
       if (!configCheck.ok) {
+        const missingList = configCheck.missingFields.join(', ');
+        const hint = configCheck.missingFields.includes('firestoreDatabaseId')
+          ? ' Add your actual Firestore database ID as "firestoreDatabaseId" in firebase-applet-config.json (or "(default)" if your project uses the default database) and reload.'
+          : ' Verify firebase-applet-config.json contains all required Firebase project settings and reload.';
         failStep(
           'initialization',
-          `Missing required configuration: ${configCheck.missingFields.join(', ')}.`
+          `Missing required configuration: ${missingList}.${hint}`
         );
         return;
       }
@@ -1140,13 +1146,12 @@ function DevTrackWorkspace() {
     setMoreMenuOpen(false);
   };
 
-  // Handlers for Project CRUD
+  // Handlers for Project CRUD (Save Project only associates already-uploaded file references)
   const handleProjectSubmit = async (
     input: ProjectFormInput,
-    newFiles: File[],
+    associatedAttachmentIds: string[],
     selectedCarriedAttachments: Attachment[]
   ) => {
-    clearCompletedUploads();
     const nextProgress =
       input.status === 'completed' ? 100 : clampProgress(input.progressPercentage);
     const prevProgress =
@@ -1154,27 +1159,6 @@ function DevTrackWorkspace() {
         ? getDisplayProgress(projectModal.project)
         : 0;
     const reached100Now = nextProgress >= 100 && prevProgress < 100;
-    let uploadFailuresCount = 0;
-
-    const handleProjectUploadFailures = (
-      failed: Array<{ file: File; error: string }>,
-      parentId: string
-    ) => {
-      uploadFailuresCount = failed.length;
-      for (const entry of failed) {
-        uploadFilesRef.current.set(buildFileKey(entry.file), {
-          file: entry.file,
-          parentType: 'project',
-          parentId,
-        });
-      }
-      pushToast(
-        'error',
-        failed.length === 1
-          ? `Project saved, but "${failed[0].file.name}" failed to upload: ${failed[0].error}`
-          : `Project saved, but ${failed.length} attachments failed to upload. Use Retry to resume.`
-      );
-    };
 
     try {
       if (projectModal.mode === 'edit' && projectModal.project) {
@@ -1182,41 +1166,33 @@ function DevTrackWorkspace() {
           PERSONAL_OWNER_ID,
           projectModal.project.id,
           input,
-          newFiles,
+          associatedAttachmentIds,
           attachments,
-          handleUploadProgressUpdate,
-          projectModal.project,
-          handleProjectUploadFailures
+          projectModal.project
         );
-        if (uploadFailuresCount === 0) {
-          if (reached100Now) {
-            triggerMilestoneConfetti();
-            pushToast('success', `Milestone reached 100% on "${input.title}"!`);
-          } else {
-            playFeedbackSound('project_updated');
-            pushToast('success', 'Project updated successfully.');
-          }
+        if (reached100Now) {
+          triggerMilestoneConfetti();
+          pushToast('success', `Milestone reached 100% on "${input.title}"!`);
+        } else {
+          playFeedbackSound('project_updated');
+          pushToast('success', 'Project updated successfully.');
         }
         setProjectModal({ open: false, mode: 'create' });
       } else if (projectModal.mode === 'convert' && projectModal.sourceIdea) {
         const newId = await createProject(
           PERSONAL_OWNER_ID,
           input,
-          newFiles,
+          associatedAttachmentIds,
           selectedCarriedAttachments,
           projectModal.sourceIdea.id,
-          handleUploadProgressUpdate,
-          projectModal.sourceIdea.title,
-          handleProjectUploadFailures
+          projectModal.sourceIdea.title
         );
-        if (uploadFailuresCount === 0) {
-          if (reached100Now) {
-            triggerMilestoneConfetti();
-            pushToast('success', `Idea converted & reached 100% on "${input.title}"!`);
-          } else {
-            playFeedbackSound('project_created');
-            pushToast('success', 'Idea converted to project successfully.');
-          }
+        if (reached100Now) {
+          triggerMilestoneConfetti();
+          pushToast('success', `Idea converted & reached 100% on "${input.title}"!`);
+        } else {
+          playFeedbackSound('project_created');
+          pushToast('success', 'Idea converted to project successfully.');
         }
         setProjectModal({ open: false, mode: 'create' });
         setActiveNav('projects_all');
@@ -1226,29 +1202,21 @@ function DevTrackWorkspace() {
         const newId = await createProject(
           PERSONAL_OWNER_ID,
           input,
-          newFiles,
-          [],
-          undefined,
-          handleUploadProgressUpdate,
-          undefined,
-          handleProjectUploadFailures
+          associatedAttachmentIds,
+          []
         );
-        if (uploadFailuresCount === 0) {
-          if (reached100Now) {
-            triggerMilestoneConfetti();
-            pushToast('success', `Project "${input.title}" created at 100% completion!`);
-          } else {
-            playFeedbackSound('project_created');
-            pushToast('success', 'Project created successfully.');
-          }
+        if (reached100Now) {
+          triggerMilestoneConfetti();
+          pushToast('success', `Project "${input.title}" created at 100% completion!`);
+        } else {
+          playFeedbackSound('project_created');
+          pushToast('success', 'Project created successfully.');
         }
         setProjectModal({ open: false, mode: 'create' });
         setActiveNav('projects_all');
         setSelectedProjectId(newId);
       }
-      if (uploadFailuresCount === 0) {
-        clearCompletedUploads();
-      }
+      clearCompletedUploads();
     } catch (err) {
       const msg = getFriendlyErrorMessage(err);
       pushToast('error', msg);
@@ -1446,13 +1414,14 @@ function DevTrackWorkspace() {
     }
   };
 
-  // Direct Attachment Upload, Retry & Delete inside Detail Views
+  // Direct Firebase Storage Attachment Upload, Retry, Detach & Delete
   const handleUploadAttachmentsToParent = async (
-    parentType: 'project' | 'idea',
+    parentType: ParentType,
     parentId: string,
     files: File[]
-  ) => {
+  ): Promise<{ succeeded: string[]; failed: Array<{ file: File; error: string }> }> => {
     const validFiles: File[] = [];
+    const failedValidation: Array<{ file: File; error: string }> = [];
     for (const file of files) {
       const err = validateFileForUpload(file);
       if (err) {
@@ -1466,15 +1435,21 @@ function DevTrackWorkspace() {
           status: 'error',
           error: err,
         });
+        failedValidation.push({ file, error: err });
         pushToast('error', err);
       } else {
         validFiles.push(file);
       }
     }
-    if (validFiles.length === 0) return;
+    if (validFiles.length === 0) {
+      return { succeeded: [], failed: failedValidation };
+    }
 
-    const parentAttachments = attachments.filter(
-      (a) => a.parentType === parentType && a.parentId === parentId
+    const normalizedParentId = parentType === 'standalone' ? '' : parentId;
+    const parentAttachments = attachments.filter((a) =>
+      parentType === 'standalone'
+        ? a.parentType === 'standalone'
+        : a.parentType === parentType && a.parentId === normalizedParentId
     );
     clearCompletedUploads();
 
@@ -1482,14 +1457,14 @@ function DevTrackWorkspace() {
       uploadFilesRef.current.set(buildFileKey(file), {
         file,
         parentType,
-        parentId,
+        parentId: normalizedParentId,
       });
     }
 
     const { succeeded, failed } = await uploadAttachmentsWithConcurrency(
       PERSONAL_OWNER_ID,
       parentType,
-      parentId,
+      normalizedParentId,
       validFiles,
       parentAttachments,
       handleUploadProgressUpdate
@@ -1499,8 +1474,8 @@ function DevTrackWorkspace() {
       pushToast(
         'success',
         succeeded.length === 1 && validFiles.length === 1
-          ? `"${validFiles[0].name}" uploaded.`
-          : `${succeeded.length} of ${validFiles.length} files uploaded.`
+          ? `"${validFiles[0].name}" uploaded to Firebase Storage.`
+          : `${succeeded.length} of ${validFiles.length} files uploaded to Firebase Storage.`
       );
       setTimeout(() => {
         setUploadProgress((prev) => prev.filter((p) => p.status !== 'done'));
@@ -1515,6 +1490,8 @@ function DevTrackWorkspace() {
           : `${failed.length} uploads failed or were canceled. Click Retry on any failed file.`
       );
     }
+
+    return { succeeded, failed: [...failedValidation, ...failed] };
   };
 
   const handleRetryUpload = async (fileKey: string) => {
@@ -1523,8 +1500,10 @@ function DevTrackWorkspace() {
       pushToast('error', 'Please re-select this file to retry uploading.');
       return;
     }
-    const parentAttachments = attachments.filter(
-      (a) => a.parentType === cached.parentType && a.parentId === cached.parentId
+    const parentAttachments = attachments.filter((a) =>
+      cached.parentType === 'standalone'
+        ? a.parentType === 'standalone'
+        : a.parentType === cached.parentType && a.parentId === cached.parentId
     );
     try {
       await uploadAttachment(
@@ -1539,6 +1518,15 @@ function DevTrackWorkspace() {
       setTimeout(() => {
         setUploadProgress((prev) => prev.filter((p) => p.fileKey !== fileKey || p.status !== 'done'));
       }, 2000);
+    } catch (err) {
+      pushToast('error', getFriendlyErrorMessage(err));
+    }
+  };
+
+  const handleDetachSingleAttachment = async (attachmentId: string) => {
+    try {
+      await detachAttachmentReference(attachmentId);
+      pushToast('info', 'File reference removed. The file remains stored in Files & Assets.');
     } catch (err) {
       pushToast('error', getFriendlyErrorMessage(err));
     }
@@ -1576,10 +1564,10 @@ function DevTrackWorkspace() {
   );
 
   const sidebarContent = (
-    <div className="flex flex-col h-full bg-white/95 dark:bg-[#0C120F]/95 backdrop-blur-xl border-r border-slate-200 dark:border-white/[0.06]">
+    <div className="flex flex-col h-full bg-white dark:bg-[#0C120F]/95 backdrop-blur-xl border-r border-[#DCE5DF] dark:border-white/[0.06]">
       {/* Brand + Collapse Toggle */}
       <div
-        className={`h-16 border-b border-slate-200 dark:border-white/[0.06] flex items-center shrink-0 ${
+        className={`h-16 border-b border-[#DCE5DF] dark:border-white/[0.06] flex items-center shrink-0 ${
           sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-4'
         }`}
       >
@@ -1597,7 +1585,7 @@ function DevTrackWorkspace() {
           onClick={() => setSidebarCollapsed((c) => !c)}
           title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-slate-400 dark:text-[#929E98] hover:text-slate-900 dark:hover:text-[#F5F7F6] hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors cursor-pointer shrink-0"
+          className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-[#526158] dark:text-[#A0ADA6] hover:text-[#17231D] dark:hover:text-[#F5F7F6] hover:bg-[#F4F7F5] dark:hover:bg-white/[0.06] transition-colors cursor-pointer shrink-0"
         >
           {sidebarCollapsed ? (
             <ChevronRight className="w-4 h-4" />
@@ -1621,7 +1609,7 @@ function DevTrackWorkspace() {
                   type="button"
                   onClick={() => toggleGroupCollapsed(group.title)}
                   aria-expanded={!isCollapsedGroup}
-                  className="w-full flex items-center justify-between px-2.5 py-1 text-[10px] font-bold text-slate-400 dark:text-[#929E98]/80 hover:text-slate-700 dark:hover:text-[#F5F7F6] uppercase tracking-[0.14em] transition-colors cursor-pointer"
+                  className="w-full flex items-center justify-between px-2.5 py-1 text-[10px] font-bold text-[#718078] dark:text-[#A0ADA6]/80 hover:text-[#17231D] dark:hover:text-[#F5F7F6] uppercase tracking-[0.14em] transition-colors cursor-pointer"
                 >
                   <span className="truncate">{group.title}</span>
                   <ChevronDown
@@ -1651,22 +1639,22 @@ function DevTrackWorkspace() {
                           sidebarCollapsed ? 'justify-center' : 'justify-between'
                         } ${
                           isActive
-                            ? 'bg-[#00D995]/[0.12] text-[#00734F] dark:text-[#00D995] font-semibold'
-                            : 'text-slate-600 dark:text-[#929E98] hover:bg-slate-100 dark:hover:bg-white/[0.05] hover:text-slate-900 dark:hover:text-[#F5F7F6] font-medium'
+                            ? 'bg-[#E1F7EE] dark:bg-[#00D995]/[0.12] text-[#007B56] dark:text-[#00D995] font-semibold'
+                            : 'text-[#526158] dark:text-[#A0ADA6] hover:bg-[#F4F7F5] dark:hover:bg-white/[0.05] hover:text-[#17231D] dark:hover:text-[#F5F7F6] font-medium'
                         }`}
                       >
                         {isActive && !sidebarCollapsed && (
                           <span
                             aria-hidden="true"
-                            className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-[#00D995]"
+                            className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-[#009F70] dark:bg-[#00D995]"
                           />
                         )}
                         <span className="flex items-center gap-2.5 min-w-0">
                           <Icon
                             className={`w-4 h-4 shrink-0 ${
                               isActive
-                                ? 'text-[#00825A] dark:text-[#00D995]'
-                                : 'text-slate-400 dark:text-[#929E98]/80'
+                                ? 'text-[#009F70] dark:text-[#00D995]'
+                                : 'text-[#718078] dark:text-[#A0ADA6]/80'
                             }`}
                           />
                           {!sidebarCollapsed && (
@@ -1677,8 +1665,8 @@ function DevTrackWorkspace() {
                           <span
                             className={`text-[11px] font-mono tabular-nums shrink-0 ${
                               isActive
-                                ? 'text-[#00825A] dark:text-[#00D995]'
-                                : 'text-slate-400 dark:text-[#929E98]/70'
+                                ? 'text-[#007B56] dark:text-[#00D995]'
+                                : 'text-[#718078] dark:text-[#A0ADA6]/70'
                             }`}
                           >
                             {item.count}
@@ -1695,22 +1683,22 @@ function DevTrackWorkspace() {
       </nav>
 
       {/* Personal Workspace Footer */}
-      <div className="p-3 border-t border-slate-200 dark:border-white/[0.06] shrink-0">
+      <div className="p-3 border-t border-[#DCE5DF] dark:border-white/[0.06] shrink-0">
         {!sidebarCollapsed ? (
           <button
             type="button"
             onClick={() => handleNavigate('settings_profile')}
             title="Open Profile & Settings"
-            className="w-full flex items-center gap-2.5 text-left px-2.5 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-white/[0.05] transition-colors cursor-pointer"
+            className="w-full flex items-center gap-2.5 text-left px-2.5 py-2 rounded-xl hover:bg-[#F4F7F5] dark:hover:bg-white/[0.05] transition-colors cursor-pointer"
           >
-            <span className="w-8 h-8 rounded-lg bg-[#00D995]/15 text-[#00825A] dark:text-[#00D995] flex items-center justify-center shrink-0">
+            <span className="w-8 h-8 rounded-lg bg-[#E1F7EE] dark:bg-[#00D995]/15 text-[#009F70] dark:text-[#00D995] flex items-center justify-center shrink-0">
               <User className="w-4 h-4" />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-xs font-semibold text-slate-900 dark:text-[#F5F7F6] truncate">
+              <span className="block text-xs font-semibold text-[#17231D] dark:text-[#F5F7F6] truncate">
                 {displayName || DEFAULT_PERSONAL_WORKSPACE_NAME}
               </span>
-              <span className="block text-[11px] text-slate-500 dark:text-[#929E98] truncate">
+              <span className="block text-[11px] text-[#526158] dark:text-[#A0ADA6] truncate">
                 Personal Workspace
               </span>
             </span>
@@ -1721,7 +1709,7 @@ function DevTrackWorkspace() {
             onClick={() => handleNavigate('settings_profile')}
             title="Open Profile & Settings"
             aria-label="Open Profile & Settings"
-            className="p-2 text-slate-400 dark:text-[#929E98] hover:text-[#00D995] hover:bg-slate-100 dark:hover:bg-white/[0.06] rounded-xl transition-colors cursor-pointer mx-auto flex"
+            className="p-2 text-[#526158] dark:text-[#A0ADA6] hover:text-[#009F70] dark:hover:text-[#00D995] hover:bg-[#F4F7F5] dark:hover:bg-white/[0.06] rounded-xl transition-colors cursor-pointer mx-auto flex"
           >
             <Settings className="w-4 h-4" />
           </button>
@@ -1764,9 +1752,9 @@ function DevTrackWorkspace() {
           onProgressUpdate={(progress) =>
             handleProjectProgressUpdate(selectedProject.id, progress)
           }
-          onUploadFiles={(files) =>
-            handleUploadAttachmentsToParent('project', selectedProject.id, files)
-          }
+          onUploadFiles={async (files) => {
+            await handleUploadAttachmentsToParent('project', selectedProject.id, files);
+          }}
           onDeleteAttachment={handleDeleteSingleAttachment}
           onPauseUpload={handlePauseUpload}
           onResumeUpload={handleResumeUpload}
@@ -1807,9 +1795,9 @@ function DevTrackWorkspace() {
             })
           }
           onOpenProject={openProjectDetail}
-          onUploadFiles={(files) =>
-            handleUploadAttachmentsToParent('idea', selectedIdea.id, files)
-          }
+          onUploadFiles={async (files) => {
+            await handleUploadAttachmentsToParent('idea', selectedIdea.id, files);
+          }}
           onDeleteAttachment={handleDeleteSingleAttachment}
           onPauseUpload={handlePauseUpload}
           onResumeUpload={handleResumeUpload}
@@ -1841,7 +1829,6 @@ function DevTrackWorkspace() {
             }
             onAddIdea={() => setIdeaModal({ open: true, mode: 'create' })}
             onUploadResource={() => handleNavigate('resources_files')}
-            onOpenSearch={() => setGlobalSearchOpen(true)}
             onError={(msg) => pushToast('error', msg)}
           />
         );
@@ -2138,7 +2125,9 @@ function DevTrackWorkspace() {
             ideas={ideas}
             attachments={attachments}
             uploadProgress={uploadProgress}
-            onUploadToParent={handleUploadAttachmentsToParent}
+            onUploadToParent={async (parentType, parentId, files) => {
+              await handleUploadAttachmentsToParent(parentType, parentId, files);
+            }}
             onDeleteAttachment={handleDeleteSingleAttachment}
             onOpenProject={openProjectDetail}
             onOpenIdea={openIdeaDetail}
@@ -2340,9 +2329,9 @@ function DevTrackWorkspace() {
                         defaultStatus: 'in_progress',
                       });
                     }}
-                    className="w-full flex items-center gap-2.5 px-3 py-2.5 text-xs font-medium text-slate-800 dark:text-[#F5F7F6] hover:bg-slate-100 dark:hover:bg-white/[0.06] rounded-xl cursor-pointer"
+                    className="w-full flex items-center gap-2.5 px-3 py-2.5 text-xs font-medium text-[#17231D] dark:text-[#F5F7F6] hover:bg-[#F4F7F5] dark:hover:bg-white/[0.06] rounded-xl cursor-pointer"
                   >
-                    <FolderKanban className="w-4 h-4 text-[#00D995]" />
+                    <FolderKanban className="w-4 h-4 text-[#009F70] dark:text-[#00D995]" />
                     New Project
                   </button>
                   <button
@@ -2352,9 +2341,9 @@ function DevTrackWorkspace() {
                       setQuickCreateOpen(false);
                       setIdeaModal({ open: true, mode: 'create' });
                     }}
-                    className="w-full flex items-center gap-2.5 px-3 py-2.5 text-xs font-medium text-slate-800 dark:text-[#F5F7F6] hover:bg-slate-100 dark:hover:bg-white/[0.06] rounded-xl cursor-pointer"
+                    className="w-full flex items-center gap-2.5 px-3 py-2.5 text-xs font-medium text-[#17231D] dark:text-[#F5F7F6] hover:bg-[#F4F7F5] dark:hover:bg-white/[0.06] rounded-xl cursor-pointer"
                   >
-                    <Lightbulb className="w-4 h-4 text-[#00BFA5]" />
+                    <Lightbulb className="w-4 h-4 text-[#008A77] dark:text-[#00BFA5]" />
                     New Idea
                   </button>
                   <button
@@ -2364,9 +2353,9 @@ function DevTrackWorkspace() {
                       setQuickCreateOpen(false);
                       handleNavigate('resources_files');
                     }}
-                    className="w-full flex items-center gap-2.5 px-3 py-2.5 text-xs font-medium text-slate-800 dark:text-[#F5F7F6] hover:bg-slate-100 dark:hover:bg-white/[0.06] rounded-xl cursor-pointer"
+                    className="w-full flex items-center gap-2.5 px-3 py-2.5 text-xs font-medium text-[#17231D] dark:text-[#F5F7F6] hover:bg-[#F4F7F5] dark:hover:bg-white/[0.06] rounded-xl cursor-pointer"
                   >
-                    <Upload className="w-4 h-4 text-[#00D995]" />
+                    <Upload className="w-4 h-4 text-[#009F70] dark:text-[#00D995]" />
                     Upload Resource
                   </button>
                   <button
@@ -2376,9 +2365,9 @@ function DevTrackWorkspace() {
                       setQuickCreateOpen(false);
                       handleNavigate('studio_3d');
                     }}
-                    className="w-full flex items-center gap-2.5 px-3 py-2.5 text-xs font-medium text-slate-800 dark:text-[#F5F7F6] hover:bg-slate-100 dark:hover:bg-white/[0.06] rounded-xl cursor-pointer"
+                    className="w-full flex items-center gap-2.5 px-3 py-2.5 text-xs font-medium text-[#17231D] dark:text-[#F5F7F6] hover:bg-[#F4F7F5] dark:hover:bg-white/[0.06] rounded-xl cursor-pointer"
                   >
-                    <Box className="w-4 h-4 text-[#00BFA5]" />
+                    <Box className="w-4 h-4 text-[#008A77] dark:text-[#00BFA5]" />
                     Launch 3D Studio
                   </button>
                 </div>
@@ -2639,17 +2628,17 @@ function DevTrackWorkspace() {
               ))}
 
               {/* Storage & Personal Workspace */}
-              <div className="pt-3 border-t border-slate-200 dark:border-white/[0.06] space-y-2">
+              <div className="pt-3 border-t border-[#DCE5DF] dark:border-white/[0.06] space-y-2">
                 <button
                   type="button"
                   onClick={() => handleNavigate('storage_management')}
-                  className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-slate-100/80 dark:bg-[#141D19] border border-slate-200 dark:border-white/[0.07] text-xs cursor-pointer"
+                  className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-[#F4F7F5] dark:bg-[#141D19] border border-[#DCE5DF] dark:border-white/[0.07] text-xs cursor-pointer"
                 >
-                  <span className="inline-flex items-center gap-2 text-slate-600 dark:text-[#929E98]">
-                    <HardDrive className="w-3.5 h-3.5 text-[#00D995]" />
+                  <span className="inline-flex items-center gap-2 text-[#526158] dark:text-[#A0ADA6]">
+                    <HardDrive className="w-3.5 h-3.5 text-[#009F70] dark:text-[#00D995]" />
                     Storage used
                   </span>
-                  <span className="font-mono tabular-nums font-semibold text-slate-900 dark:text-[#F5F7F6]">
+                  <span className="font-mono tabular-nums font-semibold text-[#17231D] dark:text-[#F5F7F6]">
                     {formatBytes(totalStorageBytes)}
                   </span>
                 </button>
@@ -2693,9 +2682,12 @@ function DevTrackWorkspace() {
         initialProject={projectModal.project}
         sourceIdea={projectModal.sourceIdea}
         defaultStatus={projectModal.defaultStatus}
+        allAttachments={attachments}
         carriedAttachments={carriedIdeaAttachments}
         techSuggestions={projectTechSuggestions}
         uploadProgress={uploadProgress}
+        onUploadFilesImmediate={handleUploadAttachmentsToParent}
+        onDetachAttachment={handleDetachSingleAttachment}
         onPauseUpload={handlePauseUpload}
         onResumeUpload={handleResumeUpload}
         onCancelUpload={handleCancelUpload}

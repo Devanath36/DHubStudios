@@ -121,7 +121,7 @@ export function parseAndValidateBackupJson(
   const warnings: string[] = [];
   if (attachments.length > 0) {
     warnings.push(
-      `This backup lists ${attachments.length} attachment metadata record(s). Binary file blobs stored in Firebase Storage/chunks are not embedded in JSON backups and must be re-uploaded if missing.`
+      `This backup lists ${attachments.length} attachment metadata record(s). Binary file contents stored in Firebase Storage are not embedded in JSON backups and must be re-uploaded if missing.`
     );
   }
 

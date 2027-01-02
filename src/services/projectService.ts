@@ -20,7 +20,6 @@ import {
   Project,
   ProjectFormInput,
   ProjectStatus,
-  UploadProgressItem,
 } from '../types';
 import {
   STATUS_META,
@@ -35,9 +34,9 @@ import {
   validateProjectFormInput,
 } from '../utils/validation';
 import {
+  associateAttachmentsToParent,
   deleteAttachmentRecord,
   linkExistingAttachmentToParent,
-  uploadAttachmentsWithConcurrency,
 } from './storageService';
 import { recordActivity } from './activityService';
 
@@ -214,15 +213,10 @@ export async function fetchLatestProject(
 export async function createProject(
   ownerId: string,
   input: ProjectFormInput,
-  newFiles: File[],
+  associatedAttachmentIds: string[] = [],
   carriedAttachments: Attachment[] = [],
   convertFromIdeaId?: string,
-  onUploadProgress?: (item: UploadProgressItem) => void,
-  sourceIdeaTitle?: string,
-  onUploadFailures?: (
-    failed: Array<{ file: File; error: string }>,
-    parentId: string
-  ) => void
+  sourceIdeaTitle?: string
 ): Promise<string> {
   const projectId = generateProjectId();
   const payload = normalizeProjectPayload(ownerId, input);
@@ -264,16 +258,9 @@ export async function createProject(
     await linkExistingAttachmentToParent(ownerId, 'project', projectId, att);
   }
 
-  const { failed } = await uploadAttachmentsWithConcurrency(
-    ownerId,
-    'project',
-    projectId,
-    newFiles,
-    [],
-    onUploadProgress
-  );
-  if (failed.length > 0) {
-    onUploadFailures?.(failed, projectId);
+  // Associate already-uploaded standalone files (metadata-only, zero re-uploading)
+  if (associatedAttachmentIds.length > 0) {
+    await associateAttachmentsToParent(associatedAttachmentIds, 'project', projectId, carriedAttachments);
   }
 
   // Record activity only after primary operations succeed
@@ -323,14 +310,9 @@ export async function updateProject(
   ownerId: string,
   projectId: string,
   input: ProjectFormInput,
-  newFiles: File[],
+  associatedAttachmentIds: string[] = [],
   existingAttachments: Attachment[] = [],
-  onUploadProgress?: (item: UploadProgressItem) => void,
-  previousProject?: Project,
-  onUploadFailures?: (
-    failed: Array<{ file: File; error: string }>,
-    parentId: string
-  ) => void
+  previousProject?: Project
 ): Promise<void> {
   const payload = normalizeProjectPayload(ownerId, input, previousProject);
   const projectRef = doc(db, 'projects', projectId);
@@ -365,16 +347,14 @@ export async function updateProject(
     (a) => a.parentType === 'project' && a.parentId === projectId
   );
 
-  const { failed } = await uploadAttachmentsWithConcurrency(
-    ownerId,
-    'project',
-    projectId,
-    newFiles,
-    projectAtts,
-    onUploadProgress
-  );
-  if (failed.length > 0) {
-    onUploadFailures?.(failed, projectId);
+  // Associate already-uploaded files without re-uploading
+  if (associatedAttachmentIds.length > 0) {
+    await associateAttachmentsToParent(
+      associatedAttachmentIds,
+      'project',
+      projectId,
+      projectAtts
+    );
   }
 
   // Record granular activities after update succeeds
@@ -415,7 +395,7 @@ export async function updateProject(
       JSON.stringify(payload.technologies) ||
     JSON.stringify(previousProject.referenceUrls) !==
       JSON.stringify(payload.referenceUrls) ||
-    newFiles.length > 0;
+    associatedAttachmentIds.length > 0;
 
   if (
     otherFieldsChanged ||

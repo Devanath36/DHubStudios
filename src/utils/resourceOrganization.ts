@@ -160,11 +160,11 @@ export const DEFAULT_VIRTUAL_FOLDERS = [
 
 export function getProjectAccentCoverGradient(seed: string): string {
   const gradients = [
-    'from-[#0d281f] via-[#0a1d17] to-[#08120f]',
-    'from-[#0b2926] via-[#091c1a] to-[#081210]',
-    'from-[#11261c] via-[#0c1b14] to-[#08110d]',
-    'from-[#0f2b22] via-[#0a1c17] to-[#081211]',
-    'from-[#0b2220] via-[#091918] to-[#071110]',
+    'bg-gradient-to-br from-[#DEF3EA] via-[#EAF7F1] to-[#F4FAF7] dark:from-[#0d281f] dark:via-[#0a1d17] dark:to-[#08120f]',
+    'bg-gradient-to-br from-[#DDF2F0] via-[#E9F6F5] to-[#F3FAF9] dark:from-[#0b2926] dark:via-[#091c1a] dark:to-[#081210]',
+    'bg-gradient-to-br from-[#E2F2E8] via-[#ECF7F0] to-[#F4FAF6] dark:from-[#11261c] dark:via-[#0c1b14] dark:to-[#08110d]',
+    'bg-gradient-to-br from-[#DCF3EB] via-[#E9F7F2] to-[#F3FAF7] dark:from-[#0f2b22] dark:via-[#0a1c17] dark:to-[#081211]',
+    'bg-gradient-to-br from-[#DFF0EE] via-[#EAF5F4] to-[#F3F9F8] dark:from-[#0b2220] dark:via-[#091918] dark:to-[#071110]',
   ];
   let hash = 0;
   for (let i = 0; i < seed.length; i++) {

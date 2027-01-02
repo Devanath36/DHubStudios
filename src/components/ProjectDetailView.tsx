@@ -54,6 +54,7 @@ import { AttachmentsSection } from './AttachmentsSection';
 import { ConfirmDialog } from './ConfirmDialog';
 import { RichNotesViewer } from './RichNotesEditor';
 import { CircularMilestoneProgress } from './CircularMilestoneProgress';
+import { ProjectTaskChecklist } from './ProjectTaskChecklist';
 
 type ProjectDetailTab =
   | 'overview'
@@ -284,37 +285,31 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
       {/* Hero Header Card */}
       <div className="dh-card rounded-2xl overflow-hidden">
         <div
-          className="relative px-5 sm:px-8 pt-6 pb-6 sm:pt-7 sm:pb-7"
-          style={{ background: coverStyle }}
+          className={`relative px-5 sm:px-8 pt-6 pb-6 sm:pt-7 sm:pb-7 border-b border-[#DCE5DF] dark:border-white/[0.06] ${coverStyle}`}
         >
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 opacity-25"
-            style={{
-              backgroundImage:
-                'radial-gradient(rgba(255,255,255,0.22) 1px, transparent 1px)',
-              backgroundSize: '20px 20px',
-            }}
+            className="pointer-events-none absolute inset-0 opacity-45 dark:opacity-25 bg-[radial-gradient(rgba(0,159,112,0.22)_1px,transparent_1px)] dark:bg-[radial-gradient(rgba(255,255,255,0.22)_1px,transparent_1px)] [background-size:20px_20px]"
           />
           <div className="relative flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div className="min-w-0 space-y-2.5">
               <div className="flex flex-wrap items-center gap-2.5">
                 <StatusIndicator status={project.status} />
-                <span className="text-white/40" aria-hidden="true">
+                <span className="text-[#718078] dark:text-white/40" aria-hidden="true">
                   ·
                 </span>
-                <span className="text-xs text-white/80 font-mono tabular-nums">
+                <span className="text-xs text-[#526158] dark:text-white/80 font-mono tabular-nums">
                   Created {formatDateTime(project.createdAt)}
                 </span>
-                <span className="text-white/40 hidden sm:inline" aria-hidden="true">
+                <span className="text-[#718078] dark:text-white/40 hidden sm:inline" aria-hidden="true">
                   ·
                 </span>
-                <span className="text-xs text-white/80 font-mono tabular-nums">
+                <span className="text-xs text-[#526158] dark:text-white/80 font-mono tabular-nums">
                   Updated {formatDateTime(project.updatedAt)}
                 </span>
               </div>
 
-              <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight break-words">
+              <h1 className="text-2xl sm:text-3xl font-bold text-[#17231D] dark:text-white tracking-tight break-words">
                 {project.title}
               </h1>
 
@@ -324,13 +319,13 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                     <button
                       type="button"
                       onClick={() => onOpenIdea(sourceIdea.id)}
-                      className="inline-flex items-center gap-1.5 text-xs font-medium text-[#A4FFE0] hover:underline cursor-pointer"
+                      className="inline-flex items-center gap-1.5 text-xs font-medium text-[#007B56] dark:text-[#A4FFE0] hover:underline cursor-pointer"
                     >
                       <Lightbulb className="w-3.5 h-3.5" />
                       Converted from idea: {sourceIdea.title}
                     </button>
                   ) : (
-                    <p className="inline-flex items-center gap-1.5 text-xs text-white/75">
+                    <p className="inline-flex items-center gap-1.5 text-xs text-[#526158] dark:text-white/75">
                       <Lightbulb className="w-3.5 h-3.5" />
                       Converted from a saved idea
                     </p>
@@ -339,7 +334,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
               )}
             </div>
 
-            <div className="shrink-0 flex items-center gap-3 bg-black/25 backdrop-blur-md border border-white/15 rounded-2xl px-4 py-2.5">
+            <div className="shrink-0 flex items-center gap-3 bg-white/85 dark:bg-black/25 backdrop-blur-md border border-[#DCE5DF] dark:border-white/15 rounded-2xl px-4 py-2.5 shadow-xs dark:shadow-none">
               <CircularMilestoneProgress
                 progress={displayProgress}
                 status={project.status}
@@ -348,10 +343,10 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                 size="md"
               />
               <div>
-                <p className="text-lg font-bold font-mono tabular-nums text-white leading-none">
+                <p className="text-lg font-bold font-mono tabular-nums text-[#17231D] dark:text-white leading-none">
                   {displayProgress}%
                 </p>
-                <p className="text-[11px] text-white/75 mt-1">
+                <p className="text-[11px] text-[#526158] dark:text-white/75 mt-1">
                   {attachments.length} {attachments.length === 1 ? 'resource' : 'resources'}
                 </p>
               </div>
@@ -506,13 +501,13 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                         max={100}
                         value={progressDraft}
                         onChange={(e) => setProgressDraft(clampProgress(Number(e.target.value)))}
-                        className="w-20 min-h-[40px] px-2 py-1 text-sm font-mono tabular-nums text-center bg-white dark:bg-[#141D19] border border-slate-300 dark:border-white/[0.1] rounded-lg"
+                        className="w-20 min-h-[40px] px-2 py-1 text-sm font-mono tabular-nums text-center text-[#17231D] dark:text-[#F5F7F6] bg-white dark:bg-[#141D19] border border-[#DCE5DF] dark:border-white/[0.1] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#009F70]/25 dark:focus:ring-[#00D995]/30"
                       />
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-xs font-medium text-slate-600 dark:text-[#929E98] mb-1">
+                        <label className="block text-xs font-medium text-[#526158] dark:text-[#A0ADA6] mb-1">
                           Current Milestone
                         </label>
                         <input
@@ -521,11 +516,11 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                           onChange={(e) => setMilestoneDraft(e.target.value)}
                           maxLength={LIMITS.MILESTONE_MAX}
                           placeholder="e.g., API integration finished"
-                          className="w-full min-h-[42px] px-3 py-2 text-sm bg-white dark:bg-[#141D19] border border-slate-300 dark:border-white/[0.1] rounded-xl"
+                          className="w-full min-h-[42px] px-3 py-2 text-sm text-[#17231D] dark:text-[#F5F7F6] placeholder:text-[#718078] dark:placeholder:text-[#84928B] bg-white dark:bg-[#141D19] border border-[#DCE5DF] dark:border-white/[0.1] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#009F70]/25 dark:focus:ring-[#00D995]/30"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-slate-600 dark:text-[#929E98] mb-1">
+                        <label className="block text-xs font-medium text-[#526158] dark:text-[#A0ADA6] mb-1">
                           Progress Update Note
                         </label>
                         <input
@@ -534,7 +529,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                           onChange={(e) => setProgressDescDraft(e.target.value)}
                           maxLength={LIMITS.PROGRESS_DESC_MAX}
                           placeholder="Summary of current build state..."
-                          className="w-full min-h-[42px] px-3 py-2 text-sm bg-white dark:bg-[#141D19] border border-slate-300 dark:border-white/[0.1] rounded-xl"
+                          className="w-full min-h-[42px] px-3 py-2 text-sm text-[#17231D] dark:text-[#F5F7F6] placeholder:text-[#718078] dark:placeholder:text-[#84928B] bg-white dark:bg-[#141D19] border border-[#DCE5DF] dark:border-white/[0.1] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#009F70]/25 dark:focus:ring-[#00D995]/30"
                         />
                       </div>
                     </div>
@@ -662,15 +657,18 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
 
               {/* Technologies Used */}
               {project.technologies.length > 0 && (
-                <section className="pt-4 border-t border-slate-200 dark:border-white/[0.06]">
-                  <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F5F7F6] mb-2">
+                <section className="pt-4 border-t border-[#DCE5DF] dark:border-white/[0.06]">
+                  <h2 className="text-sm font-semibold text-[#17231D] dark:text-[#F5F7F6] mb-2">
                     Technology Stack
                   </h2>
-                  <p className="text-sm font-mono text-slate-700 dark:text-[#00D995]/90 break-words">
+                  <p className="text-sm font-mono text-[#526158] dark:text-[#00D995]/90 break-words">
                     {project.technologies.join(' · ')}
                   </p>
                 </section>
               )}
+
+              {/* Spring-Animated Task Checklist */}
+              <ProjectTaskChecklist projectId={project.id} />
             </>
           )}
 

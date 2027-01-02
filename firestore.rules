@@ -35,7 +35,7 @@ service cloud.firestore {
     }
 
     function isValidParentType(parentType) {
-      return parentType in ['project', 'idea'];
+      return parentType in ['project', 'idea', 'standalone'];
     }
 
     function isValidOptionalDateString(val) {
@@ -197,43 +197,21 @@ service cloud.firestore {
         && data.ownerId is string
         && isValidId(data.ownerId)
         && data.parentType is string && isValidParentType(data.parentType)
-        && isValidId(data.parentId)
-        && data.storageBackend is string && data.storageBackend in ['firebase_storage', 'firestore_chunks']
-        && data.storagePath is string && data.storagePath.size() <= 500
-        && data.downloadUrl is string && data.downloadUrl.size() <= 2000
-        && data.blobId is string && data.blobId.size() <= 128
+        && data.parentId is string
+        && (
+          (data.parentType == 'standalone' && data.parentId == '')
+          || (data.parentType in ['project', 'idea'] && isValidId(data.parentId))
+        )
+        && data.storageBackend is string && data.storageBackend == 'firebase_storage'
+        && data.storagePath is string && data.storagePath.size() >= 1 && data.storagePath.size() <= 500
+        && data.downloadUrl is string && data.downloadUrl.size() >= 1 && data.downloadUrl.size() <= 2000
+        && data.blobId is string && data.blobId == ''
         && data.fileKey is string && data.fileKey.size() <= 300
         && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 255
         && data.mimeType is string && data.mimeType.size() >= 1 && data.mimeType.size() <= 150
-        && data.fileSize is int && data.fileSize >= 1 && data.fileSize <= 107374182400
-        && (data.storageBackend == 'firebase_storage' || data.fileSize <= 20971520)
-        && data.chunkCount is int && data.chunkCount >= 0 && data.chunkCount <= 42
+        && data.fileSize is int && data.fileSize >= 1 && data.fileSize <= 2147483648
+        && data.chunkCount is int && data.chunkCount == 0
         && data.createdAt is timestamp;
-    }
-
-    function isValidFileBlob(data) {
-      return data.keys().hasAll([
-          'ownerId', 'fileName', 'mimeType', 'fileSize', 'chunkCount', 'createdAt'
-        ])
-        && data.keys().hasOnly([
-          'ownerId', 'fileName', 'mimeType', 'fileSize', 'chunkCount', 'createdAt'
-        ])
-        && data.ownerId is string
-        && isValidId(data.ownerId)
-        && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 255
-        && data.mimeType is string && data.mimeType.size() >= 1 && data.mimeType.size() <= 150
-        && data.fileSize is int && data.fileSize >= 1 && data.fileSize <= 20971520
-        && data.chunkCount is int && data.chunkCount >= 1 && data.chunkCount <= 42
-        && data.createdAt is timestamp;
-    }
-
-    function isValidFileChunk(data) {
-      return data.keys().hasAll(['ownerId', 'index', 'data'])
-        && data.keys().hasOnly(['ownerId', 'index', 'data'])
-        && data.ownerId is string
-        && isValidId(data.ownerId)
-        && data.index is int && data.index >= 0 && data.index < 42
-        && data.data is string && data.data.size() >= 1 && data.data.size() <= 750000;
     }
 
     function isValidActivity(data) {
@@ -452,51 +430,42 @@ service cloud.firestore {
       allow create: if isValidId(attachmentId)
         && isValidAttachment(incoming())
         && incoming().createdAt == request.time
+        && incoming().storageBackend == 'firebase_storage'
+        && incoming().blobId == ''
+        && incoming().chunkCount == 0
+        && incoming().storagePath.size() >= 1
+        && incoming().downloadUrl.size() >= 1
         && (
-          (incoming().storageBackend == 'firebase_storage'
-            && incoming().blobId == ''
-            && incoming().chunkCount == 0
-            && incoming().storagePath.size() >= 1
-            && incoming().downloadUrl.size() >= 1)
+          (incoming().parentType == 'standalone' && incoming().parentId == '')
           ||
-          (incoming().storageBackend == 'firestore_chunks'
-            && isValidId(incoming().blobId)
-            && incoming().chunkCount >= 1 && incoming().chunkCount <= 42
-            && exists(/databases/$(database)/documents/fileBlobs/$(incoming().blobId)))
-        )
-        && (
           (incoming().parentType == 'project'
             && existsAfter(/databases/$(database)/documents/projects/$(incoming().parentId)))
           ||
           (incoming().parentType == 'idea'
             && existsAfter(/databases/$(database)/documents/ideas/$(incoming().parentId)))
         );
-      allow update: if false;
+      allow update: if isValidId(attachmentId)
+        && isValidAttachment(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['parentType', 'parentId'])
+        && (
+          (incoming().parentType == 'standalone' && incoming().parentId == '')
+          ||
+          (incoming().parentType == 'project'
+            && existsAfter(/databases/$(database)/documents/projects/$(incoming().parentId)))
+          ||
+          (incoming().parentType == 'idea'
+            && existsAfter(/databases/$(database)/documents/ideas/$(incoming().parentId)))
+        );
       allow delete: if isValidId(attachmentId);
     }
 
+    // File contents / Base64 chunks are strictly disallowed in Firestore.
+    // All file binaries must be stored in Firebase Storage.
     match /fileBlobs/{blobId} {
-      allow get: if isValidId(blobId);
-      allow list: if true;
-      allow create: if isValidId(blobId)
-        && isValidFileBlob(incoming())
-        && incoming().createdAt == request.time;
-      allow update: if false;
-      allow delete: if isValidId(blobId);
+      allow read, write: if false;
 
       match /chunks/{chunkId} {
-        allow get: if isValidId(blobId)
-          && isValidId(chunkId)
-          && exists(/databases/$(database)/documents/fileBlobs/$(blobId));
-        allow list: if isValidId(blobId);
-        allow create: if isValidId(blobId)
-          && isValidId(chunkId)
-          && isValidFileChunk(incoming())
-          && exists(/databases/$(database)/documents/fileBlobs/$(blobId));
-        allow update: if false;
-        allow delete: if isValidId(blobId)
-          && isValidId(chunkId)
-          && exists(/databases/$(database)/documents/fileBlobs/$(blobId));
+        allow read, write: if false;
       }
     }
 

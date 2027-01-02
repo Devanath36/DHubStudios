@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  AlertTriangle,
   ArrowRight,
   Box,
   Database,
@@ -21,6 +20,7 @@ import {
   checkStorageBackendStatus,
   getCachedStorageBackendStatus,
 } from '../services/storageService';
+import { StorageStatusPanel } from './StorageStatusPanel';
 import { StudioSceneRecord } from '../types/studio';
 
 interface StorageManagementViewProps {
@@ -45,11 +45,26 @@ export const StorageManagementView: React.FC<StorageManagementViewProps> = ({
   const [backendStatus, setBackendStatus] = useState<StorageBackendStatus | null>(
     () => getCachedStorageBackendStatus()
   );
+  const [checkingStatus, setCheckingStatus] = useState(false);
+
+  const refreshStorageStatus = async (force = true) => {
+    setCheckingStatus(true);
+    try {
+      const status = await checkStorageBackendStatus(force);
+      setBackendStatus(status);
+    } finally {
+      setCheckingStatus(false);
+    }
+  };
 
   useEffect(() => {
     let active = true;
+    setCheckingStatus(true);
     void checkStorageBackendStatus().then((status) => {
-      if (active) setBackendStatus(status);
+      if (active) {
+        setBackendStatus(status);
+        setCheckingStatus(false);
+      }
     });
     return () => {
       active = false;
@@ -95,8 +110,9 @@ export const StorageManagementView: React.FC<StorageManagementViewProps> = ({
     return { totalBytes, categoryRows, projectRows, largestFiles };
   }, [attachments, projects]);
 
-  const storageCapBytes = 5 * 1024 * 1024 * 1024; // 5 GB visual reference gauge
-  const usagePercent = Math.min(100, (stats.totalBytes / storageCapBytes) * 100);
+  const storageCapBytes = LIMITS.MAX_TOTAL_STORAGE_BYTES;
+  const usedDisplayBytes = stats.totalBytes;
+  const usagePercent = Math.min(100, (usedDisplayBytes / storageCapBytes) * 100);
 
   return (
     <div className="space-y-6">
@@ -119,22 +135,13 @@ export const StorageManagementView: React.FC<StorageManagementViewProps> = ({
         </button>
       </div>
 
-      {backendStatus && !backendStatus.bucketProvisioned && (
-        <div className="dh-card rounded-2xl p-4 border-amber-500/30 bg-amber-500/[0.06] flex items-start gap-3">
-          <AlertTriangle className="w-4 h-4 text-amber-500 dark:text-amber-400 shrink-0 mt-0.5" />
-          <div className="text-xs text-slate-700 dark:text-amber-100/90 space-y-1">
-            <p className="font-semibold text-slate-900 dark:text-amber-200">
-              Active backend: Cloud Firestore Chunked Storage (up to {LIMITS.FIRESTORE_STORAGE_MAX_LABEL} per file)
-            </p>
-            <p className="text-slate-600 dark:text-[#929E98]">
-              Bucket <span className="font-mono">{backendStatus.bucketName}</span> is not provisioned yet for project{' '}
-              <span className="font-mono">{backendStatus.projectId}</span>. Uploads up to {LIMITS.FIRESTORE_STORAGE_MAX_LABEL} persist
-              normally via Firestore. Enable Firebase Cloud Storage on the Blaze plan and deploy{' '}
-              <span className="font-mono">storage.rules</span> to support direct resumable uploads up to {LIMITS.MAX_FILE_SIZE_LABEL}.
-            </p>
-          </div>
-        </div>
-      )}
+      <StorageStatusPanel
+        status={backendStatus}
+        usedBytes={usedDisplayBytes}
+        fileCount={attachments.length}
+        checking={checkingStatus}
+        onRefresh={() => void refreshStorageStatus(true)}
+      />
 
       {/* Primary Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -144,16 +151,16 @@ export const StorageManagementView: React.FC<StorageManagementViewProps> = ({
             Total Used Storage
           </div>
           <p className="mt-3 text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-[#F5F7F6]">
-            {formatBytes(stats.totalBytes)}
+            {formatBytes(usedDisplayBytes)}
           </p>
           <div className="mt-3 h-1.5 w-full rounded-full bg-slate-100 dark:bg-white/[0.08] overflow-hidden">
             <div
-              style={{ width: `${Math.max(stats.totalBytes > 0 ? 2 : 0, usagePercent)}%` }}
+              style={{ width: `${Math.max(usedDisplayBytes > 0 ? 2 : 0, usagePercent)}%` }}
               className="h-full rounded-full bg-gradient-to-r from-[#00D995] to-[#00BFA5]"
             />
           </div>
           <p className="mt-1.5 text-[11px] font-mono tabular-nums text-slate-500 dark:text-[#929E98]">
-            {usagePercent.toFixed(1)}% of 5 GB reference tier
+            {usagePercent.toFixed(1)}% of {LIMITS.MAX_TOTAL_STORAGE_LABEL} Firebase Storage target
           </p>
         </div>
 
@@ -197,7 +204,7 @@ export const StorageManagementView: React.FC<StorageManagementViewProps> = ({
           className="dh-card dh-card-interactive rounded-2xl p-5 text-left cursor-pointer"
         >
           <div className="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-[#929E98]">
-            <Trash2 className="w-4 h-4 text-amber-400" />
+            <Trash2 className="w-4 h-4 text-amber-700 dark:text-amber-400" />
             Trash Archive
           </div>
           <p className="mt-3 text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-[#F5F7F6]">

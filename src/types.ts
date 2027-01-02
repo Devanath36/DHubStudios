@@ -7,7 +7,7 @@ export type ProjectStatus =
   | 'archived'
   | 'dropped';
 
-export type ParentType = 'project' | 'idea';
+export type ParentType = 'project' | 'idea' | 'standalone';
 
 export type TechCategory =
   | 'Frontend'
@@ -176,7 +176,7 @@ export interface ActivityRecord {
   activityType: ActivityType;
   title: string;
   description: string;
-  entityType: ParentType;
+  entityType: 'project' | 'idea';
   entityId: string;
   entityName: string;
   previousValue: string;
@@ -210,14 +210,11 @@ export const LIMITS = {
   TAG_ITEM_MAX: 40,
   BOOKMARK_URL_MAX: 1000,
   BOOKMARK_DESC_MAX: 1000,
-  MAX_FILE_BYTES: 100 * 1024 * 1024 * 1024, // 100 GB (direct resumable Firebase Cloud Storage when bucket is provisioned)
-  MAX_FILE_SIZE_LABEL: '100 GB',
+  MAX_FILE_BYTES: 2 * 1024 * 1024 * 1024, // 2 GB max per file (Firebase Storage resumable upload)
+  MAX_FILE_SIZE_LABEL: '2 GB',
+  MAX_TOTAL_STORAGE_BYTES: 2 * 1024 * 1024 * 1024, // 2 GB workspace storage reference target
+  MAX_TOTAL_STORAGE_LABEL: '2 GB',
   UPLOAD_CONCURRENCY: 2,
-  FIRESTORE_STORAGE_MAX_BYTES: 20 * 1024 * 1024, // 20 MB active Firestore chunked storage fallback
-  FIRESTORE_STORAGE_MAX_LABEL: '20 MB',
-  LEGACY_FIRESTORE_CHUNK_MAX_BYTES: 20 * 1024 * 1024, // 20 MB max for Firestore chunked reads & downloads
-  CHUNK_RAW_BYTES: 500 * 1024, // 500 KB raw (~667 KB base64, safely under 1 MiB Firestore doc limit)
-  MAX_CHUNKS: 42,
 } as const;
 
 export interface Project {
@@ -334,7 +331,7 @@ export interface TrashRecord {
   deletedAt: Timestamp | null;
 }
 
-export type StorageBackend = 'firebase_storage' | 'firestore_chunks';
+export type StorageBackend = 'firebase_storage';
 
 export interface Attachment {
   id: string;

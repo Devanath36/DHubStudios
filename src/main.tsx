@@ -4,7 +4,13 @@ import App from './App.tsx';
 import { OfflineIndicator } from './components/PWAInstallButton.tsx';
 import { PWAInstallProvider } from './context/PWAInstallContext.tsx';
 import { ThemeProvider } from './context/ThemeContext.tsx';
+import {
+  applyClockGlowCssVars,
+  loadClockGlowSettings,
+} from './services/clockAppearanceService.ts';
 import './index.css';
+
+applyClockGlowCssVars(loadClockGlowSettings());
 
 // Production builds register the PWA service worker for install & offline caching.
 // In dev mode, proactively unregister any stale /dev-sw.js service worker that could

@@ -2,8 +2,10 @@ import React, { useEffect, useState } from 'react';
 import {
   Info,
   Loader2,
+  RotateCcw,
   Shield,
   SlidersHorizontal,
+  Sparkles,
   User as UserIcon,
   UserCog,
   Volume2,
@@ -42,6 +44,13 @@ import {
   playFeedbackSound,
   saveAudioFeedbackSettings,
 } from '../services/audioFeedbackService';
+import {
+  CLOCK_GLOW_PRESETS,
+  ClockGlowSettings,
+  DEFAULT_CLOCK_GLOW_SETTINGS,
+  loadClockGlowSettings,
+  saveClockGlowSettings,
+} from '../services/clockAppearanceService';
 
 export type SettingsSubTab = 'profile' | 'permissions' | 'about';
 
@@ -85,6 +94,29 @@ export const SettingsProfileView: React.FC<SettingsProfileViewProps> = ({
   const [audioSettings, setAudioSettings] = useState<AudioFeedbackSettings>(
     () => loadAudioFeedbackSettings()
   );
+
+  const [clockGlow, setClockGlow] = useState<ClockGlowSettings>(() =>
+    loadClockGlowSettings()
+  );
+
+  const handleToggleClockGlow = () => {
+    setClockGlow((prev) =>
+      saveClockGlowSettings({ ...prev, enabled: !prev.enabled })
+    );
+  };
+
+  const handleClockGlowIntensityChange = (intensity: number) => {
+    setClockGlow((prev) => saveClockGlowSettings({ ...prev, intensity }));
+  };
+
+  const handleClockGlowColorChange = (color: string) => {
+    setClockGlow((prev) => saveClockGlowSettings({ ...prev, color }));
+  };
+
+  const handleResetClockGlow = () => {
+    setClockGlow(saveClockGlowSettings(DEFAULT_CLOCK_GLOW_SETTINGS));
+    onSuccess('Clock colon glow reset to default.');
+  };
 
   const handleToggleAudio = () => {
     setAudioSettings((prev) => {
@@ -484,7 +516,7 @@ export const SettingsProfileView: React.FC<SettingsProfileViewProps> = ({
       </section>
 
       {/* Appearance */}
-      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xs">
+      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xs space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
@@ -500,6 +532,154 @@ export const SettingsProfileView: React.FC<SettingsProfileViewProps> = ({
               onSuccess(`Switched to ${next} theme.`)
             }
           />
+        </div>
+
+        {/* Digital Clock Colon Glow Pulse Customization */}
+        <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-[#009F70] dark:text-[#00D995]" />
+                Clock Colon Glow Pulse
+              </h4>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Toggle and customize the glowing pulse intensity and color on the dashboard digital clock colons.
+              </p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={clockGlow.enabled}
+              aria-label="Toggle digital clock colon glowing pulse"
+              onClick={handleToggleClockGlow}
+              className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors cursor-pointer ${
+                clockGlow.enabled
+                  ? 'bg-[#009F70] dark:bg-[#00D995] border-[#009F70] dark:border-[#00D995]'
+                  : 'bg-slate-200 dark:bg-slate-700 border-slate-300 dark:border-slate-600'
+              }`}
+            >
+              <span
+                className={`inline-block h-5 w-5 rounded-full bg-white shadow-xs transition-transform ${
+                  clockGlow.enabled ? 'translate-x-6' : 'translate-x-1'
+                }`}
+              />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+            {/* Intensity Slider */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between text-xs">
+                <label
+                  htmlFor="dhub-colon-glow-intensity"
+                  className="font-medium text-slate-700 dark:text-slate-300"
+                >
+                  Glow Intensity
+                </label>
+                <span className="font-mono text-slate-500 dark:text-slate-400 tabular-nums">
+                  {clockGlow.enabled ? `${clockGlow.intensity}%` : 'Off'}
+                </span>
+              </div>
+              <input
+                id="dhub-colon-glow-intensity"
+                type="range"
+                min={0}
+                max={100}
+                step={5}
+                disabled={!clockGlow.enabled}
+                value={clockGlow.intensity}
+                onChange={(e) => handleClockGlowIntensityChange(Number(e.target.value))}
+                className="w-full accent-[#009F70] dark:accent-[#00D995] disabled:opacity-40 cursor-pointer"
+              />
+            </div>
+
+            {/* Live Mini Clock Preview */}
+            <div
+              aria-label="Live preview of digital clock colon glow"
+              className="flex items-center justify-center rounded-xl bg-[#F4F7F5] dark:bg-[#050807] border border-[#DCE5DF] dark:border-white/[0.08] px-4 py-2.5 select-none"
+            >
+              <span className="font-mono text-base font-bold tracking-[0.14em] text-[#17231D] dark:text-[#F5F7F6]">
+                12
+              </span>
+              <span
+                className="inline-flex flex-col items-center justify-center gap-1.5 mx-2.5"
+                style={{ ['--dh-seg-t' as string]: '4.5px' }}
+                aria-hidden="true"
+              >
+                <span className="dh-clock-colon-dot" />
+                <span className="dh-clock-colon-dot" />
+              </span>
+              <span className="font-mono text-base font-bold tracking-[0.14em] text-[#17231D] dark:text-[#F5F7F6]">
+                34
+              </span>
+              <span
+                className="inline-flex flex-col items-center justify-center gap-1.5 mx-2.5"
+                style={{ ['--dh-seg-t' as string]: '4.5px' }}
+                aria-hidden="true"
+              >
+                <span className="dh-clock-colon-dot" />
+                <span className="dh-clock-colon-dot" />
+              </span>
+              <span className="font-mono text-base font-bold tracking-[0.14em] text-[#17231D] dark:text-[#F5F7F6]">
+                56
+              </span>
+            </div>
+          </div>
+
+          {/* Color Presets + Custom Picker + Reset */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-medium text-slate-700 dark:text-slate-300 mr-1">
+                Glow Color
+              </span>
+              {CLOCK_GLOW_PRESETS.map((preset) => {
+                const isActive = clockGlow.color.toUpperCase() === preset.hex.toUpperCase();
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    disabled={!clockGlow.enabled}
+                    onClick={() => handleClockGlowColorChange(preset.hex)}
+                    title={preset.label}
+                    aria-label={`Set colon glow color to ${preset.label}`}
+                    aria-pressed={isActive}
+                    className={`w-6 h-6 rounded-full border-2 transition-transform cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                      isActive
+                        ? 'scale-110 border-slate-900 dark:border-white ring-2 ring-offset-2 ring-[#009F70]/40 dark:ring-[#00D995]/50 dark:ring-offset-slate-900'
+                        : 'border-slate-300 dark:border-white/20 hover:scale-105'
+                    }`}
+                    style={{ backgroundColor: preset.hex }}
+                  />
+                );
+              })}
+
+              <label
+                htmlFor="dhub-colon-glow-color"
+                className={`inline-flex items-center gap-1.5 ml-1 px-2.5 h-7 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-[11px] font-mono text-slate-700 dark:text-slate-200 ${
+                  clockGlow.enabled ? 'cursor-pointer hover:border-[#009F70]/50' : 'opacity-40 cursor-not-allowed'
+                }`}
+              >
+                <input
+                  id="dhub-colon-glow-color"
+                  type="color"
+                  disabled={!clockGlow.enabled}
+                  value={clockGlow.color}
+                  onChange={(e) => handleClockGlowColorChange(e.target.value)}
+                  className="w-4 h-4 rounded border-0 bg-transparent p-0 cursor-pointer disabled:cursor-not-allowed"
+                />
+                {clockGlow.color}
+              </label>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleResetClockGlow}
+              className="inline-flex items-center gap-1.5 px-3 min-h-[32px] text-[11px] font-semibold rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer shrink-0"
+            >
+              <RotateCcw className="w-3 h-3" />
+              Reset Default
+            </button>
+          </div>
         </div>
       </section>
 

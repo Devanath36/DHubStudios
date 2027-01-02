@@ -552,7 +552,7 @@ export async function inspectDevicePermission(
         ? 'On-demand system file picker'
         : 'File picker unavailable',
       whyNeeded:
-        'Attach ZIP archives, source code, PDFs, Office documents, images, videos, JSON, CSV, and Markdown files (up to 100 GB per file) or import workspace backups.',
+        'Attach ZIP archives, source code, PDFs, Office documents, images, videos, JSON, CSV, and Markdown files (up to 2 GB per file) or import workspace backups.',
       privacyNote:
         'Only files you explicitly choose in your device’s native file picker are read. D Hub Studio does not request unrestricted filesystem access.',
       howToEnable: guidance.howToEnable,
